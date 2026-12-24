@@ -35,6 +35,7 @@ Every experiment is logged in [experiments.csv](experiments.csv).
 | [PLAN.md](PLAN.md) | What I intend to try, and in what order |
 | [validate.py](validate.py) | Folds and scoring shared by every experiment |
 | [encoder.py](encoder.py) | Two-stage encoder training: public pool, then competition data |
+| [qwen3_jax.py](qwen3_jax.py) | Qwen3 in plain JAX, for training larger LoRA classifiers on a TPU |
 | [jobs/](jobs/) | One folder per run, with its settings and entry point |
 
 ## Notebooks on Kaggle
@@ -44,6 +45,7 @@ Every experiment is logged in [experiments.csv](experiments.csv).
 - [ModernBERT-base](https://www.kaggle.com/code/prayag1771/ntl-e03-modernbert-base)
 - [DeBERTa-v3-base](https://www.kaggle.com/code/prayag1771/ntl-e04-deberta-v3-base)
 - [ModernBERT-base, longer training](https://www.kaggle.com/code/prayag1771/ntl-e05-modernbert-paced)
+- [Qwen3 in JAX, checked against the original](https://www.kaggle.com/code/prayag1771/ntl-t01-qwen3-jax-check)
 
 ## Running it
 
