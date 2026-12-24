@@ -17,7 +17,31 @@ Balanced accuracy: the average recall over the 18 models. The mix of models diff
 - 5 submissions a day, 2 final submissions, teams of up to 5.
 - Public external data and pretrained models are allowed if they are freely available to everyone.
 - No hand labelling of test data. No private code sharing outside the team.
-- Final deadline: 14 January 2027, 23:59 UTC. The entry deadline still has to be confirmed.
+- AI coding assistants are allowed, public community datasets and public model weights on Kaggle may be used, and relationships between test passages may be used (host answers, Oct and Nov 2026).
+- Final deadline: 14 January 2027, 23:59 UTC. Participants report 6 January as the entry and team-merge deadline.
 
 ## Validation
-Folds must be split by `prompt_id`, because test prompts are new.
+Folds must be split by `prompt_id`, because test prompts are new. In one public report the same model scored 0.130 with random folds and 0.299 with prompt-grouped folds.
+
+The hidden test appears to hold only one or two passages per prompt, so validation should also sample one or two per prompt. Tricks that rely on seeing all 18 answers look strong offline and have failed on the leaderboard.
+
+## What the community has found
+Public results, read on 25 December 2026. None of these are my own measurements.
+
+| Approach | Balanced accuracy |
+|---|---|
+| Chance | 0.056 |
+| TF-IDF with a linear model | about 0.30 |
+| Small LoRA readers trained only on competition data | 0.37 to 0.40 |
+| ModernBERT with public extra data | 0.55 on the leaderboard |
+| 14B LoRA readers with public extra data | 0.62 to 0.65 |
+| 27B LoRA reader with public extra data | 0.67 on the leaderboard |
+| Large public ensembles | 0.75 to 0.773 on the leaderboard |
+
+- More training passages helped more than anything else at small scale.
+- Readers that see several answers to one prompt together gave the largest recent gains.
+- Most errors pick the wrong model from the right family. Gemini 3.7 Flash against 3.8 Flash is close to a coin flip.
+- Identical code has scored up to 0.012 apart, so gains below about 0.01 on one submission prove little.
+
+## Leaderboard on 25 December 2026
+11,378 teams. First place 0.850, tenth 0.835, median 0.677.
