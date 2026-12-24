@@ -4,3 +4,7 @@ date,job,method,folds,cv_balanced_accuracy,public_lb,notes
 2026-12-25,b01-classic,style_lr,5 by prompt,0.3282,,"punctuation, rhythm and small words only + logistic regression"
 2026-12-25,b01-classic,blend,5 by prompt,0.3515,,"average of the three; beats word_svc by 0.029 (90% range 0.012 to 0.046)"
 2026-12-25,b01-classic,word_svc,5 random,0.1215,,"random folds mislead: same model, wrong split"
+2026-12-25,e03-modernbert,ModernBERT-base stage 1,5 by prompt,0.5483,,"300k Open Pool rows, near-topic rows removed, never saw competition data; about 40 min on T4 x2"
+2026-12-25,e03-modernbert,ModernBERT-base stage 1+2,5 by prompt,0.5575,,"3 epochs on competition data; gain over stage 1 is 0.009, 90% range -0.002 to 0.021, not proven"
+2026-12-25,e03-modernbert,average of both stages,5 by prompt,0.5657,,"beats stage 2 alone by 0.008 (90% range 0.000 to 0.016)"
+2026-12-25,e03-modernbert,average + b01 blend at 20%,5 by prompt,0.5709,,"gain 0.005 not proven, not adopted"

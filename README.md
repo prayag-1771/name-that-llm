@@ -2,7 +2,7 @@
 
 My solution for the Kaggle competition [Name That LLM](https://www.kaggle.com/competitions/name-that-llm): given a passage of 40 to 250 words, say which of 18 language models wrote it. The metric is balanced accuracy, and random guessing scores 0.056. The competition closes on 14 January 2027.
 
-**Status:** validation and baseline are done, encoders are being trained. Nothing has been submitted yet.
+**Status:** the baseline and the first encoder are done, more models are being trained. Nothing has been submitted yet.
 
 ## Results
 
@@ -11,7 +11,10 @@ My solution for the Kaggle competition [Name That LLM](https://www.kaggle.com/co
 | Word TF-IDF, linear model | 0.322 | – |
 | Character TF-IDF, linear model | 0.312 | – |
 | Writing style only (punctuation, rhythm, small words) | 0.328 | – |
-| Average of the three | **0.352** | – |
+| Average of the three | 0.352 | – |
+| ModernBERT-base, public pool only | 0.548 | – |
+| ModernBERT-base, then fine-tuned on competition data | 0.558 | – |
+| Average of the last two | **0.566** | – |
 
 Every experiment is logged in [experiments.csv](experiments.csv).
 

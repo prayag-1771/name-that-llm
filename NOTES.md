@@ -59,10 +59,15 @@ The same pattern applies here: more varied data first, then a few models that wo
 | 25 Dec | Word TF-IDF with a linear model | 0.322 |
 | 25 Dec | Character TF-IDF with a linear model | 0.312 |
 | 25 Dec | Writing style only: punctuation, rhythm, small words | 0.328 |
-| 25 Dec | Average of the three | **0.352** |
+| 25 Dec | Average of the three | 0.352 |
+| 25 Dec | ModernBERT-base trained on the Open Pool only | 0.548 |
+| 25 Dec | The same, then 3 epochs on competition data | 0.558 |
+| 25 Dec | Average of those two | **0.566** |
 
 - Random folds give the word model 0.122 instead of 0.322, so they cannot be used here.
-- The laptop and Kaggle give identical predictions for all four.
+- The laptop and Kaggle give identical predictions for all four classic models.
+- Almost all of the jump from 0.352 comes from the extra public data. Fine-tuning on the competition data adds about 0.009, which is not proven yet.
+- Weakest classes for ModernBERT: glm-5.3 (16% found), glm-5.3-flash (33%), claude-fable-5 (35%), gemini-3.7-flash and gemini-3.8-flash (49% each).
 - [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) audit: 482,593 rows, no exact copies of training passages, but 26,637 rows cover the same topic as a training prompt (similarity 0.2 or more). They are removed before training. At that threshold 98% of true same-prompt pairs are caught.
 
 ## Leaderboard on 25 December 2026
