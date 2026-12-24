@@ -62,7 +62,9 @@ The same pattern applies here: more varied data first, then a few models that wo
 | 25 Dec | Average of the three | 0.352 |
 | 25 Dec | ModernBERT-base trained on the Open Pool only | 0.548 |
 | 25 Dec | The same, then 3 epochs on competition data | 0.558 |
-| 25 Dec | Average of those two | **0.566** |
+| 25 Dec | Average of those two | 0.566 |
+| 25 Dec | DeBERTa-v3-base, same recipe, both stages averaged | 0.511 |
+| 25 Dec | ModernBERT and DeBERTa averaged | **0.578** |
 
 - Random folds give the word model 0.122 instead of 0.322, so they cannot be used here.
 - The laptop and Kaggle give identical predictions for all four classic models.

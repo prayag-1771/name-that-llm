@@ -2,7 +2,7 @@
 
 My solution for the Kaggle competition [Name That LLM](https://www.kaggle.com/competitions/name-that-llm): given a passage of 40 to 250 words, say which of 18 language models wrote it. The metric is balanced accuracy, and random guessing scores 0.056. The competition closes on 14 January 2027.
 
-**Status:** the baseline and the first encoder are done, more models are being trained. Nothing has been submitted yet.
+**Status:** the baseline and the first two encoders are done, more models are being trained. Nothing has been submitted yet.
 
 ## Results
 
@@ -14,7 +14,9 @@ My solution for the Kaggle competition [Name That LLM](https://www.kaggle.com/co
 | Average of the three | 0.352 | – |
 | ModernBERT-base, public pool only | 0.548 | – |
 | ModernBERT-base, then fine-tuned on competition data | 0.558 | – |
-| Average of the last two | **0.566** | – |
+| Average of the last two | 0.566 | – |
+| DeBERTa-v3-base, average of the same two stages | 0.511 | – |
+| ModernBERT and DeBERTa averaged | **0.578** | – |
 
 Every experiment is logged in [experiments.csv](experiments.csv).
 
@@ -41,6 +43,7 @@ Every experiment is logged in [experiments.csv](experiments.csv).
 - [Open Pool audit](https://www.kaggle.com/code/prayag1771/ntl-e01-pool-audit)
 - [ModernBERT-base](https://www.kaggle.com/code/prayag1771/ntl-e03-modernbert-base)
 - [DeBERTa-v3-base](https://www.kaggle.com/code/prayag1771/ntl-e04-deberta-v3-base)
+- [ModernBERT-base, longer training](https://www.kaggle.com/code/prayag1771/ntl-e05-modernbert-paced)
 
 ## Running it
 

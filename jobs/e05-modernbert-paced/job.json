@@ -1,0 +1,28 @@
+{
+ "slug": "ntl-e05-modernbert-paced",
+ "competition": "name-that-llm",
+ "datasets": [
+  "crtproduction/name-that-llm-open-pool"
+ ],
+ "kernels": [
+  "prayag1771/ntl-e01-pool-audit"
+ ],
+ "gpu": true,
+ "internet": true,
+ "vram_gb": 12,
+ "data_gb": 0.3,
+ "kaggle_hours": 5,
+ "notebook": true,
+ "public": true,
+ "env": {
+  "NTL_MODEL": "answerdotai/ModernBERT-base",
+  "NTL_POOL_N": 900000,
+  "NTL_PACE": 1,
+  "NTL_MAX_H": 2.5
+ },
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/encoder.py"
+ ],
+ "about": "# ModernBERT-base, longer: two-stage training for Name That LLM\n1. **Stage 1** learns from the public Open Pool. Every pool row about the same topic as a training prompt is removed first, so validation stays honest.\n2. **Stage 2** fine-tunes on the competition data, once per fold. Folds are split by prompt.\n3. **Training length is chosen, not guessed.** A held-out slice of the pool is scored during training, and training winds down when the score stops improving.\n\nScores are also measured on random draws of one or two passages per prompt, which is closer to the hidden test.\n\nData: [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) by crtproduction. Overlap check: [pool audit](https://www.kaggle.com/code/prayag1771/ntl-e01-pool-audit). Code: https://github.com/prayag-1771/name-that-llm"
+}

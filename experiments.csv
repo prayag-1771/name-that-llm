@@ -8,3 +8,7 @@ date,job,method,folds,cv_balanced_accuracy,public_lb,notes
 2026-12-25,e03-modernbert,ModernBERT-base stage 1+2,5 by prompt,0.5575,,"3 epochs on competition data; gain over stage 1 is 0.009, 90% range -0.002 to 0.021, not proven"
 2026-12-25,e03-modernbert,average of both stages,5 by prompt,0.5657,,"beats stage 2 alone by 0.008 (90% range 0.000 to 0.016)"
 2026-12-25,e03-modernbert,average + b01 blend at 20%,5 by prompt,0.5709,,"gain 0.005 not proven, not adopted"
+2026-12-25,e04-deberta,DeBERTa-v3-base stage 1,5 by prompt,0.5065,,"200k Open Pool rows"
+2026-12-25,e04-deberta,DeBERTa-v3-base stage 1+2,5 by prompt,0.5053,,"fine-tuning adds nothing (90% range -0.013 to 0.009)"
+2026-12-25,e04-deberta,average of both stages,5 by prompt,0.5109,,""
+2026-12-25,blend,ModernBERT + DeBERTa averages,5 by prompt,0.5779,,"beats ModernBERT alone by 0.012 (90% range 0.000 to 0.024), borderline"

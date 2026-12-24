@@ -48,13 +48,15 @@ def load_pool(rng):
     print(f"pool: {len(p)} rows, {int((near['sim'] >= NEAR).sum())} near a training prompt, {int(keep.sum())} usable", flush=True)
     p = p[keep]
     y, w = p["model"].map(V.LABELS.index).to_numpy(), p["w"].clip(0.05, 5).to_numpy(np.float64)
-    pick = []
+    pick, hold = [], np.array([], int)
+    if PACE:  # set the pacing rows aside first, drawn like the training rows, so they are never trained on
+        r = np.random.default_rng(8)
+        hold = np.concatenate([r.choice(np.flatnonzero(y == c), 200, replace=False, p=w[y == c] / w[y == c].sum()) for c in range(C)])
+    free = np.ones(len(y), bool); free[hold] = False
     for c in range(C):
-        i = np.flatnonzero(y == c); n = POOL_N // C
+        i = np.flatnonzero((y == c) & free); n = POOL_N // C
         pick.append(rng.choice(i, n, replace=len(i) < n, p=w[i] / w[i].sum()))
     pick = np.concatenate(pick)
-    rest = np.setdiff1d(np.arange(len(y)), pick); hold = np.random.default_rng(8).permutation(rest)  # never trained on, used for pacing
-    hold = np.concatenate([hold[y[hold] == c][:200] for c in range(C)])
     t = p["text"].to_numpy()
     return t[pick], y[pick], t[hold], y[hold]
 
