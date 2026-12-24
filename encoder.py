@@ -25,8 +25,7 @@ C = len(V.LABELS)
 class Net(nn.Module):
     def __init__(self):
         super().__init__()
-        kw = {"reference_compile": False} if "ModernBERT" in MODEL else {}
-        self.enc = AutoModel.from_pretrained(MODEL, **kw).float()
+        self.enc = AutoModel.from_pretrained(MODEL).float()  # some checkpoints are stored in fp16, training needs fp32
         d = self.enc.config.hidden_size
         self.head = nn.Sequential(nn.LayerNorm(d), nn.Dropout(0.1), nn.Linear(d, C))
 
