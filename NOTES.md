@@ -44,5 +44,14 @@ Public results, read on 25 December 2026. None of these are my own measurements.
 - Identical code has scored up to 0.012 apart, so gains below about 0.01 on one submission prove little.
 - The passages have been flattened to plain text: no headings, lists, code blocks or line breaks. Punctuation habits, word choice, sentence rhythm and length are what remain.
 
+## Similar past competition
+[LLM - Detect AI Generated Text](https://github.com/rbiswasfc/llm-detect-ai), first-place code. The team's repository shows:
+- a lot of extra training text, generated with many different fine-tuned models
+- two LoRA-tuned LLM classifiers trained on different data mixes
+- a DeBERTa-v3-large trained with a ranking loss instead of plain classification
+- an embedding model trained with a contrastive loss, used to find the nearest known texts
+
+The same pattern applies here: more varied data first, then a few models that work in different ways.
+
 ## Leaderboard on 25 December 2026
 11,378 teams. First place 0.850, tenth 0.835, median 0.677.
