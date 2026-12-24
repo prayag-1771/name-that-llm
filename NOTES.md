@@ -53,5 +53,17 @@ Public results, read on 25 December 2026. None of these are my own measurements.
 
 The same pattern applies here: more varied data first, then a few models that work in different ways.
 
+## My own measurements
+| Date | What | Balanced accuracy (folds by prompt) |
+|---|---|---|
+| 25 Dec | Word TF-IDF with a linear model | 0.322 |
+| 25 Dec | Character TF-IDF with a linear model | 0.312 |
+| 25 Dec | Writing style only: punctuation, rhythm, small words | 0.328 |
+| 25 Dec | Average of the three | **0.352** |
+
+- Random folds give the word model 0.122 instead of 0.322, so they cannot be used here.
+- The laptop and Kaggle give identical predictions for all four.
+- [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) audit: 482,593 rows, no exact copies of training passages, but 26,637 rows cover the same topic as a training prompt (similarity 0.2 or more). They are removed before training. At that threshold 98% of true same-prompt pairs are caught.
+
 ## Leaderboard on 25 December 2026
 11,378 teams. First place 0.850, tenth 0.835, median 0.677.

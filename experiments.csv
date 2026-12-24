@@ -1,1 +1,6 @@
 date,job,method,folds,cv_balanced_accuracy,public_lb,notes
+2026-12-25,b01-classic,word_svc,5 by prompt,0.3223,,"word 1-2 gram TF-IDF + LinearSVC"
+2026-12-25,b01-classic,char_svc,5 by prompt,0.3115,,"char 2-5 gram TF-IDF + LinearSVC"
+2026-12-25,b01-classic,style_lr,5 by prompt,0.3282,,"punctuation, rhythm and small words only + logistic regression"
+2026-12-25,b01-classic,blend,5 by prompt,0.3515,,"average of the three; beats word_svc by 0.029 (90% range 0.012 to 0.046)"
+2026-12-25,b01-classic,word_svc,5 random,0.1215,,"random folds mislead: same model, wrong split"

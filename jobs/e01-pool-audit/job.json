@@ -1,0 +1,4 @@
+{"slug": "ntl-e01-pool-audit", "competition": "name-that-llm", "datasets": ["crtproduction/name-that-llm-open-pool"],
+ "gpu": false, "budget_s": 3000, "notebook": true, "public": true, "resume": false, "data_gb": 0.3,
+ "files": ["name-that-llm/validate.py"],
+ "about": "# Open Pool audit: does it contain answers to the training prompts?\nThe public Open Pool is useful extra training data. If it holds answers to a prompt used for validation, the validation score is too high. This notebook measures the overlap by topic similarity, with thresholds calibrated on the training data.\n\nData: [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) by crtproduction. Code: https://github.com/prayag-1771/kaggle-competitions"}
