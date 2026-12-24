@@ -42,6 +42,7 @@ Public results, read on 25 December 2026. None of these are my own measurements.
 - Readers that see several answers to one prompt together gave the largest recent gains.
 - Most errors pick the wrong model from the right family. Gemini 3.7 Flash against 3.8 Flash is close to a coin flip.
 - Identical code has scored up to 0.012 apart, so gains below about 0.01 on one submission prove little.
+- The passages have been flattened to plain text: no headings, lists, code blocks or line breaks. Punctuation habits, word choice, sentence rhythm and length are what remain.
 
 ## Leaderboard on 25 December 2026
 11,378 teams. First place 0.850, tenth 0.835, median 0.677.
