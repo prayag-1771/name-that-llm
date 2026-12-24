@@ -17,11 +17,12 @@
  "env": {
   "NTL_MODEL": "microsoft/deberta-v3-base",
   "NTL_LR1": "3e-5",
-  "NTL_POOL_N": 200000
+  "NTL_POOL_N": 200000,
+  "NTL_ACC": 2
  },
  "files": [
   "name-that-llm/validate.py",
   "name-that-llm/encoder.py"
  ],
- "about": "# DeBERTa-v3-base: two-stage training for Name That LLM\n1. **Stage 1** learns from the public Open Pool. Every pool row about the same topic as a training prompt is removed first, so validation stays honest.\n2. **Stage 2** fine-tunes on the competition data, once per fold. Folds are split by prompt.\n\nScores are also measured on random draws of one or two passages per prompt, which is closer to the hidden test.\n\nData: [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) by crtproduction. Overlap check: [pool audit](https://www.kaggle.com/code/prayag1771/ntl-e01-pool-audit). Code: https://github.com/prayag-1771/kaggle-competitions"
+ "about": "# DeBERTa-v3-base: two-stage training for Name That LLM\n1. **Stage 1** learns from the public Open Pool. Every pool row about the same topic as a training prompt is removed first, so validation stays honest.\n2. **Stage 2** fine-tunes on the competition data, once per fold. Folds are split by prompt.\n\nScores are also measured on random draws of one or two passages per prompt, which is closer to the hidden test.\n\nData: [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) by crtproduction. Overlap check: [pool audit](https://www.kaggle.com/code/prayag1771/ntl-e01-pool-audit). Code: https://github.com/prayag-1771/name-that-llm"
 }

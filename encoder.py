@@ -18,6 +18,7 @@ env = lambda k, d: type(d)(os.environ.get("NTL_" + k, d))
 MODEL, POOL_N, MAXLEN = env("MODEL", "answerdotai/ModernBERT-base"), env("POOL_N", 300_000), env("MAXLEN", 384)
 BS1, LR1 = env("BS1", 64), env("LR1", 5e-5)
 BS2, LR2, EPOCHS2 = env("BS2", 16), env("LR2", 2e-5), env("EPOCHS2", 3)
+ACC = env("ACC", 1)  # split a batch into this many parts to save memory; the gradient is the same
 NEAR = env("NEAR", 0.2)  # topic similarity to a training prompt above which a pool row is dropped (see e01-pool-audit)
 C = len(V.LABELS)
 
@@ -104,8 +105,11 @@ def main():
         net.train()
         while step < len(plan):
             i = plan[step]
-            loss = nn.functional.cross_entropy(dp(*collate(X, i)), y[i].cuda(), label_smoothing=0.05)
-            scaler.scale(loss).backward(); scaler.unscale_(opt)
+            loss = 0.0
+            for j in np.array_split(i, min(ACC, len(i))):
+                part = nn.functional.cross_entropy(dp(*collate(X, j)), y[j].cuda(), label_smoothing=0.05) * len(j) / len(i)
+                scaler.scale(part).backward(); loss = loss + part.detach()
+            scaler.unscale_(opt)
             nn.utils.clip_grad_norm_(net.parameters(), 1.0)
             scaler.step(opt); scaler.update(); opt.zero_grad(set_to_none=True); sched.step(); step += 1
             if step % 20 == 0:
@@ -128,7 +132,9 @@ def main():
 
     if not run.is_done("stage1"):
         torch.manual_seed(1); net = Net().cuda()
-        fit(net, X[:256], y[:256], BS1, LR1, 1, 0, max_steps=3)  # rehearsal: find bugs now, not after an hour
+        longest = enc([" ".join(text[:12])] * BS1 * 3)
+        fit(net, longest, y[:len(longest)], BS1, LR1, 1, 0, max_steps=3)  # rehearsal with the largest batches: find bugs now, not after an hour
+        say("peak memory GB", [round(torch.cuda.max_memory_allocated(g) / 1e9, 1) for g in range(torch.cuda.device_count())])
         torch.save(half(net), path("stage1.pt")); r = second_stage(np.arange(40), 0); assert np.isfinite(predict(r, X[:64])).all()
         del net, r; torch.cuda.empty_cache(); say("rehearsal passed")
         texts, py = load_pool(np.random.default_rng(7)); PX = enc(texts); say("pool tokenised, mean length", round(np.mean([len(x) for x in PX])))

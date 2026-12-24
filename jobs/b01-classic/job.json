@@ -9,5 +9,5 @@
  "files": [
   "name-that-llm/validate.py"
  ],
- "about": "# Classic baselines with prompt-grouped validation\nWord TF-IDF, character TF-IDF and a small set of writing-style features, compared on the same folds.\n\n- Folds are split by prompt, because the test prompts are new.\n- Scores are also measured on random draws of one or two passages per prompt, which is closer to the hidden test.\n- The submission is the plain average of the three models.\n\nCPU only, competition data only. Code: https://github.com/prayag-1771/kaggle-competitions"
+ "about": "# Classic baselines with prompt-grouped validation\nWord TF-IDF, character TF-IDF and a small set of writing-style features, compared on the same folds.\n\n- Folds are split by prompt, because the test prompts are new.\n- Scores are also measured on random draws of one or two passages per prompt, which is closer to the hidden test.\n- The submission is the plain average of the three models.\n\nCPU only, competition data only. Code: https://github.com/prayag-1771/name-that-llm"
 }
