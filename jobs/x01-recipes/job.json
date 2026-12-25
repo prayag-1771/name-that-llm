@@ -16,8 +16,7 @@
  "colab_hours": 11,
  "sync_min": 20,
  "places": [
-  "colab",
-  "kaggle"
+  "colab"
  ],
  "notebook": true,
  "public": true,
@@ -26,7 +25,7 @@
   "NTL_GROUPS": 24000,
   "NTL_PROBES": 2,
   "NTL_CKPT": 0,
-  "NTL_RECIPES": "{\"base\": {}, \"uniform weights\": {\"NTL_WEIGHT\": \"uniform\"}, \"siblings together\": {\"NTL_TWINS\": 0.5}, \"other passages\": {\"NTL_SEED\": 17}, \"extra data\": {\"NTL_EXTRA\": 1}, \"no smoothing\": {\"NTL_SMOOTH\": 0}, \"all layers\": {\"NTL_KEEP\": 28}, \"double learning rate\": {\"NTL_LR1\": 0.0004}, \"softer weights\": {\"NTL_WEIGHT\": \"root\"}, \"trusted neighbours\": {\"NTL_MATES\": \"w\"}}"
+  "NTL_RECIPES": "{\"base\": {}, \"siblings together\": {\"NTL_TWINS\": 0.5}, \"other passages\": {\"NTL_SEED\": 17}, \"extra data\": {\"NTL_EXTRA\": 1}, \"no smoothing\": {\"NTL_SMOOTH\": 0}, \"all layers\": {\"NTL_KEEP\": 28}, \"double learning rate\": {\"NTL_LR1\": 0.0004}, \"trusted neighbours\": {\"NTL_MATES\": \"w\"}}"
  },
  "files": [
   "name-that-llm/validate.py",

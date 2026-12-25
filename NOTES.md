@@ -123,6 +123,20 @@ Many pool sources hold only one model of a sibling pair, so a judge could learn 
 - A first small test on Gemini 3.7 against 3.8 Flash had pointed the other way. On the full pool that pair also gets worse, from 0.648 to 0.606.
 - The readers keep the correction as an option, but it stays off.
 
+## How should the pool's passages be weighted?
+The pool gives every passage a weight w. The same cheap judge and the same 33 pairs of models compare it with other choices (`jobs/c07-pool-weights`, 295,095 passages).
+
+| Weight of a passage | Mean AUC over 33 pairs | Change | 90% range |
+|---|---|---|---|
+| The pool's weight w | 0.8805 | | |
+| w, corrected by how often a judge agrees with the labels of a source | 0.8816 | +0.0011 | -0.0002 to 0.0023 |
+| Square root of w | 0.8814 | +0.0010 | -0.0010 to 0.0033 |
+| All passages the same | 0.8745 | -0.0058 | -0.0096 to -0.0018 |
+| w times how much a passage looks like the competition | 0.8733 | -0.0073 | -0.0099 to -0.0044 |
+
+- The pool's own weight stays. Ignoring it hurts, and so does chasing the competition's style, because a tenth of the passages would then hold 72% of the weight.
+- A quick test on a small sample had favoured equal weights by 0.021. On the full pool the sign flips. Small samples cannot settle questions like this one.
+
 ## Training on a TPU
 - Kaggle gives TPUs only to accounts that passed the identity check ([staff answer](https://www.kaggle.com/discussions/product-announcements/670573)). Without it the session silently starts on a CPU.
 - Which readers fit is worked out in advance by compiling one training step without weights (`jobs/t03-tpu-rehearsal/fit.py`). With packs of 4,096 tokens, all 40 layers of Qwen3-14B or Phi-4 need two chips per copy (about 11.7 of 16 GB each). All 40 layers of Mistral-24B need four (9.4 GB), and so do all 64 layers of Qwen2.5-32B (12.8 GB). With only the first 40 layers, Qwen2.5-32B takes 9.7 GB and Seed-OSS-36B 10.8 GB on four chips.
