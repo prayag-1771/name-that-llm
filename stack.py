@@ -13,6 +13,15 @@ import numpy as np
 import validate as V
 
 
+def mixed(base, own, share, weight=0.0):
+    """Log-probabilities of a strong system and of my model, mixed. share: over all authors. weight: my model's opinion on the authors of one company,
+    added on top. That part never changes which company is most likely."""
+    out, norm = (1 - share) * base + share * own, lambda a: a - np.logaddexp.reduce(a, 1, keepdims=True)
+    for F in (np.flatnonzero(V.FAMILY == f) for f in np.unique(V.FAMILY)) if weight else ():
+        m = np.logaddexp.reduce(out[:, F], 1, keepdims=True); out[:, F] = m + norm(out[:, F] - m + weight * norm(own[:, F]))
+    return out
+
+
 class Public:
     def __init__(self, path, train_csv):
         ids, _, self.y, self.prompts = V.load(train_csv); at = {i: n for n, i in enumerate(ids)}
@@ -29,14 +38,11 @@ class Public:
         return np.where((self.size == 1)[:, None], model[1][self.row], np.where((self.size == 2)[:, None], model[2][self.row], model[4][self.row]))
 
     def mix(self, model, share):
-        return (1 - share) * self.lp + share * self.expand(model)
+        return mixed(self.lp, self.expand(model), share)
 
     def inside(self, model, share, base=None):
         """Add the model's opinion only between the models of one company. The public system (or base) alone decides which company wrote a passage."""
-        z, out = self.expand(model), (self.lp if base is None else base).copy(); norm = lambda a: a - np.logaddexp.reduce(a, 1, keepdims=True)
-        for F in (np.flatnonzero(V.FAMILY == f) for f in np.unique(V.FAMILY)):
-            m = np.logaddexp.reduce(out[:, F], 1, keepdims=True); out[:, F] = m + norm(out[:, F] - m + share * norm(z[:, F]))
-        return out
+        return mixed(self.lp if base is None else base, self.expand(model), 0, share)
 
     def score(self, lp, only=None):
         """Mean balanced accuracy over the draws, for all draws or one regime."""
