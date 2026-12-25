@@ -174,9 +174,19 @@ Instead of naming the author, a language model learns to write like each author.
 - I tested the predictions of one weak model of this kind ([harshitakumari256](https://www.kaggle.com/datasets/harshitakumari256/ntl-atlas-bundle), CC BY-SA). It picks the right GPT model in only 50% of the cases, against 84% for the public system, and still adds 0.002 there. That is as much as a reader that is right in 74%.
 - In this test, random numbers can add about 0.001 by luck. Gains below 0.002 mean nothing.
 
-`jobs/c08-class-lm` measures the published models on the public system. If they help, I will train a stronger one.
+`jobs/c08-class-lm` measures the published models on the public system. If they help, I will train a stronger one. That system contains no imitator, so the test is clean. The best public notebook (0.780) already uses sanpier's GPT model and a small model for all authors, so there only better Claude and Gemini imitators would be new.
 
 Reading a passage once per author is slow: five reads for a Claude passage. `imitator.py` also has a cheaper design of my own. The passage is read once, and a small trained part shifts the scores of the next word for all 18 authors at once. On a tiny model it gives the same numbers as the full calculation (largest gap 0.0002). `jobs/g01-imitation-pilot` gives both designs, and a normal reader, the same GPU time and compares them.
+
+## What other teams measured on the leaderboard
+From one [long thread](https://www.kaggle.com/competitions/name-that-llm/discussion/769877), read on 25 December 2026. These are other people's numbers.
+- Offline gains from another reader did not carry over. A second 27B reader promised +0.006 offline, and the submission scored 0.743 instead of 0.752. A 14B reader lost about 0.008 in three separate tests.
+- One reason is time. The 0.752 notebook took about 7 h 55 min in a good session, and a version with 10 more minutes of work once ran past 9 hours. The second 27B reader needed about an hour, so the Kimi stage started late and was cut off.
+- Rerunning the same notebook moves the score by roughly 0.002 to 0.006.
+- Two participants found that specialists built on letter and word sequences add nothing. A third reports +0.016 for word statistics from the whole pool, but on a weaker system (0.719).
+- Putting passages of one prompt under different authors after the last stage cost a lot (0.651).
+
+What follows for me: whatever I add must be fast, and it must replace something or fit into the last hour. An imitator that reads each passage once fits that better than another reader.
 
 ## Is there more public data?
 - I compared 24 newer public sets with the [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) (version 23, 18 December). Nearly all of them are already in it. Only about 7,000 to 10,000 passages are new.

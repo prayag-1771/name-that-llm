@@ -105,7 +105,7 @@ def train():
         else: scale, skipped = scale / 2, skipped + 1
         opt.zero_grad(set_to_none=True); step += 1; seen += len(b)
         if step % 200 == 0 or step == 5: say(DESIGN, f"step {step}, {seen} passages, loss {avg:.3f}, {(time.time() - start) / step:.2f} s/step, skipped {skipped}, memory {torch.cuda.max_memory_allocated() / 1e9:.1f} GB")
-    net.eval(); out, words = {"seen": seen}, int(T.size.max()); every = np.arange(0, len(y), EVERY); W = {c: r[np.isin(r, every)] for c, r in study.worth_reading(csv, G.find("e11b_oof_rows.csv")).items()}
+    net.eval(); out, words, begin = {"seen": seen}, int(T.size.max()), time.time(); every = np.arange(0, len(y), EVERY); W = {c: r[np.isin(r, every)] for c, r in study.worth_reading(csv, G.find("e11b_oof_rows.csv")).items()}
     with torch.no_grad():
         if kind == "names":
             for name, F_ in study.COMPANY.items():
@@ -126,6 +126,7 @@ def train():
             out["all"] = total
             if how.get("pooled"): out["pooled"] = pool_
             if kind == "shifts": out.update({"words " + name: lp_all[W[name]][:, F_] for name, F_ in study.COMPANY.items()})
+    out["speed"] = (sum(map(len, W.values())) if kind == "names" else len(every)) / (time.time() - begin)  # passages per second; names: a passage counts once per company that reads it
     for name in study.COMPANY:
         out["rows " + name] = W[name]
         if "words " + name in out: a = out.pop("words " + name).astype(float); out["sum " + name] = np.nansum(a, 2); out["features " + name] = np.array([study.token_features(p[:, np.isfinite(p[0])]) for p in a])
@@ -146,7 +147,7 @@ def report(run):
                 H = S.judge(X, rows, F, lam); judges.append((F, H)); acc = lambda s: V.bacc(y[rows][own], np.array(F)[s[own].argmax(1)]); best[d + extra, name] = H; both = f", with the reader {acc(H[rows] + best['reader', name][rows]):.3f}" if ("reader", name) in best and d != "reader" else ""
                 cells.append(f"{name} {acc(raw):.3f} {acc(H[rows]):.3f}{both}")
             full = f"all 18: {V.bacc(y[np.isfinite(z[key][:, 0])], z[key][np.isfinite(z[key][:, 0])].argmax(1)):.3f}, " if key in z else ""
-            print(f"\n{d}{extra}: {int(z['seen'])} passages, {full}" + " | ".join(cells)); S.line("added to the public system", judges)
+            print(f"\n{d}{extra}: {int(z['seen'])} passages, reads {float(z['speed']):.1f} per second, {full}" + " | ".join(cells)); S.line("added to the public system", judges)
 
 
 if DESIGN: train()
