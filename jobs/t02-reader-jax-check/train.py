@@ -27,6 +27,8 @@ mine = {"lora": {k: {"a": part(k, "a"), "b": part(k, "b")} for k in names}, "gai
         "alone": num(net.alone.weight.T), "out": num(net.alone.bias), "versus": num(net.versus.weight.T)}
 rng = np.random.default_rng(1); plan = G.split_all(np.flatnonzero(np.isin(prompts, sorted(set(prompts))[:2])), y, prompts, 3); batch = max((m[0] for m in G.steps([plan], lay.length(X), J.TOKENS, 1, rng)), key=lambda b: sum(map(len, b)))
 *t, rows = lay.arrays(X, batch); a = net(*[torch.from_numpy(z) for z in t]).float().log_softmax(-1)
+s = torch.randn(200, 18) * 3; share = (torch.randn(200, 18) * 4).log_softmax(-1); u = torch.randint(0, 18, (200,)); one, two = T.losses(s, u, share).numpy(), np.asarray(J.losses(num(s), num(u), num(share)))
+print("loss with source shares: largest difference", float(np.abs(one - two).max()), "typical size", float(np.abs(one).mean())); assert np.abs(one - two).max() < 1e-3
 b, rows2 = J.arrays(lay, X, batch); assert (rows == rows2).all(); n = len(rows); print("group sizes", [len(s) for s in batch], "padded to", b["ids"].shape, flush=True)
 other = np.asarray(jax.nn.log_softmax(J.scores(cfg, params, mine, b)))[:n]; gap = float(np.abs(other - a.detach().numpy()).max())
 print("scores: largest difference", gap, "typical size", float(np.abs(other).mean()), flush=True)

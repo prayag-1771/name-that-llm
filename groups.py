@@ -25,12 +25,12 @@ class Pool:
     """
 
     def __init__(self, near=0.2, hold_rows=3000, biggest=60, seed=8):
-        p = pd.read_parquet(find("ntl_open_pool.parquet"), columns=["id", "text", "model", "w", "n_words", "prompt_canon"])
+        p = pd.read_parquet(find("ntl_open_pool.parquet"), columns=["id", "text", "model", "w", "n_words", "prompt_canon", "source_dataset"])
         sim = pd.read_parquet(find("overlap.parquet"))
         assert (sim["id"].to_numpy() == p["id"].to_numpy()).all(), "audit file does not match this pool version"
         p = p[(sim["sim"].to_numpy() < near) & p["n_words"].between(30, 300).to_numpy() & p["model"].isin(V.LABELS).to_numpy()]
         self.text, self.y = p["text"].to_numpy(), p["model"].map(V.LABELS.index).to_numpy()
-        self.w = p["w"].clip(0.05, 5).to_numpy(np.float64)
+        self.w, self.source = p["w"].clip(0.05, 5).to_numpy(np.float64), pd.factorize(p["source_dataset"].astype(str))[0]
         g = pd.factorize(p["prompt_canon"])[0]; size = np.bincount(g)[g]
         self.group = np.where((size > 1) & (size <= biggest), g, -1)  # one huge "prompt" is really a pile of unknown ones
         o = np.argsort(self.group, kind="stable"); ids, start = np.unique(self.group[o], return_index=True)
@@ -63,6 +63,15 @@ class Pool:
                         s.append(int(j)); used.add(int(self.y[j]))
             out.append(rng.permutation(s))
         return out
+
+    def shares(self, plan, cw):
+        """Log share of every model among the training passages of each source, counted the way the loss weights them.
+
+        Added to the scores while training, it accounts for what the source alone gives away. A source that holds only one
+        of two siblings then teaches nothing about the difference between them.
+        """
+        rows = np.concatenate(plan); n = np.full((self.source.max() + 1, C), 1 / C); np.add.at(n, (self.source[rows], self.y[rows]), cw[self.y[rows]])
+        return np.log(n / n.sum(1, keepdims=True)).astype(np.float32)
 
 
 def split(rows, y, rng, size=None):

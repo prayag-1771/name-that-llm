@@ -24,6 +24,7 @@ MODEL, KEEP, RANK = env("MODEL", "Qwen/Qwen3-4B-Base"), env("KEEP", 24), env("RA
 GROUPS, TOKENS = env("GROUPS", 300_000), env("TOKENS", 4096)
 LR1, LR2, MAX_H, PROBES = env("LR1", 2e-4), env("LR2", 5e-5), env("MAX_H", 8.0), env("PROBES", 12)
 CKPT, HOLD = env("CKPT", 99), env("HOLD", 2000)  # layers recomputed to save memory; rows set aside for pacing
+BYSOURCE = env("BYSOURCE", 0)  # 1: tell the loss how common each model is in the source of a passage
 SMOKE = env("SMOKE", 0)  # a few minutes with little data, to test the whole path
 C, TARGETS = len(V.LABELS), ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj")
 
@@ -74,6 +75,12 @@ class Reader(nn.Module):
         return self.alone(F.dropout(f, 0.1, self.training)) + self.versus(F.dropout(f - centre[grp], 0.1, self.training))
 
 
+def losses(scores, y, share, smooth=0.05):
+    """Cross-entropy per passage. share: log share of every model in the passage's source, or 0 if all are equally common."""
+    lp = (scores + share).log_softmax(-1)
+    return -(1 - smooth) * lp.gather(1, y[:, None])[:, 0] - smooth * (share.softmax(-1) * lp).sum(-1)
+
+
 def main():
     run, t0 = resumable.Run(), time.time()
     say = lambda *a: print(f"[{time.time() - t0:6.0f}s]", *a, flush=True)
@@ -90,7 +97,7 @@ def main():
     learn = [[p for p in n.parameters() if p.requires_grad] for n in nets]; names = [k for k, p in nets[0].named_parameters() if p.requires_grad]
     say(f"{sum(p.numel() for p in learn[0]) / 1e6:.1f} million trained weights, memory GB", [round(torch.cuda.memory_allocated(d) / 1e9, 1) for d in devs])
 
-    def share():
+    def spread():
         with torch.no_grad():
             for other in learn[1:]:
                 for a, b in zip(other, learn[0]): a.copy_(b, non_blocking=True)
@@ -100,7 +107,7 @@ def main():
     def put(state):
         with torch.no_grad():
             for k, p in zip(names, learn[0]): p.copy_(state[k])
-        share()
+        spread()
 
     def batch(X, b, g):
         *t, rows = lay.arrays(X, b)
@@ -120,11 +127,11 @@ def main():
         for n in nets: n.train()
         return out
 
-    def fit(X, y, plan, lr, cw=None, resume=False, pace=None, probe=None, each=None, seed=0):
+    def fit(X, y, plan, lr, cw=None, resume=False, pace=None, probe=None, each=None, seed=0, share=None):
         opt = torch.optim.AdamW(learn[0], lr=lr, weight_decay=0.01); total, warm = len(plan), max(1, len(plan) // 10)
         shape = pace.lr if pace else lambda s: min((s + 1) / warm, max(0.0, (total - s) / max(1, total - warm)))
         step, scale, good, avg, skipped, used = 0, 2.0 ** 13, 0, None, 0, 0.0
-        cw = np.ones(C, np.float32) if cw is None else cw
+        cw, (table, source) = np.ones(C, np.float32) if cw is None else cw, share or (np.zeros((1, C), np.float32), np.zeros(len(y), int))
         if resume and (ck := run.load()):
             put(ck["net"]); opt.load_state_dict(ck["opt"]); step, scale, used = ck["step"], ck["scale"], ck["used"]; pace.load(ck["pace"]); say("resumed at step", step)
         for n in nets: n.train()
@@ -134,7 +141,7 @@ def main():
             loss = 0.0
             for b in micro[g::gpus]:
                 a, rows = batch(X, b, g); target = torch.as_tensor(y[rows], device=devs[g]); w = torch.as_tensor(cw[y[rows]], device=devs[g])
-                l = (F.cross_entropy(nets[g](*a).float(), target, reduction="none", label_smoothing=0.05) * w).sum() / norm
+                l = (losses(nets[g](*a).float(), target, torch.as_tensor(table[source[rows]], device=devs[g])) * w).sum() / norm
                 (l * scale).backward(); loss += l.item()
             return loss
         while step < total and not (pace and pace.done(step)):
@@ -149,7 +156,7 @@ def main():
             size = nn.utils.clip_grad_norm_(learn[0], 1.0)
             if torch.isfinite(size):
                 for group in opt.param_groups: group["lr"] = lr * shape(step)
-                opt.step(); share(); good += 1; avg = loss if avg is None else 0.98 * avg + 0.02 * loss
+                opt.step(); spread(); good += 1; avg = loss if avg is None else 0.98 * avg + 0.02 * loss
                 if good % 500 == 0: scale = min(scale * 2, 2.0 ** 16)
             else:
                 scale, skipped, good = scale / 2, skipped + 1, 0
@@ -200,7 +207,8 @@ def main():
         st = G.steps([plan], lay.length(PX), TOKENS, gpus, np.random.default_rng(11))
         say(f"{len(plan)} groups, {sum(map(len, plan))} passages, {len(st)} steps; class weights", cw.round(2).tolist())
         hold = np.concatenate(pool.hold); pace = Pace(len(st), max_hours=MAX_H)
-        fit(PX, pool.y, st, LR1, cw, resume=True, pace=pace, probe=lambda: V.bacc(pool.y[hold], predict(PX, pool.hold)[hold].argmax(1)))
+        fit(PX, pool.y, st, LR1, cw, resume=True, pace=pace, probe=lambda: V.bacc(pool.y[hold], predict(PX, pool.hold)[hold].argmax(1)),
+            share=(pool.shares(plan, cw), pool.source) if BYSOURCE else None)
         torch.save(get(), path("stage1.pt")); results("stage1", test_rows(everything)); run.mark_done("stage1")
     if not os.path.exists(path("epochs2.txt")):  # one trial on prompts set aside from fold 0's training rows decides the epochs
         inner = np.isin(prompts, sorted(set(prompts[fold != 0]))[::5]) & (fold != 0); te, scores = np.flatnonzero(inner), []

@@ -21,6 +21,7 @@ GROUPS, TOKENS = env("GROUPS", 300_000), env("TOKENS", 4096)
 LR1, LR2, MAX_H, PROBES, HOLD = env("LR1", 2e-4), env("LR2", 5e-5), env("MAX_H", 8.0), env("PROBES", 12), env("HOLD", 2000)
 INT8 = env("INT8", 0)  # 1: frozen weights in 8 bits, so that a 14B model fits on one chip
 SEED = env("SEED", 7)  # which pool passages are drawn; the passages set aside stay the same
+BYSOURCE = env("BYSOURCE", 0)  # 1: tell the loss how common each model is in the source of a passage
 SMOKE = env("SMOKE", 0)
 C, TAPS, SCALE = len(V.LABELS), 8, 2.0
 LENGTHS = (128, 192, 256, 384, 512, 768, 1024, 1664)
@@ -49,6 +50,12 @@ def scores(cfg, params, net, b, key=None):
         k1, k2 = jax.random.split(key); drop = lambda k, x: x * jax.random.bernoulli(k, 0.9, x.shape) / 0.9
         f, c = drop(k1, f), drop(k2, c)
     return f @ net["alone"] + net["out"] + c @ net["versus"]
+
+
+def losses(s, y, share, smooth=0.05):
+    """The loss of reader.py: cross-entropy per passage, with the log share of every model in the passage's source."""
+    lp = jax.nn.log_softmax(s + share)
+    return -(1 - smooth) * jnp.take_along_axis(lp, y[:, None], 1)[:, 0] - smooth * (jax.nn.softmax(share) * lp).sum(-1)
 
 
 def fixed(n):
@@ -83,11 +90,9 @@ def main():
     def answer(params, net, b):
         return jax.nn.log_softmax(scores(cfg, params, net, b))
 
-    def train(params, net, opt, b, target, weight, lr, key):
+    def train(params, net, opt, b, target, weight, share, lr, key):
         def loss(net):
-            lp = jax.nn.log_softmax(scores(cfg, params, net, b, key))
-            each = -(0.95 * jnp.take_along_axis(lp, target[:, None], 1)[:, 0] + 0.05 * lp.mean(-1))
-            return (each * weight).sum() / weight.sum()
+            return (losses(scores(cfg, params, net, b, key), target, share) * weight).sum() / weight.sum()
         l, g = jax.value_and_grad(loss)(net); up, opt = tx.update(g, opt, net)
         return jax.tree.map(lambda p, u: p - lr * u, net, up), opt, l
     train = jax.jit(train, donate_argnums=(1, 2))
@@ -102,18 +107,18 @@ def main():
         for r, p in wait: out[r] = np.asarray(p)[:len(r)]
         return out
 
-    def fit(net, X, y, plan, lr, cw=None, resume=False, pace=None, probe=None, each=None, seed=0):
+    def fit(net, X, y, plan, lr, cw=None, resume=False, pace=None, probe=None, each=None, seed=0, share=None):
         opt = tx.init(net); total, warm, step, used, avg = len(plan), max(1, len(plan) // 10), 0, 0.0, None
         shape = pace.lr if pace else lambda s: min((s + 1) / warm, max(0.0, (total - s) / max(1, total - warm)))
-        cw = np.ones(C, np.float32) if cw is None else cw; key = jax.random.key(seed)
+        cw = np.ones(C, np.float32) if cw is None else cw; key = jax.random.key(seed); table, source = share or (np.zeros((1, C), np.float32), np.zeros(len(y), int))
         if resume and (ck := run.load()):
             net, opt = jax.tree.map(jnp.asarray, ck["net"]), jax.tree.unflatten(jax.tree.structure(opt), [jnp.asarray(a) for a in ck["opt"]])
             step, used = ck["step"], ck["used"]; pace.load(ck["pace"]); say("resumed at step", step)
         t, first = time.time(), step
         while step < total and not (pace and pace.done(step)):
-            b, rows = arrays(lay, X, plan[step][0]); P = len(b["real"]); target, weight = np.zeros(P, np.int32), np.zeros(P, np.float32)
-            target[:len(rows)], weight[:len(rows)] = y[rows], cw[y[rows]]
-            net, opt, l = train(params, net, opt, b, target, weight, np.float32(lr * shape(step)), jax.random.fold_in(key, step)); step += 1
+            b, rows = arrays(lay, X, plan[step][0]); P = len(b["real"]); target, weight, off = np.zeros(P, np.int32), np.zeros(P, np.float32), np.zeros((P, C), np.float32)
+            target[:len(rows)], weight[:len(rows)], off[:len(rows)] = y[rows], cw[y[rows]], table[source[rows]]
+            net, opt, l = train(params, net, opt, b, target, weight, off, np.float32(lr * shape(step)), jax.random.fold_in(key, step)); step += 1
             if step % 20 == 0:  # reading the loss also keeps the queue of pending steps short
                 v = float(l); avg = v if avg is None else 0.9 * avg + 0.1 * v
                 if not np.isfinite(v): raise RuntimeError("loss is not a number")
@@ -161,7 +166,8 @@ def main():
         for i, x in zip(use, G.tokenise(tok, pool.text[use])): PX[i] = x
         st = G.steps([plan], size(PX), TOKENS, 1, np.random.default_rng(11)); say(f"{len(plan)} groups, {sum(map(len, plan))} passages, {len(st)} steps")
         pace = Pace(len(st), max_hours=MAX_H)
-        net = fit(net, PX, pool.y, st, LR1, cw, resume=True, pace=pace, probe=lambda n: V.bacc(pool.y[hold], predict(n, PX, pool.hold)[hold].argmax(1)))
+        net = fit(net, PX, pool.y, st, LR1, cw, resume=True, pace=pace, probe=lambda n: V.bacc(pool.y[hold], predict(n, PX, pool.hold)[hold].argmax(1)),
+                  share=(pool.shares(plan, cw), pool.source) if BYSOURCE else None)
         keep(net, "stage1.npz"); results("stage1", test_rows(net, everything)); run.mark_done("stage1")
     if not os.path.exists(path("epochs2.txt")):  # one trial on prompts set aside from fold 0's training rows decides the epochs
         inner = np.isin(prompts, sorted(set(prompts[fold != 0]))[::5]) & (fold != 0); te, sc = np.flatnonzero(inner), []
