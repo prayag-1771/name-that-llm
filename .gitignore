@@ -16,6 +16,7 @@ laptop/
 *.zip
 *.log
 *.lock
+*.flag
 __pycache__/
 # credentials
 kaggle.json
