@@ -73,7 +73,7 @@ Two thirds of that system's errors are between models of the same family, mostly
 | [grouping.py](grouping.py) | Guesses which test passages share a prompt |
 | [predict.py](predict.py) | Runs trained readers and imitators on new passages, offline |
 | [packed.py](packed.py) | Runs large models trained on a TPU on GPUs, with the frozen weights in 8 bits |
-| [stack.py](stack.py) | Measures what a model adds to a strong public system |
+| [stack.py](stack.py) | Measures what a model adds to a strong public system: mixed over all 18 models, and only between models of one company |
 | [hostlike.py](hostlike.py) | Tests whether a public dataset sounds like the competition's own passages |
 | [qwen3_jax.py](qwen3_jax.py) | Qwen3, Qwen2.5, Mistral, Llama, Phi-4 and Seed-OSS in plain JAX, for training larger LoRA classifiers on a TPU |
 | [build_submission.py](build_submission.py) | Builds a submission notebook from a public one plus my own readers |
@@ -92,6 +92,7 @@ Two thirds of that system's errors are between models of the same family, mostly
 - [Qwen3 and its relatives in JAX, checked against the originals](https://www.kaggle.com/code/prayag1771/ntl-t01-qwen3-jax-check)
 - [GPU and TPU readers checked against each other](https://www.kaggle.com/code/prayag1771/ntl-t02-reader-jax-check)
 - [Rehearsal of the TPU training on eight simulated chips](https://www.kaggle.com/code/prayag1771/ntl-t03-tpu-rehearsal)
+- [Imitator for a TPU, checked against the GPU version](https://www.kaggle.com/code/prayag1771/ntl-t04-imitator-jax-check)
 - [Qwen3-4B reader](https://www.kaggle.com/code/prayag1771/ntl-r01-reader-qwen3-4b) (running)
 - [Qwen3-8B reader](https://www.kaggle.com/code/prayag1771/ntl-r02-reader-qwen3-8b) (running)
 - [Which test passages share a prompt?](https://www.kaggle.com/code/prayag1771/ntl-c01-grouping) (stopped at its time limit, half done)

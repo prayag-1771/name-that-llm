@@ -4,8 +4,10 @@ stupidxie's team published the out-of-fold predictions of their full system (pub
 training passages, on 60 test-like draws with guessed prompt groups:
 https://www.kaggle.com/datasets/stupidxie/ntl-e11b-audit-oofs (CC0, file e11b_oof_rows.csv).
 Mixing our own out-of-fold predictions into theirs shows whether a model is worth its time in the final notebook.
+
+    python stack.py e11b_oof_rows.csv train.csv jobs/r01-reader-qwen3-4b/out/oof      # a reader, or any .npy files
 """
-import csv
+import csv, glob, os, sys
 import numpy as np
 
 import validate as V
@@ -29,6 +31,13 @@ class Public:
     def mix(self, model, share):
         return (1 - share) * self.lp + share * self.expand(model)
 
+    def inside(self, model, share):
+        """Add the model's opinion only between the models of one company. The public system alone decides which company wrote a passage."""
+        z, out = self.expand(model), self.lp.copy(); norm = lambda a: a - np.logaddexp.reduce(a, 1, keepdims=True)
+        for F in (np.flatnonzero(V.FAMILY == f) for f in np.unique(V.FAMILY)):
+            m = np.logaddexp.reduce(out[:, F], 1, keepdims=True); out[:, F] = m + norm(out[:, F] - m + share * norm(z[:, F]))
+        return out
+
     def score(self, lp, only=None):
         """Mean balanced accuracy over the draws, for all draws or one regime."""
         p = lp.argmax(1); d = np.unique(self.draw[self.regime == only]) if only else np.unique(self.draw)
@@ -44,5 +53,16 @@ class Public:
 
     def table(self, name, model, shares=(0.05, 0.1, 0.15, 0.2, 0.3, 0.4)):
         print(f"{name}: public system alone {self.score(self.lp):.4f}, this model alone {self.score(self.expand(model)):.4f}")
-        for s in shares:
-            m = self.mix(model, s); print(f"  share {s:.2f}: {self.score(m):.4f}", self.compare(m, self.lp))
+        for what, how in (("share", self.mix), ("inside companies only, weight", self.inside)):
+            for s in shares:
+                m = how(model, s); print(f"  {what} {s:.2f}: {self.score(m):.4f}", self.compare(m, self.lp))
+
+
+if __name__ == "__main__":
+    P, runs = Public(sys.argv[1], sys.argv[2]), {}
+    for f in sorted(f for a in sys.argv[3:] for f in (glob.glob(os.path.join(a, "*.npy")) if os.path.isdir(a) else [a])):
+        name, _, view = os.path.basename(f)[:-4].rpartition("_"); z = np.load(f).astype(float); z = z - np.logaddexp.reduce(z, 1, keepdims=True)
+        if view in ("k1", "k2", "k4"): runs.setdefault(name, {})[int(view[1])] = z
+        else: runs[os.path.basename(f)[:-4]] = z
+    for name, z in runs.items():
+        P.table(name, z)
