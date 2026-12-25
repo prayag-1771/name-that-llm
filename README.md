@@ -2,7 +2,7 @@
 
 My solution for the Kaggle competition [Name That LLM](https://www.kaggle.com/competitions/name-that-llm): given a passage of 40 to 250 words, say which of 18 language models wrote it. The metric is balanced accuracy, and random guessing scores 0.056. The competition closes on 14 January 2027.
 
-**Status:** the baseline and three encoders are done. Three larger readers (Qwen3-4B, 8B and 14B) are training. Nothing has been submitted yet.
+**Status:** the baseline and three encoders are done. Two larger readers (Qwen3-4B and 8B) are training on Kaggle GPUs. A Qwen3-14B reader and a comparison of training recipes wait for a free Colab machine. Phi-4, Qwen2.5-32B and Seed-OSS-36B readers are ready for a Kaggle TPU. Nothing has been submitted yet.
 
 ## Results
 
@@ -68,7 +68,7 @@ Two thirds of that system's errors are between models of the same family, mostly
 | [packed.py](packed.py) | Runs large readers trained on a TPU on GPUs, with the frozen weights in 8 bits |
 | [stack.py](stack.py) | Measures what a model adds to a strong public system |
 | [hostlike.py](hostlike.py) | Tests whether a public dataset sounds like the competition's own passages |
-| [qwen3_jax.py](qwen3_jax.py) | Qwen3, Qwen2.5, Mistral, Llama and Phi-4 in plain JAX, for training larger LoRA classifiers on a TPU |
+| [qwen3_jax.py](qwen3_jax.py) | Qwen3, Qwen2.5, Mistral, Llama, Phi-4 and Seed-OSS in plain JAX, for training larger LoRA classifiers on a TPU |
 | [build_submission.py](build_submission.py) | Builds a submission notebook from a public one plus my own readers |
 | [submissions/](submissions/) | One settings file per submission notebook |
 | [jobs/](jobs/) | One folder per run, with its settings and entry point |
@@ -94,7 +94,10 @@ Two thirds of that system's errors are between models of the same family, mostly
 - [Do public passages teach the model, or the source they came from?](https://www.kaggle.com/code/prayag1771/ntl-c06-source-bias)
 - [Extra matched passages for sibling models](https://www.kaggle.com/code/prayag1771/ntl-e06-extra-data)
 
-The Qwen3-14B reader runs on a free Colab TPU, from [jobs/r03-reader-qwen3-14b-tpu](jobs/r03-reader-qwen3-14b-tpu).
+- [How should the passages of the public pool be weighted?](https://www.kaggle.com/code/prayag1771/ntl-c07-pool-weights) (running)
+- [Olmo-3.1-32B in 4 bits, made on a free CPU](https://www.kaggle.com/code/prayag1771/ntl-q01-olmo-nf4) (running; a backup input for the public pipeline)
+
+Waiting for a machine: the Qwen3-14B reader ([jobs/r03-reader-qwen3-14b-tpu](jobs/r03-reader-qwen3-14b-tpu)) for a free Colab TPU, and the recipe comparison ([jobs/x01-recipes](jobs/x01-recipes)) for a free GPU.
 
 ## Running it
 

@@ -12,7 +12,7 @@ for m, a in (("huggingface_hub", "snapshot_download"), ("transformers", "AutoTok
     s = types.ModuleType(m); setattr(s, a, None); sys.modules[m] = s
 import jax, jax.numpy as jnp, optax
 import qwen3_jax as Q, reader_jax as J
-M = {"qwen3-14b": (5120, 40, 8, 128, 17408, 151936, "qwen3"), "phi-4": (5120, 40, 10, 128, 17920, 100352, "phi3"), "mistral-24b": (5120, 32, 8, 128, 32768, 131072, "mistral"), "qwen2.5-32b": (5120, 40, 8, 128, 27648, 152064, "qwen2")}
+M = {"qwen3-14b": (5120, 40, 8, 128, 17408, 151936, "qwen3"), "phi-4": (5120, 40, 10, 128, 17920, 100352, "phi3"), "mistral-24b": (5120, 32, 8, 128, 32768, 131072, "mistral"), "qwen2.5-32b": (5120, 40, 8, 128, 27648, 152064, "qwen2"), "seed-oss-36b": (5120, 80, 8, 128, 27648, 155136, "qwen2")}
 W, H, KV, D, F, VOC, kind = M[name]; L = int(keep); cfg = dict(num_hidden_layers=L, hidden_size=W, num_attention_heads=H, num_key_value_heads=KV, head_dim=D, intermediate_size=F, rms_norm_eps=1e-6, rope_theta=1e6)
 put, bf = Q.placement(J.MESH), jnp.bfloat16
 where = {}; real = jax.device_put; jax.device_put = lambda a, s: s  # placement() moves arrays; here only the place it would choose is wanted
