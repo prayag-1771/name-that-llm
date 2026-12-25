@@ -24,7 +24,7 @@ Balanced accuracy: the average recall over the 18 models. The mix of models diff
 ## Validation
 Folds must be split by `prompt_id`, because test prompts are new. In one public report the same model scored 0.130 with random folds and 0.299 with prompt-grouped folds.
 
-The hidden test appears to hold only one or two passages per prompt, so validation should also sample one or two per prompt. Tricks that rely on seeing all 18 answers look strong offline and have failed on the leaderboard.
+The hidden test appears to hold only a few passages per prompt (one or two by my first reading, two to four according to a strong public team), so validation should also sample a few per prompt. Tricks that rely on seeing all 18 answers look strong offline and have failed on the leaderboard.
 
 ## What the community has found
 Public results, read on 25 December 2026. None of these are my own measurements.
@@ -84,6 +84,27 @@ The same pattern applies here: more varied data first, then a few models that wo
 - Training ModernBERT longer on more pool data did not help: 0.550 against 0.566 for the short run. As a third member it lifts the average by 0.012 (90% range 0.000 to 0.023), which is borderline.
 - Reading answers to one prompt together helps a lot. In short trials, pairs beat single answers by 0.066 with Qwen3-4B (90% range 0.051 to 0.080). This uses the known prompt, which the hidden test does not give.
 - The Open Pool has 41,649 usable prompt groups with 279,377 passages, so such readers can be trained on it.
+
+## Where the points are lost
+Measured on the published out-of-fold predictions of a [strong public system](https://www.kaggle.com/datasets/stupidxie/ntl-e11b-audit-oofs) (0.816 offline, 0.771 on the leaderboard):
+- Fewest found: gemini-3.7-flash 57%, claude-fable-5 65%, gemini-3.8-flash 72%, gpt-5.6-sol 73%, gpt-5.6-terra 78%, gpt-5.6-luna 79%.
+- Always choosing the right sibling would add 0.051 for Gemini, 0.043 for GPT, 0.029 for Claude and 0.002 for GLM.
+- Gemini 3.7 Flash against 3.8 Flash alone costs 2.8 of the 19 lost points.
+- Knowing which answers share a prompt is worth only 0.004 in that system (90% range -0.003 to 0.011). Guessing the prompt groups better is therefore not where the gain is. Strong and different readers are.
+- That team expects 2 to 4 answers per prompt in the hidden test, more than my first guess of 1 to 2.
+
+## Does knowing the topic help?
+- 148 of the 150 training topics have close relatives in the Open Pool, on average 143 passages from 8 sources. Contributors wrote for the training prompts. A set of prompts from sources that did not do this still covers about 31% of the topics, so many hidden topics should be covered too.
+- Readers are right more often on topics that have more texts by the same author: +0.028 per doubling for the public system. My encoders never saw those texts and show the same pattern (+0.035). The difference is -0.007 (90% range -0.032 to 0.017), so there is no sign that remembering a topic helps. Popular topics are just easier.
+
+## Which public data can be trusted?
+A judge trained on competition data only was run on every pool source (`jobs/c05-source-audit`), and a judge trained on each source alone was run on the competition data. Scores per source are in `jobs/c05-source-audit/source_scores.csv`.
+- Twice as many passages of a sibling pair is worth about +0.2 in log-odds. The amount matters more than the source: most large sources teach equally well.
+- Clearly worse than their size: kilupy/ntl-claude-family-passages, adurey/ntl-proxy-gen-20261031, kilupy/ntl-18-model-corpus and tongyuexiao/ntl-gemini-flash-37-38-collection. The last one teaches the Gemini pair backwards (0.44) although the pool gives it full weight.
+- The pool is weakest exactly where the public system is weakest. For Gemini 3.7 against 3.8 Flash the judge reaches 0.66 on competition passages, but 0.41 to 0.57 inside the pool's sources.
+- [ntl-host-gpt56-siblings](https://www.kaggle.com/datasets/ghazarosbarseghyan91/ntl-host-gpt56-siblings) (GPT-5.6 trio in the competition's format) is about as good as the best pool sources, not better. About a quarter of it is already in the pool.
+- [18-model-verified-corpus](https://www.kaggle.com/datasets/jamesweatherhead/name-that-llm-18-model-verified-corpus) does not sound like the competition: the judge gets 0.230 there and 0.354 on the real passages. It cannot stand in for the leaderboard.
+- Newer texts often contain long dashes where the competition's do not (Gemini: 9 to 70% of passages against about 1%). New data needs weights that favour the competition's habits.
 
 ## Best public notebooks, checked on 25 December 2026
 - [0.773](https://www.kaggle.com/code/omerfarukmerey/0-773-four-bi-cluster-readers-gemma-4-31b-nf4) by omerfarukmerey uses four large cluster readers. Two of its inputs are private.

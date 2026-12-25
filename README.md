@@ -43,12 +43,12 @@ A model can score well alone and still add nothing to a strong ensemble. stupidx
 |---|---|---|
 | My three encoders averaged | 0.811 | no |
 
-Two thirds of that system's errors are between models of the same family, mostly Gemini 3.7 and 3.8 Flash, and the three GPT-5.6 models.
+Two thirds of that system's errors are between models of the same family, mostly Gemini 3.7 and 3.8 Flash, and the three GPT-5.6 models. The public pool is weakest for the same Gemini pair. [NOTES.md](NOTES.md) lists which sources teach these differences well and which do not.
 
 ## How models are compared
 
 - **Folds are split by prompt**, because the test prompts are new. With random folds the same word model drops from 0.322 to 0.122, so random folds are misleading here.
-- **Test-like draws.** The hidden test seems to hold one or two passages per prompt, so scores are also measured on 300 random draws of that shape.
+- **Test-like draws.** The hidden test seems to hold only a few passages per prompt, so scores are also measured on 300 random draws of that shape.
 - **A change counts only if it is clearly better.** `compare()` resamples whole prompts and accepts a gain only when the low end of its 90% range is above zero.
 - **Extra data is checked for leaks.** 26,637 rows of the public [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) cover the same topic as a training prompt. They are removed before training.
 
@@ -66,6 +66,7 @@ Two thirds of that system's errors are between models of the same family, mostly
 | [grouping.py](grouping.py) | Guesses which test passages share a prompt |
 | [predict.py](predict.py) | Runs trained readers on new passages, offline |
 | [stack.py](stack.py) | Measures what a model adds to a strong public system |
+| [hostlike.py](hostlike.py) | Tests whether a public dataset sounds like the competition's own passages |
 | [qwen3_jax.py](qwen3_jax.py) | Qwen3 in plain JAX, for training larger LoRA classifiers on a TPU |
 | [build_submission.py](build_submission.py) | Builds a submission notebook from a public one plus my own readers |
 | [submissions/](submissions/) | One settings file per submission notebook |
@@ -85,7 +86,9 @@ Two thirds of that system's errors are between models of the same family, mostly
 - [Qwen3-8B reader](https://www.kaggle.com/code/prayag1771/ntl-r02-reader-qwen3-8b) (running)
 - [Which test passages share a prompt?](https://www.kaggle.com/code/prayag1771/ntl-c01-grouping) (running)
 - [Do texts about the same topic help?](https://www.kaggle.com/code/prayag1771/ntl-c02-topic-match) (running)
-- [Does the public pool cover the hidden test's topics?](https://www.kaggle.com/code/prayag1771/ntl-c03-topic-coverage) (running)
+- [Does the public pool cover the hidden test's topics?](https://www.kaggle.com/code/prayag1771/ntl-c03-topic-coverage)
+- [Do readers do better on topics they met in training?](https://www.kaggle.com/code/prayag1771/ntl-c04-topic-memory)
+- [Which pool sources can be trusted for sibling models?](https://www.kaggle.com/code/prayag1771/ntl-c05-source-audit)
 
 The Qwen3-14B reader runs on a free Colab TPU, from [jobs/r03-reader-qwen3-14b-tpu](jobs/r03-reader-qwen3-14b-tpu).
 
