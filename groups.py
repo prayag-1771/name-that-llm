@@ -20,20 +20,32 @@ def find(name):
     return next(h for r in roots if r and os.path.isdir(r) for h in sorted(glob.glob(f"{r}/**/{name}", recursive=True)))
 
 
-class Pool:
-    """Open Pool rows that are safe to train on: nothing about the topic of a training prompt.
+def read_pool(near=0.2):
+    """Open Pool rows that are safe to train on: nothing about the topic of a training prompt."""
+    p = pd.read_parquet(find("ntl_open_pool.parquet"), columns=["id", "text", "model", "w", "n_words", "prompt_canon", "source_dataset"])
+    sim = pd.read_parquet(find("overlap.parquet"))
+    assert (sim["id"].to_numpy() == p["id"].to_numpy()).all(), "audit file does not match this pool version"
+    p = p[(sim["sim"].to_numpy() < near) & p["n_words"].between(30, 300).to_numpy() & p["model"].isin(V.LABELS).to_numpy()]
+    if EXTRA:
+        p = pd.concat([p[~p["source_dataset"].isin(WEAK) & ~p["id"].isin(pd.read_csv(find("replaced.csv"))["id"])], pd.read_parquet(find("extra.parquet"), columns=list(p.columns))], ignore_index=True)
+    return p
 
-    Whole prompts are set aside for pacing, so the pacing score cannot profit from a familiar topic.
+
+def shares(source, y, weight=None):
+    """Log share of every model among the training passages of each source, one row per source.
+
+    Added to the scores while training, it accounts for what the source alone gives away. A source that holds only one
+    of two siblings then teaches nothing about the difference between them.
     """
+    n = np.full((source.max() + 1, C), 1 / C); np.add.at(n, (source, y), 1.0 if weight is None else weight)
+    return np.log(n / n.sum(1, keepdims=True)).astype(np.float32)
+
+
+class Pool:
+    """Pool rows with their prompt groups. Whole prompts are set aside for pacing, so the pacing score cannot profit from a familiar topic."""
 
     def __init__(self, near=0.2, hold_rows=3000, biggest=60, seed=8):
-        p = pd.read_parquet(find("ntl_open_pool.parquet"), columns=["id", "text", "model", "w", "n_words", "prompt_canon", "source_dataset"])
-        sim = pd.read_parquet(find("overlap.parquet"))
-        assert (sim["id"].to_numpy() == p["id"].to_numpy()).all(), "audit file does not match this pool version"
-        p = p[(sim["sim"].to_numpy() < near) & p["n_words"].between(30, 300).to_numpy() & p["model"].isin(V.LABELS).to_numpy()]
-        if EXTRA:
-            p = pd.concat([p[~p["source_dataset"].isin(WEAK) & ~p["id"].isin(pd.read_csv(find("replaced.csv"))["id"])], pd.read_parquet(find("extra.parquet"), columns=list(p.columns))], ignore_index=True)
-        self.text, self.y = p["text"].to_numpy(), p["model"].map(V.LABELS.index).to_numpy()
+        p = read_pool(near); self.text, self.y = p["text"].to_numpy(), p["model"].map(V.LABELS.index).to_numpy()
         self.w, self.source = p["w"].clip(0.05, 5).to_numpy(np.float64), pd.factorize(p["source_dataset"].astype(str))[0]
         g = pd.factorize(p["prompt_canon"])[0]; size = np.bincount(g)[g]
         self.group = np.where((size > 1) & (size <= biggest), g, -1)  # one huge "prompt" is really a pile of unknown ones
@@ -69,13 +81,9 @@ class Pool:
         return out
 
     def shares(self, plan, cw):
-        """Log share of every model among the training passages of each source, counted the way the loss weights them.
-
-        Added to the scores while training, it accounts for what the source alone gives away. A source that holds only one
-        of two siblings then teaches nothing about the difference between them.
-        """
-        rows = np.concatenate(plan); n = np.full((self.source.max() + 1, C), 1 / C); np.add.at(n, (self.source[rows], self.y[rows]), cw[self.y[rows]])
-        return np.log(n / n.sum(1, keepdims=True)).astype(np.float32)
+        """Log share of every model in each source, counted the way the loss weights the passages of this plan."""
+        rows = np.concatenate(plan); n = np.zeros(self.source.max() + 1, int)  # sources that this plan never draws keep a row of the table
+        return shares(np.r_[self.source[rows], np.arange(len(n))], np.r_[self.y[rows], n], np.r_[cw[self.y[rows]], np.zeros(len(n))])
 
 
 def split(rows, y, rng, size=None):

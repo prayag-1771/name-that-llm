@@ -1,0 +1,36 @@
+{
+ "slug": "ntl-e07-source-loss",
+ "competition": "name-that-llm",
+ "datasets": [
+  "crtproduction/name-that-llm-open-pool"
+ ],
+ "kernels": [
+  "prayag1771/ntl-e01-pool-audit"
+ ],
+ "gpu": true,
+ "internet": true,
+ "vram_gb": 12,
+ "data_gb": 0.3,
+ "notebook": false,
+ "public": false,
+ "env": {
+  "NTL_MODEL": "answerdotai/ModernBERT-base",
+  "NTL_BYSOURCE": 1
+ },
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/reader.py",
+  "name-that-llm/encoder.py"
+ ],
+ "places": [
+  "colab"
+ ],
+ "colab_hours": 5,
+ "sync_min": 20,
+ "pip": [
+  "transformers",
+  "pyarrow",
+  "huggingface_hub"
+ ]
+}

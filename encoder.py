@@ -4,21 +4,24 @@ Stage 1 learns from the public Open Pool, without any row about a topic from our
 Stage 2 fine-tunes on the competition data, once per validation fold, and once on everything.
 Settings come from the environment, so every encoder is compared under the same recipe.
 """
-import glob, os, time
+import os, time
 import numpy as np
 import pandas as pd
 import torch
 from torch import nn
 from transformers import AutoModel, AutoTokenizer
 
+import groups as G
 import resumable
 import validate as V
+from reader import losses
 
 env = lambda k, d: type(d)(os.environ.get("NTL_" + k, d))
 MODEL, POOL_N, MAXLEN = env("MODEL", "answerdotai/ModernBERT-base"), env("POOL_N", 300_000), env("MAXLEN", 384)
 BS1, LR1 = env("BS1", 64), env("LR1", 5e-5)
 BS2, LR2, EPOCHS2 = env("BS2", 16), env("LR2", 2e-5), env("EPOCHS2", 3)
 ACC = env("ACC", 1)  # split a batch into this many parts to save memory; the gradient is the same
+BYSOURCE = env("BYSOURCE", 0)  # 1: tell the loss how common each model is in the source of a passage
 PACE = env("PACE", 0)  # 1: choose the training length from held-out scores instead of using a fixed one
 MAX_H = env("MAX_H", 3.0)  # with PACE: stage 1 has to finish within this many hours
 NEAR = env("NEAR", 0.2)  # topic similarity to a training prompt above which a pool row is dropped (see e01-pool-audit)
@@ -41,12 +44,7 @@ class Net(nn.Module):
 
 def load_pool(rng):
     """Class-balanced sample of the pool, favouring rows the pool's authors weighted higher."""
-    p = pd.read_parquet(glob.glob("/kaggle/input/**/ntl_open_pool.parquet", recursive=True)[0], columns=["id", "text", "model", "w", "n_words"])
-    near = pd.read_parquet(glob.glob("/kaggle/input/**/overlap.parquet", recursive=True)[0])
-    assert (near["id"].to_numpy() == p["id"].to_numpy()).all(), "audit file does not match this pool version"
-    keep = (near["sim"].to_numpy() < NEAR) & p["n_words"].between(30, 300).to_numpy() & p["model"].isin(V.LABELS).to_numpy()
-    print(f"pool: {len(p)} rows, {int((near['sim'] >= NEAR).sum())} near a training prompt, {int(keep.sum())} usable", flush=True)
-    p = p[keep]
+    p = G.read_pool(NEAR); print(f"pool: {len(p)} usable rows", flush=True)
     y, w = p["model"].map(V.LABELS.index).to_numpy(), p["w"].clip(0.05, 5).to_numpy(np.float64)
     pick, hold = [], np.array([], int)
     if PACE:  # set the pacing rows aside first, drawn like the training rows, so they are never trained on
@@ -57,8 +55,8 @@ def load_pool(rng):
         i = np.flatnonzero((y == c) & free); n = POOL_N // C
         pick.append(rng.choice(i, n, replace=len(i) < n, p=w[i] / w[i].sum()))
     pick = np.concatenate(pick)
-    t = p["text"].to_numpy()
-    return t[pick], y[pick], t[hold], y[hold]
+    t, s = p["text"].to_numpy(), pd.factorize(p["source_dataset"].astype(str))[0]
+    return t[pick], y[pick], t[hold], y[hold], G.shares(s[pick], y[pick])[s[pick]] if BYSOURCE else None
 
 
 def batches(lengths, bs, epochs, rng):
@@ -98,7 +96,7 @@ def main():
                 i = o[a:a + bs]; out[i] = dp(*collate(X, i)).log_softmax(-1).cpu().numpy()
         return out
 
-    def fit(net, X, y, bs, lr, epochs, seed, resume=False, max_steps=None, pace=None, probe=None, each_epoch=None):
+    def fit(net, X, y, bs, lr, epochs, seed, resume=False, max_steps=None, pace=None, probe=None, each_epoch=None, share=None):
         plan = batches(np.array([len(x) for x in X]), bs, epochs, np.random.default_rng(seed))[:max_steps]
         decay = [p for p in net.parameters() if p.ndim > 1]; rest = [p for p in net.parameters() if p.ndim <= 1]
         opt = torch.optim.AdamW([{"params": decay, "weight_decay": 0.01}, {"params": rest, "weight_decay": 0.0}], lr=lr)
@@ -116,7 +114,7 @@ def main():
             i = plan[step]
             loss = 0.0
             for j in np.array_split(i, min(ACC, len(i))):
-                part = nn.functional.cross_entropy(dp(*collate(X, j)), y[j].cuda(), label_smoothing=0.05) * len(j) / len(i)
+                part = losses(dp(*collate(X, j)), y[j].cuda(), torch.from_numpy(share[j]).cuda() if share is not None else torch.zeros(1, C).cuda()).sum() / len(i)
                 scaler.scale(part).backward(); loss = loss + part.detach()
             scaler.unscale_(opt)
             nn.utils.clip_grad_norm_(net.parameters(), 1.0)
@@ -153,13 +151,13 @@ def main():
         say("peak memory GB", [round(torch.cuda.max_memory_allocated(g) / 1e9, 1) for g in range(torch.cuda.device_count())])
         torch.save(half(net), path("stage1.pt")); r = second_stage(np.arange(40), 0); assert np.isfinite(predict(r, X[:64])).all()
         del net, r; torch.cuda.empty_cache(); say("rehearsal passed")
-        texts, py, htexts, hy = load_pool(np.random.default_rng(7)); PX = enc(texts); say("pool tokenised, mean length", round(np.mean([len(x) for x in PX])))
+        texts, py, htexts, hy, share = load_pool(np.random.default_rng(7)); PX = enc(texts); say("pool tokenised, mean length", round(np.mean([len(x) for x in PX])))
         pace = probe = None
         if PACE:
             from pacing import Pace
             HX = enc(htexts); pace = Pace(len(batches(np.array([len(x) for x in PX]), BS1, 1, np.random.default_rng(11))), max_hours=MAX_H)
             probe = lambda n: V.bacc(hy, predict(n, HX).argmax(1))
-        torch.manual_seed(1); net = fit(Net().cuda(), PX, py, BS1, LR1, 1, 11, resume=True, pace=pace, probe=probe)
+        torch.manual_seed(1); net = fit(Net().cuda(), PX, py, BS1, LR1, 1, 11, resume=True, pace=pace, probe=probe, share=share)
         torch.save(half(net), path("stage1.pt"))
         p = predict(net, X); r = V.report(y, p, prompts, fold); V.save_oof(path("oof"), tag + "_stage1", p, r); say("stage 1 only:", r)
         run.mark_done("stage1"); del net; torch.cuda.empty_cache()
