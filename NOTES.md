@@ -278,7 +278,22 @@ In a submission, the strong system could answer the test passages first, and my 
 - The reader now trains 1.3 times as fast. A step is as large as before, but it consists of two small batches per GPU instead of one large one, so nothing has to be recomputed to save memory.
 - Compiled layers (`torch.compile`) need about a tenth less time. In the real trainer, with two GPUs in one program (`jobs/t06-compiled-layers`), a step takes 2.84 instead of 3.19 seconds. The loss (0.940 against 0.939) and the held-out score (0.626 against 0.622) stay the same. Compiling takes two minutes, once.
 - Compiled layers do not go together with layers that are recomputed to save memory. The setting `eager_on_recompile` keeps two threads from compiling at the same time, but with it PyTorch 2.11 also looks for compiled code inside `checkpoint()`. Now and then the two passes through a layer then differ, and the training stops with a `CheckpointError`. The code uses one or the other.
+- The 4B imitator is slower than the reader, because it uses all 36 layers and scores every next word (`jobs/t07-imitator-speed`, two T4 GPUs, same step size everywhere):
+
+| Imitator, real training steps | Passages per second | Peak memory on one GPU |
+|---|---|---|
+| Qwen3-4B, batches of 512 word pieces (**used**) | **8.1** | 14.7 GB |
+| The same, 128 words at a time in the last part instead of 256 | 7.5 | 13.9 GB |
+| The same, 256 at a time, compiled layers | 8.0 | 13.6 GB |
+| Qwen3-4B, batches of 1,024, 20 of 36 layers recomputed | 5.9 | 15.4 GB |
+| Qwen3-1.7B, batches of 2,048 | 13.1 | 12.8 GB |
+
+- At 8.1 passages per second, eight hours of training are enough for about 230,000 passages.
+- That test also found a bug in my trainer. A step that ran out of memory could not be repeated, however many layers were recomputed. The error came up in a worker thread but was cleaned up in the main thread. `checkpoint()` leaves marks in its own thread, which only that thread can remove, so they kept the whole failed step in memory. Now the worker handles the error itself. On a tiny network the weights after such an error are exactly the same as without it, and the 4B model recovered five times in a row.
 - The limit is near. A T4 may draw 70 W, and under load its clock falls from 1,590 to 765 MHz. Matrix products alone then reach 23.5 TFLOPS, and training already uses about two thirds of that.
+
+## Another public training set, checked on 26 December 2026
+[ntl-v116-pair-data](https://www.kaggle.com/datasets/jnliang/ntl-v116-pair-data) holds 48,586 training passages. Only 2,564 of them are new to me, and 2,249 of those are by four GPT models. That is half a percent of the pool, so I leave them out. `x01` shows whether extra data helps at all. Its evaluation file holds 7,169 passages, 4,369 of them new.
 
 ## Best public notebooks, checked on 25 December 2026
 - [0.773](https://www.kaggle.com/code/omerfarukmerey/0-773-four-bi-cluster-readers-gemma-4-31b-nf4) by omerfarukmerey uses four large cluster readers. Two of its inputs are private.

@@ -21,7 +21,7 @@ A change is accepted only if the low end of its 90% range is above zero, measure
 
 ## Next runs, in order
 
-1. **Are compiled layers faster in the real trainer, and does the 4B imitator fit into the memory of a free GPU?** (`t06`, half an hour)
+1. **Speed tests: done** (`t06`, `t07`). Compiled layers save a tenth for the reader and nothing for the imitator. The 4B imitator fits into the memory of a free GPU with small batches and reads 8.1 passages per second.
 2. **Which imitator is best?** (`g01`) The first round showed that one read for all authors works: after 45 minutes on one GPU it adds 0.004 to the public system. Its calculation is now faster. Three changes are tested against it, one at a time: the author must also be found from every quarter of a passage; only models of the same company are rivals; authors may also differ in how closely they follow what the language model expects. Two more runs test how to learn faster: twice the learning rate, and a larger trained part.
 3. **Which training recipe is best for the reader?** (`x01`) Eight short trainings of a small reader: the usual recipe, only models of the same company as rivals, a larger trained part, extra data, prompts that most models answered, random parts of passages, other passages (to show the noise), and twice the learning rate.
 4. **The two large trainings, side by side:** a 4B imitator (`g03`) with the best design, and the 4B reader (`r08`), which trains on with the best recipe. The reader learned from 345,000 passages so far, and every doubling added about 0.04.

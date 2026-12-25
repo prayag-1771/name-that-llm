@@ -17,7 +17,7 @@
  "env": {
   "NTL_MODEL": "Qwen/Qwen3-4B-Base",
   "NTL_DEPTHS": 9,
-  "NTL_TOKENS": 1024,
+  "NTL_TOKENS": 512,
   "NTL_CKPT": 0,
   "NTL_SEED": 67,
   "NTL_MAX_H": 8
