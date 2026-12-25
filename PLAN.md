@@ -4,7 +4,7 @@ Solo. 21 days left. "Scale up in the last 2-3 weeks" does not fit: the competiti
 
 Approx medal lines today (public LB, usual Kaggle formula): gold ~0.803 (rank 32), silver ~0.768 (568), bronze ~0.766 (1137). 267 teams tie at 0.769, so a copied notebook sits on the silver/bronze edge and can fall either way on private.
 
-A. Safety net: run the best public pipeline myself.
+A. Safety net: run the best public pipeline myself. Update, 25 December: use posuto's 0778 notebook, whose inputs are all public, instead of the 0.773 one below.
    - 0.773 (omerfarukmerey, four bi-cluster readers) needs two private NF4 copies; public copies: chesteryuan Mistral, naotaka1128 Gemma-4 text. 0.769 = three readers.
    - 5 h 15 min in a good run, same family has timed out at 9 h (disk speed lottery).
 B. Validation: prompt-grouped folds, 1-2 passages per prompt, 300 repeated draws. Accept a change only if the low end of its 90% range, from resampling whole prompts, is above zero (`compare()` in validate.py). Done.

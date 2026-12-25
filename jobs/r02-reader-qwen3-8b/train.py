@@ -1,0 +1,3 @@
+import reader
+
+reader.main()

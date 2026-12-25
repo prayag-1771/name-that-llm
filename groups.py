@@ -1,0 +1,136 @@
+"""Reading groups: one to four answers to the same prompt, which a reader sees side by side.
+
+The hidden test holds about one or two passages per prompt, so small groups are drawn most often.
+Only numpy and pandas are used, so GPU and TPU trainers share this file.
+"""
+import glob, os
+import numpy as np
+import pandas as pd
+
+import validate as V
+
+SIZES = (0.35, 0.30, 0.175, 0.175)  # share of groups with 1, 2, 3 and 4 answers
+C = len(V.LABELS)
+
+
+def find(name):
+    roots = [os.environ.get("RUN_DATA", ""), "/kaggle/input", "/content/data", "data"]
+    return next(h for r in roots if r and os.path.isdir(r) for h in sorted(glob.glob(f"{r}/**/{name}", recursive=True)))
+
+
+class Pool:
+    """Open Pool rows that are safe to train on: nothing about the topic of a training prompt.
+
+    Whole prompts are set aside for pacing, so the pacing score cannot profit from a familiar topic.
+    """
+
+    def __init__(self, near=0.2, hold_rows=3000, biggest=60, seed=8):
+        p = pd.read_parquet(find("ntl_open_pool.parquet"), columns=["id", "text", "model", "w", "n_words", "prompt_canon"])
+        sim = pd.read_parquet(find("overlap.parquet"))
+        assert (sim["id"].to_numpy() == p["id"].to_numpy()).all(), "audit file does not match this pool version"
+        p = p[(sim["sim"].to_numpy() < near) & p["n_words"].between(30, 300).to_numpy() & p["model"].isin(V.LABELS).to_numpy()]
+        self.text, self.y = p["text"].to_numpy(), p["model"].map(V.LABELS.index).to_numpy()
+        self.w = p["w"].clip(0.05, 5).to_numpy(np.float64)
+        g = pd.factorize(p["prompt_canon"])[0]; size = np.bincount(g)[g]
+        self.group = np.where((size > 1) & (size <= biggest), g, -1)  # one huge "prompt" is really a pile of unknown ones
+        o = np.argsort(self.group, kind="stable"); ids, start = np.unique(self.group[o], return_index=True)
+        self.members = {int(k): m for k, m in zip(ids, np.split(o, start[1:])) if k >= 0}
+        rng, held, n = np.random.default_rng(seed), [], 0
+        for k in rng.permutation(np.array(sorted(self.members))):
+            held.append(self.members[int(k)]); n += len(held[-1])
+            if n >= hold_rows:
+                break
+        self.free = np.ones(len(self.y), bool); self.free[np.concatenate(held)] = False
+        self.hold = [s for m in held for s in split(m, self.y, rng)]
+        print(f"pool: {len(p)} usable rows, {int((self.group >= 0).sum())} of them in {len(self.members)} prompt groups, {n} rows set aside", flush=True)
+
+    def plan(self, n, seed):
+        """About n groups. Their first members are balanced over the 18 models; the others answer the same prompt."""
+        rng = np.random.default_rng(seed); first = []
+        for c in range(C):
+            i = np.flatnonzero((self.y == c) & self.free); m = n // C
+            first.append(rng.choice(i, m, replace=len(i) < m, p=self.w[i] / self.w[i].sum()))
+        first = rng.permutation(np.concatenate(first)); rare = 1 / np.bincount(self.y, minlength=C)
+        k, out = rng.choice(4, len(first), p=SIZES) + 1, []
+        for i, size in zip(first, k):
+            s = [int(i)]
+            if size > 1 and self.group[i] >= 0:
+                m = self.members[int(self.group[i])]; key = rng.random(len(m)) ** (1 / (rare[self.y[m]] * 1e4)); used = {int(self.y[i])}
+                for j in m[np.argsort(-key)]:
+                    if len(s) == size:
+                        break
+                    if int(self.y[j]) not in used:
+                        s.append(int(j)); used.add(int(self.y[j]))
+            out.append(rng.permutation(s))
+        return out
+
+
+def split(rows, y, rng, size=None):
+    """Cut the answers to one prompt into groups with different authors. size=None draws the size like in training."""
+    rest, out = list(rng.permutation(rows)), []
+    while rest:
+        k, s, later = size or int(rng.choice(4, p=SIZES)) + 1, [], []
+        for i in rest:
+            if len(s) < k and all(y[i] != y[j] for j in s): s.append(int(i))
+            else: later.append(i)
+        out.append(np.array(s)); rest = later
+    return out
+
+
+def split_all(rows, y, prompts, seed, size=None):
+    rng = np.random.default_rng(seed); rows = np.asarray(rows)
+    return [s for p in sorted(set(prompts[rows])) for s in split(rows[prompts[rows] == p], y, rng, size)]
+
+
+def class_weights(plan, y):
+    """Companions upset the balance of the classes; these loss weights restore it."""
+    n = np.bincount(y[np.concatenate(plan)], minlength=C).astype(float)
+    w = n.sum() / np.maximum(n, 1) / C
+    return np.clip(w / w.mean(), 0.2, 5).astype(np.float32)
+
+
+def steps(epochs, length, tokens, parts, rng):
+    """epochs: one list of groups per epoch. Returns steps, each with `parts` batches of at most `tokens` padded tokens."""
+    out = []
+    for plan in epochs:
+        n = np.array([length(s) for s in plan]); micro = []
+        o = rng.permutation(len(plan))
+        for a in range(0, len(o), 6000):
+            batch, longest = [], 0
+            for i in o[a:a + 6000][np.argsort(n[o[a:a + 6000]], kind="stable")]:
+                if batch and max(longest, n[i]) * (len(batch) + 1) > tokens:
+                    micro.append(batch); batch, longest = [], 0
+                batch.append(plan[i]); longest = max(longest, n[i])
+            micro.append(batch)
+        ep = [micro[a:a + parts] for a in range(0, len(micro), parts)]
+        out += [ep[j] for j in rng.permutation(len(ep))]
+    return out
+
+
+def tokenise(tok, texts, maxlen=384):
+    return [np.array(x, np.int32) for x in tok(list(texts), truncation=True, max_length=maxlen, add_special_tokens=False)["input_ids"]]
+
+
+class Layout:
+    """Turns groups into padded arrays: "[1] first answer <end>[2] second answer <end>"."""
+
+    def __init__(self, tok):
+        self.tags = [np.array(tok(f"[{j + 1}] ", add_special_tokens=False)["input_ids"], np.int32) for j in range(4)]
+        self.end, self.extra = tok.convert_tokens_to_ids("<|endoftext|>") if "<|endoftext|>" in tok.get_vocab() else tok.eos_token_id, len(self.tags[0]) + 1
+
+    def length(self, X):
+        return lambda s: sum(len(X[i]) for i in s) + self.extra * len(s)
+
+    def arrays(self, X, batch):
+        """ids, mask, seg (which passage a token belongs to, from 1; 0 for none), last (flat position of each end token), grp, rows."""
+        T = max(self.length(X)(s) for s in batch)
+        ids, mask, seg = np.full((len(batch), T), self.end, np.int64), np.zeros((len(batch), T), bool), np.zeros((len(batch), T), np.int64)
+        last, grp, rows = [], [], []
+        for b, s in enumerate(batch):
+            t = 0
+            for j, i in enumerate(s):
+                tag = self.tags[j]; ids[b, t:t + len(tag)] = tag; t += len(tag)
+                ids[b, t:t + len(X[i])] = X[i]; rows.append(int(i)); grp.append(b); seg[b, t:t + len(X[i])] = len(rows); t += len(X[i])
+                last.append(b * T + t); t += 1
+            mask[b, :t] = True
+        return ids, mask, seg, np.array(last), np.array(grp), np.array(rows)

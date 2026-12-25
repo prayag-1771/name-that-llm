@@ -1,0 +1,41 @@
+{
+ "slug": "ntl-r03-reader-qwen3-8b-tpu",
+ "competition": "name-that-llm",
+ "datasets": [
+  "crtproduction/name-that-llm-open-pool"
+ ],
+ "kernels": [
+  "prayag1771/ntl-e01-pool-audit"
+ ],
+ "gpu": false,
+ "internet": true,
+ "vram_gb": 14,
+ "data_gb": 0.3,
+ "notebook": false,
+ "public": false,
+ "env": {
+  "NTL_MODEL": "Qwen/Qwen3-8B-Base",
+  "NTL_TOKENS": 4096,
+  "NTL_MAX_H": 7.5,
+  "NTL_SMOKE": 1200
+ },
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/qwen3_jax.py",
+  "name-that-llm/reader_jax.py"
+ ],
+ "colab_tpu": "V5E1",
+ "places": [
+  "colab"
+ ],
+ "colab_hours": 10,
+ "sync_min": 30,
+ "pip": [
+  "transformers",
+  "safetensors",
+  "optax",
+  "huggingface_hub",
+  "pyarrow"
+ ]
+}

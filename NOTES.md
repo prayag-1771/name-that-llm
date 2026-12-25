@@ -1,6 +1,6 @@
 # Name That LLM
 
-[Competition page](https://www.kaggle.com/competitions/name-that-llm) · solo · **current step: 2, studying existing solutions**
+[Competition page](https://www.kaggle.com/competitions/name-that-llm) · solo · **current step: 4, trying very different methods**
 
 ## Problem
 Given a passage of 40 to 250 words, name the model that wrote it, out of 18 (OpenAI 5, Anthropic 5, Google 4, ZAI 2, Qwen 1, Moonshot AI 1).
@@ -64,13 +64,23 @@ The same pattern applies here: more varied data first, then a few models that wo
 | 25 Dec | The same, then 3 epochs on competition data | 0.558 |
 | 25 Dec | Average of those two | 0.566 |
 | 25 Dec | DeBERTa-v3-base, same recipe, both stages averaged | 0.511 |
-| 25 Dec | ModernBERT and DeBERTa averaged | **0.578** |
+| 25 Dec | ModernBERT and DeBERTa averaged | 0.578 |
+| 25 Dec | ModernBERT-base trained longer, on up to 455,795 pool rows | 0.550 |
+| 25 Dec | All three encoders averaged | **0.590** |
 
 - Random folds give the word model 0.122 instead of 0.322, so they cannot be used here.
 - The laptop and Kaggle give identical predictions for all four classic models.
 - Almost all of the jump from 0.352 comes from the extra public data. Fine-tuning on the competition data adds about 0.009, which is not proven yet.
 - Weakest classes for ModernBERT: glm-5.3 (16% found), glm-5.3-flash (33%), claude-fable-5 (35%), gemini-3.7-flash and gemini-3.8-flash (49% each).
 - [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) audit: 482,593 rows, no exact copies of training passages, but 26,637 rows cover the same topic as a training prompt (similarity 0.2 or more). They are removed before training. At that threshold 98% of true same-prompt pairs are caught.
+
+- Training ModernBERT longer on more pool data did not help: 0.550 against 0.566 for the short run. As a third member it lifts the average by 0.012 (90% range 0.000 to 0.023), which is borderline.
+- Reading answers to one prompt together helps a lot. In short trials, pairs beat single answers by 0.066 with Qwen3-4B (90% range 0.051 to 0.080). This uses the known prompt, which the hidden test does not give.
+- The Open Pool has 41,649 usable prompt groups with 279,377 passages, so such readers can be trained on it.
+
+## Best public notebooks, checked on 25 December 2026
+- [0.773](https://www.kaggle.com/code/omerfarukmerey/0-773-four-bi-cluster-readers-gemma-4-31b-nf4) by omerfarukmerey uses four large cluster readers. Two of its inputs are private.
+- [ntllm 0778](https://www.kaggle.com/code/posuto/ntllm-0778-four-bicl-gemma4-w55-pair) by posuto uses public copies of those two inputs and adds a Qwen3-14B pair reader. The score is taken from its title; I have not run it yet.
 
 ## Leaderboard on 25 December 2026
 11,378 teams. First place 0.850, tenth 0.835, median 0.677.

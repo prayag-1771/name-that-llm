@@ -2,7 +2,7 @@
 
 My solution for the Kaggle competition [Name That LLM](https://www.kaggle.com/competitions/name-that-llm): given a passage of 40 to 250 words, say which of 18 language models wrote it. The metric is balanced accuracy, and random guessing scores 0.056. The competition closes on 14 January 2027.
 
-**Status:** the baseline and the first two encoders are done, more models are being trained. Nothing has been submitted yet.
+**Status:** the baseline and three encoders are done. Two larger readers (Qwen3-4B and Qwen3-8B) are training. Nothing has been submitted yet.
 
 ## Results
 
@@ -16,9 +16,24 @@ My solution for the Kaggle competition [Name That LLM](https://www.kaggle.com/co
 | ModernBERT-base, then fine-tuned on competition data | 0.558 | – |
 | Average of the last two | 0.566 | – |
 | DeBERTa-v3-base, average of the same two stages | 0.511 | – |
-| ModernBERT and DeBERTa averaged | **0.578** | – |
+| ModernBERT-base, trained longer on more pool data | 0.550 | – |
+| ModernBERT and DeBERTa averaged | 0.578 | – |
+| All three encoders averaged | **0.590** | – |
+
+The longer ModernBERT run scored lower than the short one, so more data no longer helps a model of this size. It still adds a little to the average.
 
 Every experiment is logged in [experiments.csv](experiments.csv).
+
+## Reading answers side by side
+
+[reader.py](reader.py) trains a language model that sees one to four answers to the same prompt at once and names the author of each. In short trials with only 6,354 training passages, this is what context was worth:
+
+| Trial model | Each answer alone | In pairs | In fours |
+|---|---|---|---|
+| Qwen3-4B | 0.307 | 0.372 | 0.407 |
+| Qwen3-8B | 0.365 | 0.420 | 0.442 |
+
+These scores group the answers by their known prompt. The hidden test does not say which passages share a prompt, so there the groups have to be guessed from the text and the gain will be smaller.
 
 ## How models are compared
 
@@ -35,6 +50,9 @@ Every experiment is logged in [experiments.csv](experiments.csv).
 | [PLAN.md](PLAN.md) | What I intend to try, and in what order |
 | [validate.py](validate.py) | Folds and scoring shared by every experiment |
 | [encoder.py](encoder.py) | Two-stage encoder training: public pool, then competition data |
+| [groups.py](groups.py) | Builds the groups of answers to one prompt, for training and scoring |
+| [reader.py](reader.py) | Trains a Qwen3 reader on two GPUs, with pacing and checkpoints |
+| [reader_jax.py](reader_jax.py) | The same reader for a TPU |
 | [qwen3_jax.py](qwen3_jax.py) | Qwen3 in plain JAX, for training larger LoRA classifiers on a TPU |
 | [jobs/](jobs/) | One folder per run, with its settings and entry point |
 
@@ -46,6 +64,9 @@ Every experiment is logged in [experiments.csv](experiments.csv).
 - [DeBERTa-v3-base](https://www.kaggle.com/code/prayag1771/ntl-e04-deberta-v3-base)
 - [ModernBERT-base, longer training](https://www.kaggle.com/code/prayag1771/ntl-e05-modernbert-paced)
 - [Qwen3 in JAX, checked against the original](https://www.kaggle.com/code/prayag1771/ntl-t01-qwen3-jax-check)
+- [GPU and TPU readers checked against each other](https://www.kaggle.com/code/prayag1771/ntl-t02-reader-jax-check)
+- [Qwen3-4B reader](https://www.kaggle.com/code/prayag1771/ntl-r01-reader-qwen3-4b) (running)
+- [Qwen3-8B reader](https://www.kaggle.com/code/prayag1771/ntl-r02-reader-qwen3-8b) (running)
 
 ## Running it
 
