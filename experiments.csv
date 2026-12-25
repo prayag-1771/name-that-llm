@@ -18,3 +18,4 @@ date,job,method,folds,cv_balanced_accuracy,public_lb,notes
 2026-12-25,blend,e03 + e04 + e05 averages,5 by prompt,0.5898,,"log-probability mean; beats e03 + e04 by 0.012 (90% range 0.000 to 0.023), borderline"
 2026-12-25,trial,Qwen3-4B reader after 6354 pool passages,5 by prompt,0.3897,,"short speed trial, stage 1 only; alone 0.307, pairs 0.372, fours 0.407; groups by known prompt"
 2026-12-25,trial,Qwen3-8B reader after 6354 pool passages,5 by prompt,0.4331,,"short speed trial, stage 1 only; alone 0.365, pairs 0.420, fours 0.442; groups by known prompt"
+2026-12-25,stack,three encoders mixed into the public e11b system,60 public draws,0.8110,,"public system alone 0.8108; no share between 5% and 40% gives a proven gain, so the encoders do not go into the final notebook"

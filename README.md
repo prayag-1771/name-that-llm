@@ -35,6 +35,16 @@ Every experiment is logged in [experiments.csv](experiments.csv).
 
 These scores group the answers by their known prompt. The hidden test does not say which passages share a prompt, so there the groups have to be guessed from the text and the gain will be smaller.
 
+## What a model adds to a strong public system
+
+A model can score well alone and still add nothing to a strong ensemble. stupidxie's team published the [out-of-fold predictions](https://www.kaggle.com/datasets/stupidxie/ntl-e11b-audit-oofs) of their full system, which scored 0.771 on the public leaderboard. [stack.py](stack.py) mixes my own out-of-fold predictions into theirs on the same 60 test-like draws.
+
+| Added to the public system (0.811 on these draws) | Best result | Proven gain? |
+|---|---|---|
+| My three encoders averaged | 0.811 | no |
+
+Two thirds of that system's errors are between models of the same family, mostly Gemini 3.7 and 3.8 Flash, and the three GPT-5.6 models.
+
 ## How models are compared
 
 - **Folds are split by prompt**, because the test prompts are new. With random folds the same word model drops from 0.322 to 0.122, so random folds are misleading here.
@@ -53,11 +63,15 @@ These scores group the answers by their known prompt. The hidden test does not s
 | [groups.py](groups.py) | Builds the groups of answers to one prompt, for training and scoring |
 | [reader.py](reader.py) | Trains a Qwen3 reader on two GPUs, with pacing and checkpoints |
 | [reader_jax.py](reader_jax.py) | The same reader for a TPU |
+| [grouping.py](grouping.py) | Guesses which test passages share a prompt |
+| [predict.py](predict.py) | Runs trained readers on new passages, offline |
+| [stack.py](stack.py) | Measures what a model adds to a strong public system |
 | [qwen3_jax.py](qwen3_jax.py) | Qwen3 in plain JAX, for training larger LoRA classifiers on a TPU |
 | [jobs/](jobs/) | One folder per run, with its settings and entry point |
 
 ## Notebooks on Kaggle
 
+- [All shared code](https://www.kaggle.com/code/prayag1771/ntl-code)
 - [Classic baselines](https://www.kaggle.com/code/prayag1771/ntl-b01-classic-baselines)
 - [Open Pool audit](https://www.kaggle.com/code/prayag1771/ntl-e01-pool-audit)
 - [ModernBERT-base](https://www.kaggle.com/code/prayag1771/ntl-e03-modernbert-base)

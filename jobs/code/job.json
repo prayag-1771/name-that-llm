@@ -1,0 +1,22 @@
+{
+ "slug": "ntl-code",
+ "competition": "name-that-llm",
+ "gpu": false,
+ "internet": false,
+ "kaggle_hours": 1,
+ "notebook": true,
+ "public": true,
+ "resume": false,
+ "files": [
+  "name-that-llm/encoder.py",
+  "name-that-llm/grouping.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/predict.py",
+  "name-that-llm/qwen3_jax.py",
+  "name-that-llm/reader.py",
+  "name-that-llm/reader_jax.py",
+  "name-that-llm/stack.py",
+  "name-that-llm/validate.py"
+ ],
+ "about": "# My shared code for Name That LLM\nEvery shared file of [my repository](https://github.com/prayag-1771/name-that-llm) for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm), so that the code is available here too. Each cell below writes one file; the last cell loads them and runs a quick check.\n\n- **validate.py**: folds by prompt, test-like scoring, and a test for whether a gain is real\n- **groups.py, grouping.py**: groups of answers to one prompt, known or guessed from the text\n- **encoder.py**: two-stage encoder training\n- **reader.py, reader_jax.py, qwen3_jax.py**: language models that read several answers side by side, for GPU and TPU\n- **predict.py**: offline prediction with trained readers\n- **stack.py**: what a model adds to a strong public system"
+}
