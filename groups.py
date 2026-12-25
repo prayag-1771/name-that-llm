@@ -18,6 +18,7 @@ EXTRA = int(os.environ.get("NTL_EXTRA", 0))  # 1: add the passages of jobs/e06-e
 PLAN = os.environ.get("NTL_PLAN", "draw")  # draw: groups around randomly drawn first answers; round: every passage exactly once per round
 WEIGHT = os.environ.get("NTL_WEIGHT", "w")  # how the first answers of groups are drawn: w (by the pool's own weights), root (softer) or uniform (each passage once before any comes twice)
 MATES = os.environ.get("NTL_MATES", "any")  # w: the pool's weights also count when the other answers of a group are drawn
+FULL = int(os.environ.get("NTL_FULL", 0))  # train only on prompts that at least so many of the 18 models answered: there the topic says nothing about the author
 TWINS = float(os.environ.get("NTL_TWINS", 0))  # share of groups in which the second answer comes from the same company as the first, if there is one
 WEAK = ("kilupy/ntl-claude-family-passages", "kilupy/ntl-18-model-corpus", "adurey/ntl-proxy-gen-20261031", "tongyuexiao/ntl-gemini-flash-37-38-collection")  # see jobs/c05-source-audit
 
@@ -66,6 +67,7 @@ class Pool:
                 break
         self.free = np.ones(len(self.y), bool); self.free[np.concatenate(held)] = False
         self.hold = [s for m in held for s in split(m, self.y, rng)]
+        if FULL: self.free &= (self.group >= 0) & (np.bincount(np.unique(g * C + self.y) // C, minlength=g.max() + 1)[g] >= FULL); print(f"complete prompts only: {self.free.sum()} rows in {len(np.unique(g[self.free]))} prompts", flush=True)
         print(f"pool: {len(p)} usable rows, {int((self.group >= 0).sum())} of them in {len(self.members)} prompt groups, {n} rows set aside", flush=True)
 
     def plan(self, n, seed):

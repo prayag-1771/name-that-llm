@@ -217,6 +217,8 @@ What follows for me: whatever I add must be fast, and it must replace something 
 - The pool marks its own doubtful rows. In version 23 no passage is left that could be Gemini 3.8 Flash under the name of 3.7, a mix-up that happened when one route silently switched models.
 - [One participant](https://www.kaggle.com/competitions/name-that-llm/discussion/749447) reports that half the pool costs about one point, while 50% more public rows change nothing. How a text was generated matters more than how much there is.
 
+- [aryanawasthiteykik](https://www.kaggle.com/code/aryanawasthiteykik/ntl-matched-prompts-train-better-models) finds that passages of prompts which all 18 models answered teach a word model more than the same number of unmatched ones: about +0.02 with up to 280 passages per model, less with 78,000 passages. The likely reason: when everybody answers the same prompt, the topic says nothing about the author. `jobs/x01-recipes` tests it on a reader (`NTL_FULL=12`: only prompts with answers from at least 12 models).
+
 ## Faster training on a T4
 `jobs/t05-gpu-speed` times real training steps of the Qwen3-4B reader with one change after another. Scores and gradients stayed the same.
 
