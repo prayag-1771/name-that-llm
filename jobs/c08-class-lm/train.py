@@ -7,7 +7,6 @@ the 2,699 training passages are an honest test. This part reads the passages, st
 import json, os, subprocess, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
-import pandas as pd
 import torch
 from huggingface_hub import snapshot_download
 from safetensors.torch import load_file
@@ -24,14 +23,6 @@ TAGGED = {"gpt": "ntl_classlm", "claude": "claude_classlm", "gemini": "gemini_cl
 WIDE = {"8B": "atl8_stage1.safetensors", "14B": "atl14_stage1.safetensors"}  # siddhantrajhans' models: one low-rank change and one start vector per author
 csv, OOF = os.path.join(resumable.data("name-that-llm"), "train.csv"), G.find("e11b_oof_rows.csv"); ids, text, y, prompts = V.load(csv)
 folder = lambda repo: repo if os.path.isdir(repo) else snapshot_download(repo, allow_patterns=["*.json", "*.safetensors", "*.txt"])
-
-
-def worth_reading():
-    """Passages of a company, and those the public system partly gives to it."""
-    d = pd.read_csv(OOF); at = {i: n for n, i in enumerate(ids)}; row = d["id"].map(at).to_numpy(); p = np.exp(d[["logp__" + m for m in V.LABELS]].to_numpy()); out = {}
-    for name, F in study.COMPANY.items():
-        share = np.bincount(row, p[:, F].sum(1), len(y)) / np.maximum(np.bincount(row, minlength=len(y)), 1); out[name] = np.flatnonzero((share > 0.01) | np.isin(y, F))[::int(os.environ.get("NTL_EVERY", 1))]
-    return out
 
 
 def tagged(name, dev):
@@ -66,7 +57,7 @@ def wide(size):
     np.savez_compressed(os.path.join(run.dir, f"wide_{size}.npz"), **out); say(size, "read", {n: len(out[n]) for n in names if n in out}, "passages")
 
 
-ROWS, LOADING, DONE = worth_reading(), threading.Lock(), []; say("passages to read:", {k: len(v) for k, v in ROWS.items()}, "on", DEV); folder(SMALL); todo = [n for n in TAGGED if not run.is_done(n)]
+ROWS, LOADING, DONE = {k: r[::int(os.environ.get("NTL_EVERY", 1))] for k, r in study.worth_reading(csv, OOF).items()}, threading.Lock(), []; say("passages to read:", {k: len(v) for k, v in ROWS.items()}, "on", DEV); folder(SMALL); todo = [n for n in TAGGED if not run.is_done(n)]
 
 
 def work(dev):

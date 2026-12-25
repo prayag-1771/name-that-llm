@@ -16,6 +16,12 @@ SHARES = (0.1, 0.2, 0.3, 0.45, 0.6, 0.8, 1.0)
 norm = lambda z: z - np.logaddexp.reduce(z, 1, keepdims=True)
 
 
+def worth_reading(train_csv, oof_csv, share=0.01):
+    """For every company: its own passages, and those the public system partly gives to it."""
+    P = S.Public(oof_csv, train_csv); p, n = np.exp(norm(P.lp)), np.maximum(np.bincount(P.row, minlength=len(P.y)), 1)
+    return {name: np.flatnonzero((np.bincount(P.row, p[:, F].sum(1), len(P.y)) / n > share) | np.isin(P.y, F)) for name, F in COMPANY.items()}
+
+
 def token_features(lp):
     """lp: names x tokens. How much better each name explains the passage than the average name, and how steadily (the features of sanpier's public head)."""
     d, n, best = lp - lp.mean(0), lp.shape[1], lp.argmax(0); f = []
