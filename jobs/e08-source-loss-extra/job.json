@@ -12,8 +12,8 @@
  "internet": true,
  "vram_gb": 12,
  "data_gb": 0.3,
- "notebook": false,
- "public": false,
+ "notebook": true,
+ "public": true,
  "env": {
   "NTL_MODEL": "answerdotai/ModernBERT-base",
   "NTL_BYSOURCE": 1,
@@ -26,6 +26,7 @@
   "name-that-llm/encoder.py"
  ],
  "places": [
+  "kaggle",
   "colab"
  ],
  "colab_hours": 5,
@@ -34,5 +35,7 @@
   "transformers",
   "pyarrow",
   "huggingface_hub"
- ]
+ ],
+ "kaggle_hours": 2.5,
+ "about": "# Source-aware loss plus extra matched passages\nThe same ModernBERT recipe as [my first encoder](https://www.kaggle.com/code/prayag1771/ntl-e03-modernbert-base), with two changes.\n\nMany public sources hold only one of two sibling models, so a classifier can learn to recognise the contributor instead of the model. During training, the log share of every model in a passage's source is added to its scores. What the source alone gives away is then explained, and the classifier has to learn the rest from the text. It also trains on [extra matched passages](https://www.kaggle.com/code/prayag1771/ntl-e06-extra-data) and leaves out four weak sources.\n\nData: [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) by crtproduction. Competition: [Name That LLM](https://www.kaggle.com/competitions/name-that-llm). Code: https://github.com/prayag-1771/name-that-llm"
 }
