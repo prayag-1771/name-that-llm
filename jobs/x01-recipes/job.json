@@ -1,0 +1,37 @@
+{
+ "slug": "ntl-x01-recipes",
+ "competition": "name-that-llm",
+ "datasets": [
+  "crtproduction/name-that-llm-open-pool"
+ ],
+ "kernels": [
+  "prayag1771/ntl-e01-pool-audit",
+  "prayag1771/ntl-e06-extra-data"
+ ],
+ "gpu": true,
+ "internet": true,
+ "vram_gb": 14,
+ "data_gb": 0.3,
+ "kaggle_hours": 6,
+ "colab_hours": 11,
+ "sync_min": 20,
+ "places": [
+  "colab",
+  "kaggle"
+ ],
+ "notebook": true,
+ "public": true,
+ "env": {
+  "NTL_MODEL": "Qwen/Qwen3-1.7B-Base",
+  "NTL_GROUPS": 24000,
+  "NTL_PROBES": 2,
+  "NTL_CKPT": 0,
+  "NTL_RECIPES": "{\"base\": {}, \"uniform weights\": {\"NTL_WEIGHT\": \"uniform\"}, \"siblings together\": {\"NTL_TWINS\": 0.5}, \"other passages\": {\"NTL_SEED\": 17}, \"extra data\": {\"NTL_EXTRA\": 1}, \"no smoothing\": {\"NTL_SMOOTH\": 0}, \"all layers\": {\"NTL_KEEP\": 28}, \"double learning rate\": {\"NTL_LR1\": 0.0004}, \"softer weights\": {\"NTL_WEIGHT\": \"root\"}, \"trusted neighbours\": {\"NTL_MATES\": \"w\"}}"
+ },
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/reader.py"
+ ],
+ "about": "# Which training recipe makes the better reader?\nA test for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm). One small model, Qwen3-1.7B-Base, is trained several times for the same short length. Every run changes exactly one thing against the first one, so a difference can be traced to its cause.\n\n- **What is compared:** how passages are drawn from the public pool, whether models of the same company are shown side by side, extra data, label smoothing, the number of layers and the learning rate. One run only draws other passages, to show how much results move by chance.\n- **How:** every run learns from the public pool only and is scored on all competition passages, read alone, in pairs and in fours. Runs are compared by the log-probability of the right author, with ranges from resampled prompts.\n\nData: [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) by crtproduction. Overlap check: [pool audit](https://www.kaggle.com/code/prayag1771/ntl-e01-pool-audit). Code: https://github.com/prayag-1771/name-that-llm"
+}
