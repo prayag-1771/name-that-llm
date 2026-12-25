@@ -1,0 +1,21 @@
+{
+ "slug": "ntl-c06-source-bias",
+ "competition": "name-that-llm",
+ "datasets": [
+  "crtproduction/name-that-llm-open-pool"
+ ],
+ "kernels": [
+  "prayag1771/ntl-e01-pool-audit"
+ ],
+ "gpu": false,
+ "internet": true,
+ "kaggle_hours": 3,
+ "notebook": true,
+ "public": true,
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/jobs/c05-source-audit/style.py"
+ ],
+ "about": "# Do public passages teach the habits of a model, or of the source they came from?\nThe public [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm) joins many contributors, and some of them wrote passages with only one of two sibling models. A classifier can then learn to recognise the contributor instead of the model. This notebook uses the same passages in four ways and always tests on the competition's own passages. Code: https://github.com/prayag-1771/name-that-llm"
+}
