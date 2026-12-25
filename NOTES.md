@@ -176,6 +176,8 @@ Instead of naming the author, a language model learns to write like each author.
 
 `jobs/c08-class-lm` measures the published models on the public system. If they help, I will train a stronger one.
 
+Reading a passage once per author is slow: five reads for a Claude passage. `imitator.py` also has a cheaper design of my own. The passage is read once, and a small trained part shifts the scores of the next word for all 18 authors at once. On a tiny model it gives the same numbers as the full calculation (largest gap 0.0002). `jobs/g01-imitation-pilot` gives both designs, and a normal reader, the same GPU time and compares them.
+
 ## Is there more public data?
 - I compared 24 newer public sets with the [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) (version 23, 18 December). Nearly all of them are already in it. Only about 7,000 to 10,000 passages are new.
 - The pool marks its own doubtful rows. In version 23 no passage is left that could be Gemini 3.8 Flash under the name of 3.7, a mix-up that happened when one route silently switched models.

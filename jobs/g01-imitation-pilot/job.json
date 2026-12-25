@@ -1,0 +1,39 @@
+{
+ "slug": "ntl-g01-imitation-pilot",
+ "competition": "name-that-llm",
+ "datasets": [
+  "crtproduction/name-that-llm-open-pool",
+  "stupidxie/ntl-e11b-audit-oofs"
+ ],
+ "kernels": [
+  "prayag1771/ntl-e01-pool-audit"
+ ],
+ "gpu": true,
+ "internet": true,
+ "vram_gb": 14,
+ "data_gb": 0.5,
+ "kaggle_hours": 3.6,
+ "colab_hours": 6,
+ "sync_min": 20,
+ "places": [
+  "kaggle",
+  "colab"
+ ],
+ "notebook": true,
+ "public": true,
+ "env": {
+  "NTL_MODEL": "Qwen/Qwen3-1.7B-Base",
+  "NTL_MINUTES": 45,
+  "NTL_TOKENS": 2048,
+  "NTL_CKPT": 0
+ },
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/stack.py",
+  "name-that-llm/reader.py",
+  "name-that-llm/imitator.py",
+  "name-that-llm/jobs/c08-class-lm/study.py"
+ ],
+ "about": "# Which way of imitating the authors works best?\nA test for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm). A language model can learn to write like each of the 18 authors. A passage then belongs to the author under whose name it is most likely. The published models of this kind read a passage once for every author, which is slow.\n\nThis notebook compares that with a cheaper design: the passage is read once, and a small trained part shifts the scores of every next word for all 18 authors at the same time. A normal reader, which only names the author, is the reference.\n\n- **Fair comparison:** every design trains the same model, Qwen3-1.7B-Base, for the same number of minutes on one T4 GPU, on passages of the public pool only.\n- **Judged on:** the competition's own passages. How often does a design pick the right model when the company is known, and what does it add to the [published predictions](https://www.kaggle.com/datasets/stupidxie/ntl-e11b-audit-oofs) of a strong public system by stupidxie's team?\n\nData: [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) by crtproduction. The idea of reading a passage under every author's name follows [sanpier](https://www.kaggle.com/datasets/sanpier/ntl-classlm-gpt4). Code: https://github.com/prayag-1771/name-that-llm"
+}

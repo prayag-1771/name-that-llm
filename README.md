@@ -64,6 +64,7 @@ Two thirds of that system's errors are between models of the same family, mostly
 | [groups.py](groups.py) | Builds the groups of answers to one prompt, for training and scoring |
 | [reader.py](reader.py) | Trains a Qwen3 reader on two GPUs, with pacing and checkpoints |
 | [reader_jax.py](reader_jax.py) | The same reader for a TPU; all chips work on every step |
+| [imitator.py](imitator.py) | Language models that learn to write like every author, and ask under whose name a passage is most likely |
 | [grouping.py](grouping.py) | Guesses which test passages share a prompt |
 | [predict.py](predict.py) | Runs trained readers on new passages, offline |
 | [packed.py](packed.py) | Runs large readers trained on a TPU on GPUs, with the frozen weights in 8 bits |
@@ -97,7 +98,7 @@ Two thirds of that system's errors are between models of the same family, mostly
 - [How should the passages of the public pool be weighted?](https://www.kaggle.com/code/prayag1771/ntl-c07-pool-weights) (with the weights the pool comes with)
 - [Olmo-3.1-32B in 4 bits, made on a free CPU](https://www.kaggle.com/code/prayag1771/ntl-q01-olmo-nf4) (a backup input for the public pipeline)
 
-Waiting for a GPU: a test of [public models that imitate the authors](jobs/c08-class-lm).
+Waiting for a GPU: a test of [public models that imitate the authors](jobs/c08-class-lm), and a comparison of [ways to train my own](jobs/g01-imitation-pilot).
 
 Waiting for a machine: the Qwen3-14B reader ([jobs/r03-reader-qwen3-14b-tpu](jobs/r03-reader-qwen3-14b-tpu)) for a free Colab TPU, and the recipe comparison ([jobs/x01-recipes](jobs/x01-recipes)) for a free GPU.
 
