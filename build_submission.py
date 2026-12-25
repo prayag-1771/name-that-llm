@@ -63,6 +63,28 @@ if FAST_COMMIT and OWN["readers"]:
 '''
 
 
+GUARD = '''# Time guard. A run of more than 9 hours gets no score at all. The answers of the base ensemble are saved by now, and every later stage keeps them if it fails.
+# So after {h} hours the programs of the later stages are ended, and the notebook finishes with what it has.
+if not FAST_COMMIT:
+    import threading, psutil
+
+    def _time_guard():
+        while time.monotonic() - NOTEBOOK_STARTED < {h} * 3600:
+            time.sleep(5)
+        print(f"TIME GUARD: {{(time.monotonic() - NOTEBOOK_STARTED) / 3600:.2f}} h used, the later stages are ended now", flush=True)
+        while True:
+            for child in psutil.Process().children():
+                try:
+                    if any(part.endswith(".py") for part in child.cmdline()):
+                        for p in child.children(recursive=True) + [child]:
+                            p.kill()
+                except psutil.Error:
+                    pass
+            time.sleep(2)
+    threading.Thread(target=_time_guard, daemon=True).start()
+'''
+
+
 def build(path):
     spec = json.load(open(path, encoding="utf-8")); src = spec["public_notebook"]; out = os.path.splitext(path)[0]
     nb = json.load(open(glob.glob(os.path.join(src, "*.ipynb"))[0], encoding="utf-8")); meta = json.load(open(os.path.join(src, "kernel-metadata.json"), encoding="utf-8"))
@@ -83,6 +105,8 @@ def build(path):
         cells[run:run] = files + [code(CHECK % own)]
         if spec.get("short_check"):  # the public readers were checked in the run of the unchanged notebook; loading them all takes most of an hour
             change("# Commit-run check of the Bi-Cluster readers on the scoring image: mounts, weights, forward, heads.\nif FAST_COMMIT:\n", "# Commit-run check of the Bi-Cluster readers: done in the run of the unchanged notebook, left out here.\nif False:\n")
+    if hours := spec.get("guard_h"):
+        cells.insert(change('    print("Base assignments checked", len(base_predictions))\n', '    print("Base assignments checked", len(base_predictions))\n') + 1, code(GUARD.format(h=hours)))
     cells.insert(0, {"cell_type": "markdown", "metadata": {}, "source": spec["about"]})
     nb["cells"] = cells; os.makedirs(out, exist_ok=True); name = spec["slug"] + ".ipynb"
     for c in cells:

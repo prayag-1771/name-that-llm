@@ -263,5 +263,9 @@ In a submission, the strong system could answer the test passages first, and my 
 - Reading six answers at a time instead of four changes little: [0.770](https://www.kaggle.com/code/artkoo/0-770-bi-cluster-readers-improved-groups-of-6) against 0.769 for the same three readers.
 - Its 4-bit Olmo comes from [another notebook](https://www.kaggle.com/code/zehaozhao/ntl-prequant-olmo). `jobs/q01-olmo-nf4` makes the same copy on a free CPU, as a backup.
 
+- [ntllm 0784](https://www.kaggle.com/code/posuto/ntllm-0784-huanansu-five-pair-maxk6-ps45) appeared in the afternoon. It is the 0.781 notebook with one weight changed (pair reader 0.45 instead of 0.40), and the unchanged one has also scored 0.783. So the difference is luck, and both are equally good starting points.
+- Runs over 9 hours get no score, and such pipelines do run over: [one participant](https://www.kaggle.com/code/vyassenthilkumar/when-complete-has-no-score) lost 6 of 10 submissions that way. The late stages here (GLM, Kimi, ATLAS) have no time limit of their own, but each keeps the checked answers if it fails. My versions therefore end these stages after 8.4 hours.
+
 ## Leaderboard on 25 December 2026
+At 20:15 IST: 11,484 teams. First place 0.857, tenth 0.836, 32nd (about the last gold medal) 0.806, 100th 0.781, 568th (about the last silver medal) 0.771, 1,137th (about the last bronze medal) 0.768. In the morning:
 11,378 teams. First place 0.857, second 0.848, eleventh 0.834, median 0.677.
