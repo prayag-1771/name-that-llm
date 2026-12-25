@@ -1,0 +1,13 @@
+{
+ "slug": "ntl-c02-topic-match",
+ "competition": "name-that-llm",
+ "datasets": ["crtproduction/name-that-llm-open-pool"],
+ "kernels": ["prayag1771/ntl-e01-pool-audit", "prayag1771/ntl-e03-modernbert-base"],
+ "gpu": false,
+ "internet": true,
+ "kaggle_hours": 8,
+ "notebook": true,
+ "public": true,
+ "files": ["name-that-llm/validate.py", "name-that-llm/groups.py", "name-that-llm/jobs/c02-topic-match/topic_study.py"],
+ "about": "# Do texts about the same topic help to name the author?\nPublic systems in [Name That LLM](https://www.kaggle.com/competitions/name-that-llm) score higher offline than on the leaderboard. One suspect is that the public [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) holds many texts about the topics of the training prompts, and fewer about the topics of the hidden test. This notebook measures what such texts are worth: the same number of new texts, once about the topics being judged and once about other topics. Encoder: [my ModernBERT](https://www.kaggle.com/code/prayag1771/ntl-e03-modernbert-base). Code: https://github.com/prayag-1771/name-that-llm"
+}
