@@ -1,0 +1,18 @@
+{
+ "slug": "ntl-t05-gpu-speed",
+ "competition": "name-that-llm",
+ "gpu": true,
+ "internet": true,
+ "kaggle_hours": 0.5,
+ "places": ["kaggle"],
+ "notebook": true,
+ "public": true,
+ "resume": false,
+ "env": {"NTL_MODEL": "Qwen/Qwen3-4B-Base"},
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/reader.py"
+ ],
+ "about": "# What makes a LoRA reader train faster on a T4?\nPart of my work for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm). Training length matters more than model size for my readers, and GPU hours are limited, so a faster step is worth as much as extra hours.\n\n- A profile of one training step of Qwen3-4B with LoRA: how much is matrix products, how much is everything else?\n- One change after another: recomputing layers or not, the fused RMS norm of PyTorch, adding the LoRA part in place, a shorter rotary embedding, compiled layers.\n- Every change is checked: scores and gradients must stay the same.\n\nThe weights are random and nothing is learned here. Code: https://github.com/prayag-1771/name-that-llm"
+}
