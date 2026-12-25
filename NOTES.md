@@ -144,6 +144,7 @@ The pool gives every passage a weight w. The same cheap judge and the same 33 pa
 - The trainer uses all eight chips of a Kaggle TPU at once. On simulated chips, scores and gradients match the GPU reader, and a run that is stopped halfway ends with exactly the same weights as one without a break (`jobs/t02-reader-jax-check`, `jobs/t03-tpu-rehearsal`).
 
 - The one-read imitator also runs on a TPU (`imitator_jax.py`). It gives the same word scores, loss and gradients as the GPU version. A 14B model needs two chips per copy (about 13.4 of 16 GB each, packs of 3,072 tokens), an 8B model fits on one (13.3 GB, packs of 2,048). `jobs/g02-imitator-qwen3-14b-tpu` is ready to start.
+- A model trained on a TPU learns on top of 8-bit weights, so a submission has to use the same 8-bit weights. `packed.py` does that for readers and imitators. On a tiny model the word scores match the TPU version (largest gap 0.000002 on a CPU, 0.001 on a GPU with 16-bit numbers).
 
 ## What would help the strong public system most?
 Measured by giving the public system a perfect answer to one question at a time:

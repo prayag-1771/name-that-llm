@@ -70,10 +70,11 @@ def load(folder, dtype=jnp.bfloat16, keep=None, int8=False, put=lambda key, a: j
     return cfg, out
 
 
-def pack(folder, out, keep=None):
-    """Write the 8-bit form of a model to a folder, one file per kind of weight. packed.py reads it on GPUs without the original model."""
-    os.makedirs(out, exist_ok=True)
-    cfg, _ = load(folder, np.float32, keep, True, lambda key, a: np.save(os.path.join(out, key + ".npy"), a.astype(np.float16) if key == "emb" else a))
+def pack(folder, out, keep=None, head=False):
+    """Write the 8-bit form of a model to a folder, one file per kind of weight. packed.py reads it on GPUs without the original model.
+    head: an imitator also needs the matrix that gives scores for the next word. Small models use the embeddings for that, then nothing is added."""
+    os.makedirs(out, exist_ok=True); head = head and not json.load(open(os.path.join(folder, "config.json"))).get("tie_word_embeddings", False)
+    cfg, _ = load(folder, np.float32, keep, True, lambda key, a: np.save(os.path.join(out, key + ".npy"), a.astype(np.float16) if key in ("emb", "head") else a), head)
     json.dump(cfg, open(os.path.join(out, "config.json"), "w"), indent=1)
     for f in os.listdir(folder):
         if "token" in f or f in ("vocab.json", "merges.txt"):

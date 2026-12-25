@@ -1,8 +1,9 @@
-"""Runs a trained reader on unseen passages, offline.
+"""Runs a trained reader or imitator on unseen passages, offline.
 
 As a command, for use inside a larger notebook:
-    python predict.py --query q.csv --groups g.npy --base FOLDER --weights stage1.pt --out scores.npz
-q.csv has the columns id and text; g.npy holds one group number per row. Weights may come from reader.py or reader_jax.py.
+    python predict.py --query q.csv --groups g.npy --base FOLDER --weights stage1.pt --out scores.npz       a reader
+    python predict.py --query q.csv --words words.npz --base FOLDER --weights final.npz --out scores.npz    an imitator
+q.csv has the columns id and text; g.npy holds one group number per row. Weights may come from a GPU (.pt) or a TPU (.npz).
 FOLDER is the original model, or its 8-bit form from qwen3_jax.pack(), which needs less memory and can be shared by several GPUs.
 """
 import argparse, gc, glob, os, time
@@ -77,6 +78,19 @@ def read(folder, weights, texts, group, tokens=8192, keep=24, devs=None, kinds=(
     return out
 
 
+def imitate(folder, weights, words, texts, tokens=4096, devs=None, split=1):
+    """What an imitator thinks: log-probabilities, passages x 18, and its evidence, word pieces x 18: how much better each author explains a word
+    than the average author. The evidence of passage i begins at start[i]. split: see read()."""
+    import imitator as I
+    devs = devs or [f"cuda:{g}" for g in range(torch.cuda.device_count())]; tok = AutoTokenizer.from_pretrained(folder); X, end = G.tokenise(tok, texts, G.LONGEST), G.Layout(tok).end
+    nets = [I.trained(folder, weights, words, devs[g:g + split]) for g in range(0, len(devs), split)]; out, found, todo = np.full((len(X), len(V.LABELS)), np.nan, np.float32), {}, [b for m in I.plan(X, np.arange(len(X)), tokens) for b in m]
+
+    def work(g):
+        for rows in todo[g::len(devs)]: I.read(nets[g * len(nets) // len(devs)], X, rows, end, out, found)
+    list(ThreadPoolExecutor(len(devs)).map(work, range(len(devs)))); assert np.isfinite(out).all(); del nets; gc.collect(); torch.cuda.empty_cache()
+    return {"alone": out, "words": np.concatenate([found[i] for i in range(len(X))]), "start": np.r_[0, np.cumsum([len(x) for x in X])]}
+
+
 def guess_groups(texts, background, threshold):
     W = R.topic_vectors(texts, background)
     return R.link(np.asarray((W @ W.T).todense()), threshold)
@@ -84,9 +98,10 @@ def guess_groups(texts, background, threshold):
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser()
-    for k in ("query", "groups", "base", "weights", "out"): a.add_argument("--" + k, required=True)
-    a.add_argument("--keep", type=int, default=24); a.add_argument("--tokens", type=int, default=8192); a.add_argument("--split", type=int, default=1); a = a.parse_args(); t = time.time()
-    q = pd.read_csv(a.query, dtype={"id": str}); group = np.load(a.groups); assert len(group) == len(q), "one group number per passage"
-    out = read(a.base, a.weights, q["text"].fillna("").astype(str).tolist(), group, a.tokens, a.keep, split=a.split)
+    for k in ("query", "base", "weights", "out"): a.add_argument("--" + k, required=True)
+    a.add_argument("--groups"); a.add_argument("--words"); a.add_argument("--keep", type=int, default=24); a.add_argument("--tokens", type=int, default=0); a.add_argument("--split", type=int, default=1); a = a.parse_args(); t = time.time()
+    q = pd.read_csv(a.query, dtype={"id": str}); texts, note = q["text"].fillna("").astype(str).tolist(), "read alone"; assert a.groups or a.words, "a reader needs --groups, an imitator --words"
+    if a.words: out = imitate(a.base, a.weights, a.words, texts, a.tokens or 4096, split=a.split)
+    else: group = np.load(a.groups); assert len(group) == len(q), "one group number per passage"; note = f"{len(pieces(group))} readings"; out = read(a.base, a.weights, texts, group, a.tokens or 8192, a.keep, split=a.split)
     np.savez_compressed(a.out, ids=q["id"].to_numpy(dtype="U"), labels=np.array(V.LABELS), seconds=time.time() - t, **out)
-    print(f"[own reader] {os.path.basename(os.path.dirname(a.weights)) or a.weights}: {len(q)} passages, {len(pieces(group))} readings in {time.time() - t:.0f} s", flush=True)
+    print(f"[own model] {os.path.basename(os.path.dirname(a.weights)) or a.weights}: {len(q)} passages, {note}, {time.time() - t:.0f} s", flush=True)

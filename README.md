@@ -71,8 +71,8 @@ Two thirds of that system's errors are between models of the same family, mostly
 | [imitation.py](imitation.py) | Trains the one-read imitator on GPUs or a TPU: public pool, then competition data, once per fold |
 | [gpu.py](gpu.py), [tpu.py](tpu.py) | Training loops for several GPUs and for all chips of a TPU, with pacing and checkpoints |
 | [grouping.py](grouping.py) | Guesses which test passages share a prompt |
-| [predict.py](predict.py) | Runs trained readers on new passages, offline |
-| [packed.py](packed.py) | Runs large readers trained on a TPU on GPUs, with the frozen weights in 8 bits |
+| [predict.py](predict.py) | Runs trained readers and imitators on new passages, offline |
+| [packed.py](packed.py) | Runs large models trained on a TPU on GPUs, with the frozen weights in 8 bits |
 | [stack.py](stack.py) | Measures what a model adds to a strong public system |
 | [hostlike.py](hostlike.py) | Tests whether a public dataset sounds like the competition's own passages |
 | [qwen3_jax.py](qwen3_jax.py) | Qwen3, Qwen2.5, Mistral, Llama, Phi-4 and Seed-OSS in plain JAX, for training larger LoRA classifiers on a TPU |

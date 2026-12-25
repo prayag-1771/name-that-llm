@@ -16,7 +16,7 @@ env = lambda k, d: type(d)(os.environ.get("NTL_" + k, d))
 MODEL, PASSAGES, HOLD, SEED = env("MODEL", "Qwen/Qwen3-4B-Base"), env("PASSAGES", 1_500_000), env("HOLD", 2000), env("SEED", 7)  # most passages to read in stage 1; passages set aside for pacing
 LR1, LR2, MAX_H = env("LR1", 2e-4), env("LR2", 5e-5), env("MAX_H", 5.5)
 ONLY1, SMOKE = env("ONLY1", 0), env("SMOKE", 0)  # 1: stop after stage 1; a few passages only, to test the whole path
-C, LONGEST = len(V.LABELS), 383  # word pieces of a passage
+C = len(V.LABELS)
 
 
 def draw(pool, n, seed):
@@ -31,7 +31,7 @@ def main(Engine):
     and in words how much better each author explains each word than the average author; save(path), load(path) and memory()."""
     run, t0 = resumable.Run(), time.time(); say = lambda *a: print(f"[{time.time() - t0:6.0f}s]", *a, flush=True); path = lambda n: os.path.join(run.dir, n); os.makedirs(path("oof"), exist_ok=True)
     folder = MODEL if os.path.isdir(MODEL) else snapshot_download(MODEL, allow_patterns=["*.json", "*.safetensors", "*.txt"], ignore_patterns=["consolidated*"]); say(MODEL, "ready"); tag = MODEL.split("/")[-1].lower() + "-imitator"
-    tok = AutoTokenizer.from_pretrained(folder); cut = lambda texts: G.tokenise(tok, texts, LONGEST); _, text, y, prompts = V.load(os.path.join(resumable.data("name-that-llm"), "train.csv")); fold, X, everything = V.folds(prompts), cut(text), np.arange(len(y))
+    tok = AutoTokenizer.from_pretrained(folder); cut = lambda texts: G.tokenise(tok, texts, G.LONGEST); _, text, y, prompts = V.load(os.path.join(resumable.data("name-that-llm"), "train.csv")); fold, X, everything = V.folds(prompts), cut(text), np.arange(len(y))
     if first := not run.is_done("stage1"):
         pool = G.Pool(hold_rows=600 if SMOKE else HOLD); PX = cut(pool.text); hold = np.flatnonzero(~pool.free); say("pool in word pieces")
         if not os.path.exists(path("words.npz")):

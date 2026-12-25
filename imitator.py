@@ -40,6 +40,7 @@ def language_model(folder):
 
 def states(lm, ids, depths=()):
     """States after the chosen layers, and the final ones. Every word sees only what stands before it, so padding on the right does no harm."""
+    if hasattr(lm, "states"): return lm.states(ids, depths)  # a model in 8 bits, see packed.py
     x = lm.embed_tokens(ids); pos = torch.arange(ids.shape[1], device=ids.device)[None]; turn, out = lm.rotary_emb(x, pos), []
 
     def run(layer, x):
@@ -59,14 +60,15 @@ def in_parts(f, *t):
 class Shifts(nn.Module):
     """One read for all authors. pooled: also classify the passage from the average state, as a reader does."""
 
-    def __init__(self, folder, common, habit, pooled=False):
+    def __init__(self, folder, common, habit, pooled=False, depths=DEPTHS, places=PLACES):
+        """folder: the original model, or a loaded one in 8 bits."""
         super().__init__()
-        self.lm = language_model(folder); cfg = self.lm.config; d, n = cfg.hidden_size, cfg.num_hidden_layers; W = self.lm.lm_head.weight
-        self.depths = sorted({max(1, round(n * k / DEPTHS)) for k in range(1, DEPTHS + 1)}); m = len(self.depths)
+        self.lm = language_model(folder) if isinstance(folder, str) else folder; cfg = self.lm.config; d, n = cfg.hidden_size, cfg.num_hidden_layers; W = self.lm.lm_head.weight
+        self.depths = sorted({max(1, round(n * k / depths)) for k in range(1, depths + 1)}); m = len(self.depths)
         slot = torch.full((W.shape[0],), -1); slot[torch.as_tensor(common)] = torch.arange(len(common))
         self.register_buffer("common", torch.as_tensor(common)); self.register_buffer("slot", slot); self.register_buffer("words", F.normalize(W[self.common].float(), dim=1))
-        self.norms = nn.ModuleList(nn.LayerNorm(d) for _ in range(m)); self.mix = nn.Sequential(nn.Linear(m * d, 512), nn.GELU(), nn.Linear(512, PLACES))
-        self.turn = nn.Parameter(torch.zeros(C, d, PLACES)); self.habit = nn.Parameter(torch.as_tensor(habit, dtype=torch.float32) / 10)  # tenfold steps for single words
+        self.norms = nn.ModuleList(nn.LayerNorm(d) for _ in range(m)); self.mix = nn.Sequential(nn.Linear(m * d, 512), nn.GELU(), nn.Linear(512, places))
+        self.turn = nn.Parameter(torch.zeros(C, d, places)); self.habit = nn.Parameter(torch.as_tensor(habit, dtype=torch.float32) / 10)  # tenfold steps for single words
         self.heat, self.base = nn.Parameter(torch.tensor(0.0)), nn.Parameter(torch.zeros(C)); self.alone = nn.Linear(2 * m * d, C) if pooled else None
         if pooled: nn.init.zeros_(self.alone.weight)
 
@@ -100,6 +102,37 @@ def from_tpu(path):
     return {**out, "mix.0.weight": part("mix1").flatten(0, 1).T, "mix.0.bias": part("mix1b"), "mix.2.weight": part("mix2").T, "mix.2.bias": part("mix2b"), **{k: part(k) for k in ("turn", "habit", "heat", "base")}}
 
 
+def trained(folder, weights, words, devs):
+    """A finished Shifts for reading. folder: the original model, or its 8-bit form, which several GPUs (devs) can share.
+    weights: .pt from a GPU or .npz from a TPU; words: words.npz of the same training."""
+    z = np.load(words); state = from_tpu(weights) if str(weights).endswith(".npz") else torch.load(weights, map_location="cpu"); import packed
+    if packed.is_packed(folder): folder, state = packed.Language(folder, weights, devs), {k: v for k, v in state.items() if not k.startswith("lm.")}
+    net = Shifts(folder, z["common"], z["habit"], depths=sum(k.startswith("norms.") for k in state) // 2, places=state["turn"].shape[2]); mine = {k: p for k, p in net.named_parameters() if p.requires_grad}
+    assert set(mine) == set(state), "these weights belong to another imitator"
+    with torch.no_grad():
+        for k, p in mine.items(): p.copy_(state[k])
+    return net.to(devs[-1]).eval()
+
+
+def plan(X, rows, tokens, gpus=1, seed=0):
+    """Passages of similar length together, for every step one batch per GPU."""
+    return [[np.concatenate(b) for b in m] for m in G.steps([[np.array([i]) for i in rows]], lambda s: 1 + len(X[s[0]]), tokens, gpus, np.random.default_rng(seed))]
+
+
+def batch(X, rows, end, dev):
+    """Every row is a neutral token and a passage. Returns the word pieces, and which of them belong to the passage."""
+    ids = np.full((len(rows), 1 + max(len(X[i]) for i in rows)), end, np.int64); mask = np.zeros(ids.shape, bool)
+    for r, i in enumerate(rows): ids[r, 1:len(X[i]) + 1] = X[i]; mask[r, 1:len(X[i]) + 1] = True
+    return [torch.from_numpy(a).to(dev) for a in (ids, mask)]
+
+
+@torch.no_grad()
+def read(net, X, rows, end, out, words=None):
+    """Reads one batch. out: gets the log-probabilities of the authors. words: gets how much better each author explains each word than the average author."""
+    lp, row, _ = net(*batch(X, rows, end, net.heat.device)); out[rows] = net.verdict(lp, row, len(rows)).log_softmax(1).cpu().numpy()
+    if words is not None: d = (lp - lp.mean(1, keepdim=True)).half().cpu().numpy(); words.update({int(i): w.copy() for i, w in zip(rows, np.split(d, np.cumsum([len(X[i]) for i in rows])[:-1]))})
+
+
 class Names(nn.Module):
     """The published way: every row of a batch is one passage after one author's name."""
 
@@ -125,30 +158,19 @@ class Engine:
         self.trainer, self.gpus = gpu.Trainer(run, say, nets), len(nets); say(f"{sum(p.numel() for p in self.trainer.learn[0]) / 1e6:.1f} million trained weights on {self.gpus} GPUs")
 
     def plan(self, X, rows, seed, small=False):
-        return [[np.concatenate(b) for b in m] for m in G.steps([[np.array([i]) for i in rows]], lambda s: 1 + len(X[s[0]]), TOKENS // 2 if small else TOKENS, self.gpus, np.random.default_rng(seed))]
-
-    def batch(self, X, rows, g):
-        ids = np.full((len(rows), 1 + max(len(X[i]) for i in rows)), self.end, np.int64); mask = np.zeros(ids.shape, bool)
-        for r, i in enumerate(rows): ids[r, 1:len(X[i]) + 1] = X[i]; mask[r, 1:len(X[i]) + 1] = True
-        return [torch.from_numpy(a).to(self.trainer.devs[g]) for a in (ids, mask)]
+        return plan(X, rows, TOKENS // 2 if small else TOKENS, self.gpus, seed)
 
     def fit(self, X, y, plan, lr, small=False, seed=0, **k):
         def losses(net, step, g):
             for rows in plan[step][g::self.gpus]:
-                lp, row, _ = net(*self.batch(X, rows, g)); n = len(rows); t = torch.as_tensor(y[rows], device=lp.device); own = lp.gather(1, t[row][:, None])[:, 0]
+                lp, row, _ = net(*batch(X, rows, self.end, self.trainer.devs[g])); n = len(rows); t = torch.as_tensor(y[rows], device=lp.device); own = lp.gather(1, t[row][:, None])[:, 0]
                 write = torch.zeros(n, device=lp.device).index_add(0, row, own) / torch.bincount(row, minlength=n)  # mean per word
                 yield (F.cross_entropy(net.verdict(lp, row, n), t, reduction="sum") - IMITATE * write.sum()) / sum(map(len, plan[step]))
         self.trainer.fit(len(plan), losses, lr, **k)
 
     def predict(self, X, rows, words=None):
         out, todo = np.full((len(X), C), np.nan, np.float32), [b for m in self.plan(X, rows, 0) for b in m]
-
-        @torch.no_grad()
-        def work(net, g):
-            for r in todo[g::self.gpus]:
-                lp, row, _ = net(*self.batch(X, r, g)); out[r] = net.verdict(lp, row, len(r)).log_softmax(1).cpu().numpy()
-                if words is not None: d = (lp - lp.mean(1, keepdim=True)).half().cpu().numpy(); words.update({int(i): w.copy() for i, w in zip(r, np.split(d, np.cumsum([len(X[i]) for i in r])[:-1]))})
-        self.trainer.everywhere(work); return out
+        self.trainer.everywhere(lambda net, g: [read(net, X, r, self.end, out, words) for r in todo[g::self.gpus]]); return out
 
     def save(self, path): torch.save(self.trainer.get(), path + ".pt")
     def load(self, path): self.trainer.put(torch.load(path + ".pt"))

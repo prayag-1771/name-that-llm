@@ -1,9 +1,10 @@
-"""Runs readers trained by reader_jax.py on GPUs, offline.
+"""Runs readers and imitators trained on a TPU (reader_jax.py, imitator_jax.py) on GPUs, offline.
 
 The frozen weights stay in the 8-bit form they had in training, so a 14B model fits on one T4 and a 24B model on two.
 qwen3_jax.pack() writes them once; nothing else of the original model is needed.
 """
 import json, os
+from types import SimpleNamespace
 import numpy as np
 import torch
 from torch.nn import functional as F
@@ -25,11 +26,11 @@ def rope(x, cos, sin):
     return x * cos + torch.cat([-b, a], -1) * sin
 
 
-class Packed:
-    """Called like Reader in reader.py, with the same scores. devs: the GPUs that share the layers of this copy."""
+class Layers:
+    """The layers of a model with their trained changes. devs: the GPUs that share them."""
 
-    def __init__(self, folder, weights, devs, dtype=None, scale=2.0, taps=8):
-        dtype = dtype or (torch.float16 if "cuda" in str(devs[0]) else torch.float32); self.cfg, self.scale, self.taps, self.dtype = json.load(open(os.path.join(folder, "config.json"))), scale, taps, dtype
+    def __init__(self, folder, weights, devs, dtype=None, scale=2.0):
+        dtype = dtype or (torch.float16 if "cuda" in str(devs[0]) else torch.float32); self.cfg, self.scale, self.dtype, self.end = json.load(open(os.path.join(folder, "config.json"))), scale, dtype, torch.device(devs[-1])
         n = self.cfg["num_hidden_layers"]; z = np.load(weights); z = {k: z[k] for k in z.files}; file = lambda k: os.path.join(folder, k + ".npy")
         load, put = lambda k: np.load(file(k), mmap_mode="r"), lambda a, d, t=dtype: torch.from_numpy(np.array(a)).to(d, t)
         self.emb, self.layers = put(load("emb"), devs[0]), []; small = [k for k in ("n1", "n2", "qn", "kn", "qb", "kb", "vb") if os.path.exists(file(k))]
@@ -37,7 +38,7 @@ class Packed:
         for i in range(n):
             d = devs[i * len(devs) // n]
             self.layers.append((torch.device(d), {**{k: put(parts[k][i], d) for k in small}, **{k: (put(parts[k][i], d, torch.int8), put(parts[k + "_size"][i][0], d), put(z[f"['lora']['{k}']['a']"][i], d), put(z[f"['lora']['{k}']['b']"][i], d)) for k in BIG}}))
-        self.head = {k: put(z[f"['{k}']"], devs[-1], torch.float32) for k in ("gain", "bias", "alone", "out", "versus")}
+        self.extra = lambda k, t=dtype: put(load(k), devs[-1], t) if os.path.exists(file(k)) else None; self.trained = lambda k: put(z[f"['{k}']"], devs[-1], torch.float32)
 
     def layer(self, x, p, see, cos, sin):
         c, eps = self.cfg, self.cfg["rms_norm_eps"]; B, T, W = x.shape; H, KV = c["num_attention_heads"], c["num_key_value_heads"]; D = c.get("head_dim") or W // H
@@ -49,23 +50,45 @@ class Packed:
         if "qn" in p:
             q, k = rms(q, p["qn"], eps), rms(k, p["kn"], eps)
         q, k, v = (t.transpose(1, 2) for t in (rope(q, cos, sin), rope(k, cos, sin).repeat_interleave(H // KV, 2), v.repeat_interleave(H // KV, 2)))
-        x = x + lin("o", F.scaled_dot_product_attention(q, k, v, attn_mask=see).transpose(1, 2).reshape(B, T, H * D))
+        x = x + lin("o", F.scaled_dot_product_attention(q, k, v, attn_mask=see, is_causal=see is None).transpose(1, 2).reshape(B, T, H * D))
         h = rms(x, p["n2"], eps)
         return x + lin("down", F.silu(lin("gate", h)) * lin("up", h))
+
+    def walk(self, ids, mask=None):
+        """Number and states of every layer, one after the other. mask: the real words; without it, every word sees only what stands before it."""
+        c, T = self.cfg, ids.shape[1]; D = c.get("head_dim") or c["hidden_size"] // c["num_attention_heads"]; theta = c.get("rope_theta") or c["rope_parameters"]["rope_theta"]
+        ang = torch.arange(T)[:, None] / theta ** (torch.arange(0, D, 2) / D); ang = torch.cat([ang, ang], -1); x, now = self.emb[ids.to(self.emb.device)], None
+        for i, (d, p) in enumerate(self.layers, 1):
+            if d != now:
+                now = d; x = x.to(d); see = None if mask is None else mask.to(d)[:, None, None, :].bool(); cos, sin = (f(ang)[None, :, None].to(d, self.dtype) for f in (torch.cos, torch.sin))
+            x = self.layer(x, p, see, cos, sin); yield i, x
+
+
+class Language(Layers):
+    """The model of an imitator, used by Shifts in imitator.py: states after the chosen layers, and scores for the next word."""
+
+    def __init__(self, folder, weights, devs, **k):
+        super().__init__(folder, weights, devs, **k); self.model, self.config, self.norm = self, SimpleNamespace(**self.cfg), self.extra("norm")
+        W = self.extra("head"); self.lm_head = SimpleNamespace(weight=self.emb.to(self.end) if W is None else W)
+
+    def states(self, ids, depths):
+        out = [x.to(self.end) for i, x in self.walk(ids) if i in depths]; return out, rms(out[-1], self.norm, self.cfg["rms_norm_eps"])
+
+
+class Packed(Layers):
+    """Called like Reader in reader.py, with the same scores."""
+
+    def __init__(self, folder, weights, devs, taps=8, **k):
+        super().__init__(folder, weights, devs, **k); self.taps, self.head = taps, {k: self.trained(k) for k in ("gain", "bias", "alone", "out", "versus")}
 
     @torch.no_grad()
     def __call__(self, ids, mask, seg, last, grp):
         """Scores, passages x 18. The arguments are those of groups.Layout.arrays, as tensors."""
-        c, P, (B, T) = self.cfg, len(last), ids.shape; D = c.get("head_dim") or c["hidden_size"] // c["num_attention_heads"]; theta = c.get("rope_theta") or c["rope_parameters"]["rope_theta"]
-        ang = torch.arange(T)[:, None] / theta ** (torch.arange(0, D, 2) / D); ang = torch.cat([ang, ang], -1); end = self.head["out"].device
-        x, now, feats = self.emb[ids.to(self.emb.device)], None, []
-        for i, (d, p) in enumerate(self.layers, 1):
-            if d != now:
-                now = d; x = x.to(d); see = mask.to(d)[:, None, None, :].bool(); cos, sin = (f(ang)[None, :, None].to(d, self.dtype) for f in (torch.cos, torch.sin)); s, at = seg.to(d).flatten(), last.to(d)
-            x = self.layer(x, p, see, cos, sin)
+        P, B, end, feats = len(last), len(ids), self.end, []
+        for i, x in self.walk(ids, mask):
             if i % (len(self.layers) // self.taps) == 0:
-                h = x.flatten(0, 1).float(); mean = torch.zeros(P + 1, h.shape[1], device=d).index_add(0, s, h)[1:] / torch.bincount(s, minlength=P + 1)[1:, None].clamp(min=1)
-                feats += [mean.to(end), h[at].to(end)]
+                s, h = seg.to(x.device).flatten(), x.flatten(0, 1).float(); mean = torch.zeros(P + 1, h.shape[1], device=h.device).index_add(0, s, h)[1:] / torch.bincount(s, minlength=P + 1)[1:, None].clamp(min=1)
+                feats += [mean.to(end), h[last.to(h.device)].to(end)]
         f = torch.stack(feats); f = F.layer_norm(f, f.shape[-1:], eps=1e-5) * self.head["gain"][:, None] + self.head["bias"][:, None]
         f = f.transpose(0, 1).flatten(1) * 0.25; grp = grp.to(end)
         centre = torch.zeros(B, f.shape[1], device=end).index_add(0, grp, f) / torch.bincount(grp, minlength=B)[:, None].clamp(min=1)
