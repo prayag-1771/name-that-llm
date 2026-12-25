@@ -135,7 +135,7 @@ def train():
 
 def report(run):
     """Every design as a judge between the models of one company, on the public system's own test-like draws."""
-    S, done, best = study.Study(csv, G.find("e11b_oof_rows.csv")), [d for d in DESIGNS if run.is_done(d)], {}; norm = study.norm
+    S, done, best = study.Study(csv, G.find("e11b_oof_rows.csv")), sorted((d for d in DESIGNS if run.is_done(d)), key=lambda d: d != "reader"), {}; norm = study.norm
     print(f"\npublic system {S.P.score(S.P.lp):.4f}. Right when the company is known: the raw scores, then after a small head learned on other prompts")
     for d in done:
         z, cells = np.load(os.path.join(run.dir, d + ".npz")), []; kinds = [("", "all")] + ([(" (its reader part)", "pooled")] if "pooled" in z else [])
