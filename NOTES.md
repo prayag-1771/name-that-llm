@@ -90,6 +90,7 @@ Measured on the published out-of-fold predictions of a [strong public system](ht
 - Fewest found: gemini-3.7-flash 57%, claude-fable-5 65%, gemini-3.8-flash 72%, gpt-5.6-sol 73%, gpt-5.6-terra 78%, gpt-5.6-luna 79%.
 - Always choosing the right sibling would add 0.051 for Gemini, 0.043 for GPT, 0.029 for Claude and 0.002 for GLM.
 - Gemini 3.7 Flash against 3.8 Flash alone costs 2.8 of the 19 lost points.
+- A cheap judge for this pair (words, letter pairs and style, trained on matched public pairs plus competition passages) is right more often than chance, with an AUC of 0.66, but adds nothing to that system: -0.0004, 90% range -0.0009 to 0.0000. The system already knows what simple features can tell.
 - Knowing which answers share a prompt is worth only 0.004 in that system (90% range -0.003 to 0.011). Guessing the prompt groups better is therefore not where the gain is. Strong and different readers are.
 - That team expects 2 to 4 answers per prompt in the hidden test, more than my first guess of 1 to 2.
 
