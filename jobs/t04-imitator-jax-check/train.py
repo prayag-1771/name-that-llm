@@ -20,7 +20,7 @@ def compare():
             if p.requires_grad and p.abs().max() == 0: p.normal_(0, 0.01)
     rows = np.array(sorted(range(200), key=lambda i: len(X[i]))[100:108]); T = max(len(X[i]) for i in rows) + 1; ids, mask = torch.full((len(rows), T), 151643), torch.zeros(len(rows), T, dtype=torch.bool); target = torch.as_tensor(y[rows])
     for r, i in enumerate(rows): ids[r, 1:len(X[i]) + 1] = torch.as_tensor(X[i]); mask[r, 1:len(X[i]) + 1] = True
-    lp, row, _ = net(ids, mask); s = net.verdict(lp, row, len(rows)); own = lp.gather(1, target[row][:, None])[:, 0]; l = F.cross_entropy(s, target) - (own / torch.bincount(row, minlength=len(rows))[row]).sum() / len(rows); l.backward()
+    lp, row = net(ids, mask); s = net.verdict(lp, row, len(rows)); own = lp.gather(1, target[row][:, None])[:, 0]; l = F.cross_entropy(s, target) - (own / torch.bincount(row, minlength=len(rows))[row]).sum() / len(rows); l.backward()
     lp, row, s = lp.detach().numpy(), row.numpy(), s.detach().numpy(); D, L = M.DEPTHS, net.lm.config.num_hidden_layers; assert net.depths == [L // D * k for k in range(1, D + 1)], net.depths
     from predict import JAX as names
     mine, grads = ({k: f(p).detach().numpy() for k, p in net.named_parameters() if p.requires_grad} for f in (lambda p: p, lambda p: p.grad))

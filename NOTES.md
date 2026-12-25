@@ -209,6 +209,12 @@ The pilot gave every design 45 minutes on one T4, with Qwen3-1.7B and passages o
 - On top of my 4B reader the same small imitator adds +0.0012 to +0.0021, not proven yet. So the next question is what a larger one can do after a full session (`jobs/g03-imitator-qwen3-4b`).
 - Reading once per author loses because of the time it takes: in 45 minutes it saw a quarter of the passages.
 
+The next round (`jobs/g01-imitation-pilot` again) first makes the calculation faster, without changing its result (largest gap on a tiny model 0.000003). Words that never occur in the pool are left out, which removes two thirds of the vocabulary, and the shifts of all common words come out of two large matrix products. Then it tests three changes, one at a time:
+
+- **Four pieces:** the author must also be found from every quarter of a passage, so the evidence has to be spread over the text.
+- **Siblings only:** only models of the same company are rivals. The public system hardly ever takes the wrong company.
+- **Sharpness:** authors may also differ in how closely they follow what the language model expects.
+
 The large version is ready for two GPUs and for a TPU (`jobs/g02-imitator-qwen3-14b-tpu`). Both follow the same training plan (`imitation.py`). Measured with real sizes: every word piece costs 130 KB of GPU memory per layer for Qwen3-1.7B and 216 KB for Qwen3-4B, so the 4B model has to compute most layers twice to fit on a T4.
 
 ## Imitation without a neural network
@@ -268,6 +274,7 @@ In a submission, the strong system could answer the test passages first, and my 
 
 - The reader now trains 1.3 times as fast. A step is as large as before, but it consists of two small batches per GPU instead of one large one, so nothing has to be recomputed to save memory.
 - Compiled layers (`torch.compile`) need 0.79 of the original time, which is about a tenth less than the new setting. New sequence lengths do not start another compilation. `jobs/t06-compiled-layers` tries them in the real trainer.
+- Compiled layers do not go together with layers that are recomputed to save memory. The setting `eager_on_recompile` keeps two threads from compiling at the same time, but with it PyTorch 2.11 also looks for compiled code inside `checkpoint()`. Now and then the two passes through a layer then differ, and the training stops with a `CheckpointError`. The code uses one or the other.
 - The limit is near. A T4 may draw 70 W, and under load its clock falls from 1,590 to 765 MHz. Matrix products alone then reach 23.5 TFLOPS, and training already uses about two thirds of that.
 
 ## Best public notebooks, checked on 25 December 2026

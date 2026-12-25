@@ -17,11 +17,10 @@
  "env": {
   "NTL_MODEL": "Qwen/Qwen3-4B-Base",
   "NTL_DEPTHS": 9,
-  "NTL_TOKENS": 2048,
-  "NTL_CKPT": 28,
+  "NTL_TOKENS": 1024,
+  "NTL_CKPT": 0,
   "NTL_SEED": 67,
-  "NTL_MAX_H": 8,
-  "NTL_CHUNK": 128
+  "NTL_MAX_H": 8
  },
  "files": [
   "name-that-llm/validate.py",

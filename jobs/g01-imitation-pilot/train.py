@@ -16,14 +16,15 @@ import validate as V
 
 env = lambda k, d: type(d)(os.environ.get("NTL_" + k, d))
 MODEL, MINUTES, TOKENS, LR, EVERY = env("MODEL", "Qwen/Qwen3-1.7B-Base"), env("MINUTES", 45.0), env("TOKENS", 2048), env("LR", 2e-4), env("EVERY", 1)
-DATA, DESIGN, C, END = env("DATA", "/tmp/pilot"), env("DESIGN", ""), len(V.LABELS), 151643  # END: Qwen's neutral token, starts every passage
+DATA, DESIGN, DEVICE, C, END = env("DATA", "/tmp/pilot"), env("DESIGN", ""), env("DEVICE", "cuda"), len(V.LABELS), 151643  # END: Qwen's neutral token, starts every passage
 FAMILY = [np.flatnonzero(V.FAMILY == V.FAMILY[c]) for c in range(C)]; PAIRED = [c for c in range(C) if len(FAMILY[c]) > 1]
-DESIGNS = {"names": {"kind": "names", "lm": 1},                                               # one read per author, the published way
-           "one read": {"kind": "shifts", "lm": 1},                                           # one read for all authors
-           "one read, and reader": {"kind": "shifts", "lm": 1, "pooled": True},               # one model that does both
-           "one read, more imitation": {"kind": "shifts", "lm": 20},                          # lm: weight of predicting the next word against picking the author
-           "reader": {"kind": "reader"},                                                      # looks at the whole passage and names the author
-           "one read, siblings only": {"kind": "shifts", "lm": 1, "inside": True}}            # learns to choose inside a company only
+DESIGNS = {"reader": {"kind": "reader"},                                # looks at the whole passage and names the author
+           "names": {"kind": "names"},                                  # one read per author, the published way
+           "one read, faster": {"kind": "shifts"},                      # one read for all authors
+           "faster, four pieces": {"kind": "shifts", "pieces": 4},      # the author must also be found from every quarter of a passage
+           "faster, siblings only": {"kind": "shifts", "inside": 1},    # learns to choose inside a company only
+           "faster, sharpness": {"kind": "shifts", "sharp": 1}}         # authors may also differ in how closely they follow what the model expects
+FIRST = ("one read", "one read, and reader", "one read, more imitation")  # trained with the first version of imitator.py: same calculation, but slower. Two also named the author like a reader, or gave the next word 20 times the weight
 DESIGNS = {k: v for k, v in DESIGNS.items() if k in env("ONLY", ";".join(DESIGNS)).split(";")}
 csv = os.path.join(resumable.data("name-that-llm"), "train.csv"); _, text, y, prompts = V.load(csv); t0 = time.time(); say = lambda *a: print(f"[{time.time() - t0:5.0f}s]", *a, flush=True)
 
@@ -40,7 +41,7 @@ def prepare(folder):
     from transformers import AutoTokenizer
     tok, p = AutoTokenizer.from_pretrained(folder), G.read_pool(); yp, w = p["model"].map(V.LABELS.index).to_numpy(), p["w"].clip(0.05, 5).to_numpy(float); flat = lambda X: (np.concatenate(X), np.r_[0, np.cumsum([len(x) for x in X])])
     ids, start = flat(G.tokenise(tok, p["text"])); test, test_start = flat(G.tokenise(tok, text)); common, habit = imitator.habits(ids, start, yp, w); names, name_start = flat([np.array(tok(f"Model: {m}\n", add_special_tokens=False)["input_ids"]) for m in V.LABELS])
-    os.makedirs(DATA, exist_ok=True); np.savez(f"{DATA}/data.npz", ids=ids, start=start, y=yp, w=w, test=test, test_start=test_start, common=common, habit=habit, names=names, name_start=name_start); say(len(yp), "pool passages,", len(ids), "word pieces")
+    os.makedirs(DATA, exist_ok=True); np.savez(f"{DATA}/data.npz", seen=np.unique(ids), ids=ids, start=start, y=yp, w=w, test=test, test_start=test_start, common=common, habit=habit, names=names, name_start=name_start); say(len(yp), "pool passages,", len(ids), "word pieces")
 
 
 def batches(rows, size, reads, rng):
@@ -60,9 +61,9 @@ def train():
     from transformers import AutoTokenizer
     import imitator
     import reader
-    z, how, dev = np.load(f"{DATA}/data.npz"), DESIGNS[DESIGN], "cuda"; kind, yp, w = how["kind"], z["y"], z["w"]; X, T, N, folder = Texts(z["ids"], z["start"]), Texts(z["test"], z["test_start"]), Texts(z["names"], z["name_start"]), env("FOLDER", "")
-    torch.manual_seed(1); lay = G.Layout(AutoTokenizer.from_pretrained(folder)); same = torch.as_tensor(V.FAMILY[None] == V.FAMILY[:, None], device=dev)
-    net = (reader.Reader(folder) if kind == "reader" else imitator.Names(folder) if kind == "names" else imitator.Shifts(folder, z["common"], z["habit"], how.get("pooled", False))).to(dev); learn = [p for p in net.parameters() if p.requires_grad]
+    z, how, dev = np.load(f"{DATA}/data.npz"), DESIGNS[DESIGN], DEVICE; kind, yp, w = how["kind"], z["y"], z["w"]; X, T, N, folder = Texts(z["ids"], z["start"]), Texts(z["test"], z["test_start"]), Texts(z["names"], z["name_start"]), env("FOLDER", "")
+    torch.manual_seed(1); lay = G.Layout(AutoTokenizer.from_pretrained(folder))
+    net = (reader.Reader(folder) if kind == "reader" else imitator.Names(folder) if kind == "names" else imitator.Shifts(folder, z["common"], z["habit"], z["seen"], sharp=how.get("sharp", 0), warm=how.get("pieces", 1) > 1)).to(dev); learn = [p for p in net.parameters() if p.requires_grad]
     put = lambda a: torch.as_tensor(a, device=dev)
 
     def padded(seqs, skip):
@@ -80,19 +81,13 @@ def train():
     def loss(rows):
         t = put(yp[rows]); n = len(rows)
         if kind == "reader": return reader.losses(read(X, rows), t, torch.zeros(1, C, device=dev)).mean()
-        if kind == "shifts":
-            lp, row, pooled = read(X, rows); s = net.verdict(lp, row, n); own = lp.gather(1, t[row][:, None])[:, 0]
-            if how.get("inside"): s = s.masked_fill(~same[t], -1e4)
-            l = F.cross_entropy(s, t)
-            if pooled is not None: l = l + reader.losses(pooled, t, torch.zeros(1, C, device=dev)).mean()
-        else:
-            authors = [FAMILY[yp[i]] for i in rows]; who, at = put(np.concatenate(authors)), put(np.repeat(np.arange(n), [len(a) for a in authors])); slot = put(np.concatenate([np.arange(len(a)) for a in authors]))
-            lp, row = read(X, rows, authors); grid = torch.full((n, 5), -1e4, device=dev).index_put((at, slot), net.verdict(lp, row, who)); true = who == t[at]
-            l = F.cross_entropy(grid, slot[true]); keep = true[row]; own, row = lp[keep], at[row[keep]]
-        return l - how["lm"] * (own / torch.bincount(row, minlength=n)[row]).sum() / n  # mean per word, then per passage
+        if kind == "shifts": return imitator.losses(net, *read(X, rows), t, 1, how.get("inside", 0), how.get("pieces", 1)).mean()
+        authors = [FAMILY[yp[i]] for i in rows]; who, at = put(np.concatenate(authors)), put(np.repeat(np.arange(n), [len(a) for a in authors])); slot = put(np.concatenate([np.arange(len(a)) for a in authors]))
+        lp, row = read(X, rows, authors); grid = torch.full((n, 5), -1e4, device=dev).index_put((at, slot), net.verdict(lp, row, who)); true = who == t[at]; keep = true[row]; own, row = lp[keep], at[row[keep]]
+        return F.cross_entropy(grid, slot[true]) - (own / torch.bincount(row, minlength=n)[row]).sum() / n  # mean per word, then per passage
 
     opt = torch.optim.AdamW(learn, lr=LR, weight_decay=0.01); rng = np.random.default_rng(7); scale, step, seen, skipped, avg = 2.0 ** 13, 0, 0, 0, None
-    rows = rng.permutation(np.concatenate([rng.choice(np.flatnonzero(yp == c), 12_000, p=w[yp == c] / w[yp == c].sum()) for c in (PAIRED if kind == "names" else range(C))]))
+    rows = rng.permutation(np.concatenate([rng.choice(np.flatnonzero(yp == c), 12_000, p=w[yp == c] / w[yp == c].sum()) for c in (PAIRED if kind == "names" or how.get("inside") else range(C))]))
     size, reads = X.size + (12 if kind == "names" else 3), np.array([len(f) for f in FAMILY])[yp] if kind == "names" else np.ones(len(yp), int); net.train(); start = time.time()
     for b in batches(rows, size, reads, rng):
         part = (time.time() - start) / (60 * MINUTES)
@@ -104,7 +99,7 @@ def train():
         if torch.isfinite(torch.nn.utils.clip_grad_norm_(learn, 1.0)): opt.step(); avg = l.item() if avg is None else 0.98 * avg + 0.02 * l.item()
         else: scale, skipped = scale / 2, skipped + 1
         opt.zero_grad(set_to_none=True); step += 1; seen += len(b)
-        if step % 200 == 0 or step == 5: say(DESIGN, f"step {step}, {seen} passages, loss {avg:.3f}, {(time.time() - start) / step:.2f} s/step, skipped {skipped}, memory {torch.cuda.max_memory_allocated() / 1e9:.1f} GB")
+        if step % 200 == 0 or step == 5: say(DESIGN, f"step {step}, {seen} passages, loss {avg:.3f}, {(time.time() - start) / step:.2f} s/step, skipped {skipped}, memory {torch.cuda.max_memory_allocated() / 1e9 if dev == 'cuda' else 0:.1f} GB")
     net.eval(); out, words, begin = {"seen": seen}, int(T.size.max()), time.time(); every = np.arange(0, len(y), EVERY); W = {c: r[np.isin(r, every)] for c, r in study.worth_reading(csv, G.find("e11b_oof_rows.csv")).items()}
     with torch.no_grad():
         if kind == "names":
@@ -116,15 +111,13 @@ def train():
                         for q in range(len(F_)): r = k * len(F_) + q; lp_all[spot[i], q, :T.size[i]] = lp[first[r]:first[r + 1]]
                 out["words " + name] = lp_all
         else:
-            total, pool_, lp_all = np.full((len(y), C), np.nan, np.float32), np.full((len(y), C), np.nan, np.float32), np.full((len(y), C, words), np.nan, np.float32)
+            total, lp_all = np.full((len(y), C), np.nan, np.float32), np.full((len(y), C, words), np.nan, np.float32)
             for b in batches(every, T.size + 3, np.ones(len(y), int), rng):
                 r = read(T, b)
                 if kind == "reader": total[b] = r.log_softmax(1).cpu().numpy(); continue
-                lp, row, pooled = r; total[b] = net.verdict(lp, row, len(b)).log_softmax(1).cpu().numpy(); lp, first = lp.cpu().numpy().T, np.r_[0, np.cumsum(T.size[b])]
-                if pooled is not None: pool_[b] = pooled.float().log_softmax(1).cpu().numpy()
+                lp, row = r; total[b] = net.verdict(lp, row, len(b)).log_softmax(1).cpu().numpy(); lp, first = lp.cpu().numpy().T, np.r_[0, np.cumsum(T.size[b])]
                 for k, i in enumerate(b): lp_all[i, :, :T.size[i]] = lp[:, first[k]:first[k + 1]]
             out["all"] = total
-            if how.get("pooled"): out["pooled"] = pool_
             if kind == "shifts": out.update({"words " + name: lp_all[W[name]][:, F_] for name, F_ in study.COMPANY.items()})
     out["speed"] = (sum(map(len, W.values())) if kind == "names" else len(every)) / (time.time() - begin)  # passages per second; names: a passage counts once per company that reads it
     for name in study.COMPANY:
@@ -135,25 +128,25 @@ def train():
 
 def report(run):
     """Every design as a judge between the models of one company, on the public system's own test-like draws."""
-    S, done, best = study.Study(csv, G.find("e11b_oof_rows.csv")), sorted((d for d in DESIGNS if run.is_done(d)), key=lambda d: d != "reader"), {}; norm = study.norm
-    print(f"\npublic system {S.P.score(S.P.lp):.4f}. Right when the company is known: the raw scores, then after a small head learned on other prompts")
+    S = study.Study(csv, G.find("e11b_oof_rows.csv")); done = sorted((d for d in [*DESIGNS, *FIRST] if run.is_done(d)), key=lambda d: (d != "reader", d not in FIRST)); mine = {n: np.flatnonzero(np.isin(y, study.COMPANY[n])) for n in ("claude", "gemini", "gpt")}
+    judges, raw, sure, info = {}, {}, {}, {}; names = np.unique(prompts); at = np.searchsorted(names, prompts); draws = np.random.default_rng(V.SEED).integers(0, len(names), (2000, len(names)))
     for d in done:
-        z, cells = np.load(os.path.join(run.dir, d + ".npz")), []; kinds = [("", "all")] + ([(" (its reader part)", "pooled")] if "pooled" in z else [])
-        for extra, key in kinds:
-            judges, cells = [], []
-            for name in ("claude", "gemini", "gpt"):
-                F, rows = study.COMPANY[name], z["rows " + name]; own = np.isin(y[rows], F); words = "features " + name in z and not extra
-                X, lam, raw = (z["features " + name], 0.03, z["sum " + name]) if words else ((lambda s: s - s.mean(1, keepdims=True))(z[key][rows][:, F]), 0.003, z[key][rows][:, F])
-                H = S.judge(X, rows, F, lam); judges.append((F, H)); acc = lambda s: V.bacc(y[rows][own], np.array(F)[s[own].argmax(1)]); best[d + extra, name] = H; both = f", with the reader {acc(H[rows] + best['reader', name][rows]):.3f}" if ("reader", name) in best and d != "reader" else ""
-                cells.append(f"{name} {acc(raw):.3f} {acc(H[rows]):.3f}{both}")
-            full = f"all 18: {V.bacc(y[np.isfinite(z[key][:, 0])], z[key][np.isfinite(z[key][:, 0])].argmax(1)):.3f}, " if key in z else ""
-            print(f"\n{d}{extra}: {int(z['seen'])} passages, reads {float(z['speed']):.1f} per second, {full}" + " | ".join(cells)); S.line("added to the public system", judges)
+        z = np.load(os.path.join(run.dir, d + ".npz")); sure[d] = np.full(len(y), np.nan); ok = np.isfinite(z["all"][:, 0]) if "all" in z else []; info[d] = f"{int(z['seen'])} passages, reads {float(z['speed']):.1f} per second" + (f", all 18: {V.bacc(y[ok], z['all'][ok].argmax(1)):.3f}" if len(ok) else "")
+        for name, own in mine.items():
+            F, rows = study.COMPANY[name], z["rows " + name]; own = own[np.isin(own, rows)]; words = "features " + name in z; score = z["sum " + name] if words else z["all"][rows][:, F]
+            H = S.judge(z["features " + name] if words else score - score.mean(1, keepdims=True), rows, F, 0.03 if words else 0.003); judges[d, name], sure[d][own] = (F, H), H[own, np.searchsorted(F, y[own])]; raw[d, name] = np.zeros(H.shape); raw[d, name][rows] = score
+    print(f"\npublic system {S.P.score(S.P.lp):.4f}. Right when the company is known: the raw scores, after a small head learned on other prompts, and together with the reader")
+    for d in done:
+        right = lambda name, s: V.bacc(y[mine[name]], np.array(study.COMPANY[name])[s[mine[name]].argmax(1)]); line = f"average log-probability of the right model {np.nanmean(sure[d]):.4f}"
+        if "one read" in sure and d != "one read":
+            gap = sure[d] - sure["one read"]; ok = np.isfinite(gap); n, s = np.bincount(at[ok], minlength=len(names)), np.bincount(at[ok], gap[ok], len(names)); b = s[draws].sum(1) / n[draws].sum(1); line += f", against 'one read' {gap[ok].mean():+.4f} ({np.percentile(b, 5):+.4f} to {np.percentile(b, 95):+.4f})"
+        print(f"\n{d}: {info[d]} | " + " | ".join(f"{n} {right(n, raw[d, n]):.3f} {right(n, judges[d, n][1]):.3f}" + (f" {right(n, judges[d, n][1] + judges['reader', n][1]):.3f}" if "reader" in done and d != "reader" else "") for n in mine) + f"\n  {line}"); S.line("added to the public system", [judges[d, n] for n in mine])
 
 
 if DESIGN: train()
 elif __name__ == "__main__":
     run, hours, lock = resumable.Run(), [], Lock(); from huggingface_hub import snapshot_download
-    folder = MODEL if os.path.isdir(MODEL) else snapshot_download(MODEL, allow_patterns=["*.json", "*.safetensors", "*.txt"]); prepare(folder); gpus = subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True).stdout.count("GPU "); todo = [d for d in DESIGNS if not run.is_done(d)]
+    folder = MODEL if os.path.isdir(MODEL) else snapshot_download(MODEL, allow_patterns=["*.json", "*.safetensors", "*.txt"]); prepare(folder); gpus = env("GPUS", 0) or subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True).stdout.count("GPU "); todo = [d for d in DESIGNS if not run.is_done(d)]
 
     def work(g):
         while todo and time.time() + 60 * MINUTES + 3600 * max(hours, default=0.25) < run.deadline:

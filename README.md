@@ -2,7 +2,7 @@
 
 My solution for the Kaggle competition [Name That LLM](https://www.kaggle.com/competitions/name-that-llm): given a passage of 40 to 250 words, say which of 18 language models wrote it. The metric is balanced accuracy, and random guessing scores 0.056. The competition closes on 14 January 2027.
 
-**Status:** my Qwen3-4B reader is the first of my models that improves a strong public system (+0.006, see below), and a submission notebook with it is built. Next come a comparison of ten training recipes and a second training session for this reader, now 1.3 times as fast. Larger readers (Phi-4, Qwen2.5-32B, Seed-OSS-36B) are ready for a Kaggle TPU. Nothing has been submitted yet, because Kaggle still checks my identity.
+**Status:** my Qwen3-4B reader is the first of my models that improves a strong public system (+0.006, see below), and a submission notebook with it is built. A small imitator of my own, a second kind of model, adds +0.004 after only 45 minutes of training. Now I compare variations of both on small models. The best of each then trains for a full session. Larger readers (Phi-4, Qwen2.5-32B, Seed-OSS-36B) are ready for a Kaggle TPU. Nothing has been submitted yet, because Kaggle still checks my identity.
 
 ## Results
 

@@ -26,8 +26,9 @@ GROUPS = env("GROUPS", 300_000)
 TOKENS, STEP = env("TOKENS", 2048), env("STEP", 4096)  # padded word pieces in one batch, as many as fit into memory, and per GPU in one training step
 LR1, LR2, MAX_H, PROBES = env("LR1", 2e-4), env("LR2", 5e-5), env("MAX_H", 8.0), env("PROBES", 12)
 CKPT, HOLD = env("CKPT", 99), env("HOLD", 2000)  # layers recomputed to save memory (smaller batches without it are faster); rows set aside for pacing
-COMPILE = env("COMPILE", 0)  # 1: turn the layers into faster code first, which takes a few minutes
+COMPILE = env("COMPILE", 0)  # 1: turn the layers into faster code first, which takes a few minutes; not together with recomputed layers, see gpu.py
 BYSOURCE = env("BYSOURCE", 0)  # 1: tell the loss how common each model is in the source of a passage
+INSIDE = env("INSIDE", 0)  # 1: only models of the same company are rivals
 SEED = env("SEED", 7)  # which pool passages are drawn; the passages set aside stay the same
 START, EPOCHS2 = env("START", ""), env("EPOCHS2", 0)  # stage-1 weights of an earlier run to go on from; epochs of stage 2 (0: one trial decides)
 SMOOTH, ONLY1 = env("SMOOTH", 0.05), env("ONLY1", 0)  # label smoothing; 1: stop after stage 1, for short trials
@@ -95,6 +96,11 @@ def losses(scores, y, share, smooth=SMOOTH):
     return -(1 - smooth) * lp.gather(1, y[:, None])[:, 0] - smooth * (share.softmax(-1) * lp).sum(-1)
 
 
+def rivals(y):
+    """For losses(): one row per author, which leaves out all models of other companies."""
+    return np.where(V.FAMILY[None] == V.FAMILY[:, None], 0, -1e4).astype(np.float32), y
+
+
 def main():
     run, t0 = resumable.Run(), time.time()
     say = lambda *a: print(f"[{time.time() - t0:6.0f}s]", *a, flush=True)
@@ -132,18 +138,9 @@ def main():
         t = min(TOKENS, size); return G.steps(epochs, lay.length(X), t, gpus * (size // t), np.random.default_rng(seed))
 
     def compile_layers():
-        """One GPU after the other, because only running compiled code is safe in several threads. A shape that was not seen here runs as before."""
-        t, start, real = time.time(), get(), sorted((b for s in steps(X, [G.split_all(everything, y, prompts, 0)], TOKENS, 0) for b in s), key=len); torch._dynamo.config.recompile_limit = 64
-        for g, n in enumerate(nets):
-            for layer in n.lm.layers: layer.compile(dynamic=True)
-            for train in (True, False):
-                n.train(train)
-                for b in (real[-1], real[len(real) // 2], real[0][:1], real[-1][:1]):
-                    with torch.set_grad_enabled(train):
-                        z = n(*batch(X, b, g)[0]).float().sum()
-                        if train: (z * 0).backward()
-            n.train(); n.zero_grad(set_to_none=True)
-        torch.compiler.set_stance("eager_on_recompile"); put(start); say(f"layers compiled in {time.time() - t:.0f} s")
+        import gpu
+        t, start, real = time.time(), get(), sorted((b for s in steps(X, [G.split_all(everything, y, prompts, 0)], TOKENS, 0) for b in s), key=len)
+        gpu.compile_layers(nets, lambda n: n.lm.layers, (real[-1], real[len(real) // 2], real[0][:1], real[-1][:1]), lambda n, g, b: n(*batch(X, b, g)[0]).float().sum()); put(start); say(f"layers compiled in {time.time() - t:.0f} s")
 
     def predict(X, plan):
         """Log-probabilities for every row that appears in the plan (each row once)."""
@@ -222,10 +219,10 @@ def main():
         put(torch.load(path("stage1.pt"))); rows = rows[:200] if SMOKE else rows
         eps = [G.split_all(rows, y, prompts, seed * 100 + e) for e in range(epochs)]
         plan = [steps(X, [e], STEP // 2, seed) for e in eps]
-        fit(X, y, [s for e in plan for s in e], LR2, each=(set(np.cumsum([len(e) for e in plan]).tolist()), each) if each else None)
+        fit(X, y, [s for e in plan for s in e], LR2, each=(set(np.cumsum([len(e) for e in plan]).tolist()), each) if each else None, share=rivals(y) if INSIDE else None)
 
     everything = np.arange(len(y))
-    if COMPILE: compile_layers()
+    if COMPILE and not CKPT: compile_layers()
     if not run.is_done("stage1"):
         if not run.state.get("ckpt"):
             if START: put(torch.load(G.find(START))); say("going on from", G.find(START))
@@ -242,7 +239,7 @@ def main():
         say(f"{len(plan)} groups, {sum(map(len, plan))} passages, {len(st)} steps; class weights", cw.round(2).tolist())
         hold = np.concatenate(pool.hold); pace = Pace(len(st), max_hours=MAX_H)
         fit(QX, qy, st, LR1, cw, resume=True, pace=pace, probe=lambda: V.bacc(pool.y[hold], predict(PX, pool.hold)[hold].argmax(1)),
-            share=(pool.shares(plan, cw), pool.source) if BYSOURCE else None)
+            share=(pool.shares(plan, cw), pool.source) if BYSOURCE else rivals(qy) if INSIDE else None)
         torch.save(get(), path("stage1.pt")); results("stage1", test_rows(everything)); run.mark_done("stage1")
     if ONLY1:
         run.finish(); return

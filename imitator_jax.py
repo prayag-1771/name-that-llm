@@ -76,8 +76,8 @@ def arrays(X, rows, slot, end, tokens=TOKENS):
 
 
 class Engine:
-    def __init__(self, run, say, folder, common, habit, end):
-        say(jax.devices()); assert imitation.SMOKE or jax.default_backend() == "tpu", "no TPU in this session"
+    def __init__(self, run, say, folder, words, end):
+        common, habit = words["common"], words["habit"]; say(jax.devices()); assert imitation.SMOKE or jax.default_backend() == "tpu", "no TPU in this session"
         cfg, params = Q.load(folder, jnp.bfloat16, None, bool(INT8), Q.placement(MESH), head=True); params = ready(params, common); assert cfg["num_hidden_layers"] % DEPTHS == 0, "the layers cannot be cut into DEPTHS equal parts"
         self.params, self.end, self.slot = params, end, np.full(len(params["head"]), -1); self.slot[common] = np.arange(len(common)); self.net = jax.device_put(init(jax.random.key(1), cfg, params, habit), SAME)
         self.trainer = Trainer(run, say, params, lambda params, net, b, key: loss(cfg, params, net, b)); size = lambda t, f: sum(f(a) for a in jax.tree.leaves(t))
@@ -90,6 +90,8 @@ class Engine:
 
     def plan(self, X, rows, seed, small=False):
         t = TOKENS2 if small else TOKENS; return [np.concatenate(m[0]) for m in G.steps([[np.array([i]) for i in rows]], lambda s: fixed(1 + len(X[s[0]])), t, 1, np.random.default_rng(seed), room(t))]
+
+    def rehearse(self, X, y, lr): self.fit(X, y, self.plan(X, np.argsort([-len(x) for x in X])[:64], 0), lr)
 
     def fit(self, X, y, plan, lr, small=False, probe=None, each=None, **k):
         def make(step):

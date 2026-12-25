@@ -11,6 +11,23 @@ def devices():
     return [d for d in env("DEVICES", ",".join(f"cuda:{g}" for g in range(torch.cuda.device_count()))).split(",") if d]
 
 
+def compile_layers(nets, layers, batches, score):
+    """Turns the layers into faster code, one GPU after the other, because only running compiled code is safe in several threads. A shape that was not seen here runs as before.
+    layers(net): the layers of a network. score(net, g, batch): a forward pass on GPU g that ends in one number.
+    Not for a network that computes some layers twice to save memory: PyTorch 2.11 then looks for compiled code inside checkpoint() too, and now and then stops with a CheckpointError."""
+    torch._dynamo.config.recompile_limit = 64
+    for g, net in enumerate(nets):
+        for layer in layers(net): layer.compile(dynamic=True)
+        for train in (True, False):
+            net.train(train)
+            for b in batches:
+                with torch.set_grad_enabled(train):
+                    z = score(net, g, b)
+                    if train: (z * 0).backward()
+        net.train(); net.zero_grad(set_to_none=True)
+    torch.compiler.set_stance("eager_on_recompile")
+
+
 class Trainer:
     """The first copy is trained with the gradients of all copies; the others follow it."""
 

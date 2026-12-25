@@ -29,7 +29,9 @@
  "files": [
   "name-that-llm/validate.py",
   "name-that-llm/groups.py",
-  "name-that-llm/reader.py"
+  "name-that-llm/reader.py",
+  "name-that-llm/gpu.py",
+  "name-that-llm/imitator.py"
  ],
- "about": "# Compiled layers in a real training\nPart of my work for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm). A [speed test](https://www.kaggle.com/code/prayag1771/ntl-t05-gpu-speed) with random weights showed that compiled layers need about a tenth less time. Here the real trainer uses them: one program, two GPUs, two threads, batches of changing length.\n\n- Two short trainings go on from the same reader, one as usual and one compiled.\n- Compared are the time per step, the loss and a held-out score.\n\nCode: https://github.com/prayag-1771/name-that-llm"
+ "about": "# Compiled layers in a real training\nPart of my work for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm). A [speed test](https://www.kaggle.com/code/prayag1771/ntl-t05-gpu-speed) with random weights showed that compiled layers need about a tenth less time. Here the real trainer uses them: one program, two GPUs, two threads, batches of changing length.\n\n- Two short trainings go on from the same reader, one as usual and one compiled.\n- Compared are the time per step, the loss and a held-out score.\n- The one-read imitator of the same size does some real training steps too, to see how much memory and time they need.\n\nCode: https://github.com/prayag-1771/name-that-llm"
 }

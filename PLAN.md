@@ -11,20 +11,20 @@ Approximate medal lines on 25 December: gold 0.806, silver 0.771, bronze 0.768. 
 | 1. Understand the problem, data and metric | done, see [NOTES.md](NOTES.md) |
 | 2. Find the best existing solutions | done, checked again every day |
 | 3. Validation and a simple baseline from start to finish | done; the baseline waits for the identity check of my account |
-| 4. Try very different methods on the same folds | **nearly done**: word statistics, encoders, readers, imitators, learning from the test passages |
-| 5. Improve the best two or three, one change at a time | **starting**: ten training recipes for the reader |
+| 4. Try very different methods on the same folds | done: word statistics, encoders, readers, imitators, learning from the test passages. Readers and imitators win |
+| 5. Improve the best two or three, one change at a time | **now**: four changes to the imitator, seven training recipes for the reader |
 | 6. Tune settings | later |
-| 7. Train the final models at full size | readers of 14B to 36B on a TPU, longer training of the 4B reader |
+| 7. Train the final models at full size | a 4B imitator and a second training session for the 4B reader, then readers of 14B to 36B on a TPU |
 | 8. Mix, leave out what does not help, submit | the notebook with my first reader is built |
 
 A change is accepted only if the low end of its 90% range is above zero, measured by resampling whole prompts. What counts is what a model adds to a strong public system, not its score alone.
 
 ## Next runs, in order
 
-1. **Are compiled layers faster in the real trainer?** (`t06`, a few minutes)
-2. **Which training recipe is best?** (`x01`) Ten short trainings of a small reader: siblings side by side, extra data, trusted sources only, prompts that most models answered, random parts of passages, all layers, a higher learning rate, no label smoothing, and one repetition to show the noise.
-3. **The 4B reader trains on** (`r08`) with the best recipe. It learned from 345,000 passages so far, and every doubling added about 0.04. The faster trainer should manage more than that in one more session.
-4. **An own imitator** (`g03`), but only if the running comparison (`g01`) shows that it adds more than the published ones, which add 0.002.
+1. **Are compiled layers faster in the real trainer, and does the 4B imitator fit into the memory of a free GPU?** (`t06`, half an hour)
+2. **Which imitator is best?** (`g01`) The first round showed that one read for all authors works: after 45 minutes on one GPU it adds 0.004 to the public system. Its calculation is now faster. Three changes are tested against it, one at a time: the author must also be found from every quarter of a passage; only models of the same company are rivals; authors may also differ in how closely they follow what the language model expects.
+3. **Which training recipe is best for the reader?** (`x01`) Eight short trainings of a small reader: the usual recipe, only models of the same company as rivals, siblings side by side, extra data, prompts that most models answered, random parts of passages, other passages (to show the noise), and a higher learning rate.
+4. **The two large trainings, side by side:** a 4B imitator (`g03`) with the best design, and the 4B reader (`r08`), which trains on with the best recipe. The reader learned from 345,000 passages so far, and every doubling added about 0.04.
 5. **Large readers on a TPU** (`r05` Phi-4, `r06` Qwen2.5-32B, `r07` Seed-OSS-36B), as soon as the account is verified. They start by themselves.
 6. **Check runs of the two submission notebooks**: the public pipeline with a time guard (`s01`), and the same with my reader mixed in (`s02`).
 

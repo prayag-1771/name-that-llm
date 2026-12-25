@@ -16,18 +16,19 @@ env = lambda k, d: type(d)(os.environ.get("NTL_" + k, d))
 MODEL, PASSAGES, HOLD, SEED = env("MODEL", "Qwen/Qwen3-4B-Base"), env("PASSAGES", 1_500_000), env("HOLD", 2000), env("SEED", 7)  # most passages to read in stage 1; passages set aside for pacing
 LR1, LR2, MAX_H = env("LR1", 2e-4), env("LR2", 5e-5), env("MAX_H", 5.5)
 ONLY1, SMOKE = env("ONLY1", 0), env("SMOKE", 0)  # 1: stop after stage 1; a few passages only, to test the whole path
+INSIDE = env("INSIDE", 0)  # 1: only models of the same company are rivals, so companies with a single model are left out of stage 1
 C = len(V.LABELS)
 
 
 def draw(pool, n, seed):
     """n passages, balanced over the authors, drawn by the pool's own weights."""
-    rng, rows = np.random.default_rng(seed), []
-    for c in range(C): i = np.flatnonzero((pool.y == c) & pool.free); rows.append(rng.choice(i, n // C, replace=len(i) < n // C, p=pool.w[i] / pool.w[i].sum()))
+    rng, rows, authors = np.random.default_rng(seed), [], [c for c in range(C) if not INSIDE or (V.FAMILY == V.FAMILY[c]).sum() > 1]; m = n // len(authors)
+    for c in authors: i = np.flatnonzero((pool.y == c) & pool.free); rows.append(rng.choice(i, m, replace=len(i) < m, p=pool.w[i] / pool.w[i].sum()))
     return rng.permutation(np.concatenate(rows))
 
 
 def main(Engine):
-    """An Engine has: plan(X, rows, seed, small), the batches of all steps; fit(X, y, plan, lr, small, ...); predict(X, rows, words), log-probabilities of the authors,
+    """An Engine has: plan(X, rows, seed, small), the batches of all steps; rehearse(X, y, lr), a short training on the largest batches; fit(X, y, plan, lr, small, ...); predict(X, rows, words), log-probabilities of the authors,
     and in words how much better each author explains each word than the average author; save(path), load(path) and memory()."""
     run, t0 = resumable.Run(), time.time(); say = lambda *a: print(f"[{time.time() - t0:6.0f}s]", *a, flush=True); path = lambda n: os.path.join(run.dir, n); os.makedirs(path("oof"), exist_ok=True)
     folder = MODEL if os.path.isdir(MODEL) else snapshot_download(MODEL, allow_patterns=["*.json", "*.safetensors", "*.txt"], ignore_patterns=["consolidated*"]); say(MODEL, "ready"); tag = MODEL.split("/")[-1].lower() + "-imitator"
@@ -35,8 +36,8 @@ def main(Engine):
     if first := not run.is_done("stage1"):
         pool = G.Pool(hold_rows=600 if SMOKE else HOLD); PX = cut(pool.text); hold = np.flatnonzero(~pool.free); say("pool in word pieces")
         if not os.path.exists(path("words.npz")):
-            common, habit = G.habits(np.concatenate(PX), np.r_[0, np.cumsum([len(x) for x in PX])], pool.y, pool.w * pool.free); np.savez(path("words.npz"), common=common, habit=habit)
-    z = np.load(path("words.npz")); e = Engine(run, say, folder, z["common"], z["habit"], G.Layout(tok).end)
+            ids = np.concatenate(PX); common, habit = G.habits(ids, np.r_[0, np.cumsum([len(x) for x in PX])], pool.y, pool.w * pool.free); np.savez(path("words.npz"), common=common, habit=habit, seen=np.unique(ids))
+    e = Engine(run, say, folder, np.load(path("words.npz")), G.Layout(tok).end)
 
     def results(kind, p, words):
         r = V.report(y, p, prompts, fold); V.save_oof(path("oof"), f"{tag}_{kind}", p, r); say(kind, r)
@@ -49,8 +50,7 @@ def main(Engine):
 
     if first:
         if not run.state.get("ckpt"):  # the largest batches first: if the memory is too small, that should show now
-            start = os.path.join(tempfile.gettempdir(), "start"); e.save(start); t, plan = time.time(), e.plan(X, np.argsort([-len(x) for x in X])[:64], 0); e.fit(X, y, plan, LR1); e.predict(X, everything[:64])
-            say(f"{len(plan)} of the largest batches in {time.time() - t:.0f} s, peak memory GB {e.memory():.1f}"); e.load(start)
+            start = os.path.join(tempfile.mkdtemp(), "start"); e.save(start); t = time.time(); e.rehearse(X, y, LR1); e.predict(X, everything[:64]); say(f"the largest batches took {time.time() - t:.0f} s, peak memory GB {e.memory():.1f}"); e.load(start)
         rows = draw(pool, SMOKE or PASSAGES, SEED); plan = e.plan(PX, rows, 11); say(f"{len(rows)} passages, {len(np.unique(rows))} different ones, {len(plan)} steps")
         e.fit(PX, pool.y, plan, LR1, resume=True, pace=Pace(len(plan), max_hours=MAX_H), probe=lambda: V.bacc(pool.y[hold], e.predict(PX, hold)[hold].argmax(1)))
         e.save(path("stage1")); words = {}; results("stage1", e.predict(X, everything, words), words); run.mark_done("stage1")
