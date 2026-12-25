@@ -107,7 +107,7 @@ Two thirds of that system's errors are between models of the same family, mostly
 - [Olmo-3.1-32B in 4 bits, made on a free CPU](https://www.kaggle.com/code/prayag1771/ntl-q01-olmo-nf4) (a backup input for the public pipeline)
 - [Classic imitators: letter and word statistics for 18 authors](https://www.kaggle.com/code/prayag1771/ntl-c09-ngram-imitators)
 
-Waiting for a GPU: a test of [public models that imitate the authors](jobs/c08-class-lm), and a comparison of [ways to train my own](jobs/g01-imitation-pilot).
+Waiting for a GPU: a test of [public models that imitate the authors](jobs/c08-class-lm), a comparison of [ways to train my own](jobs/g01-imitation-pilot), and a test whether a reader can [learn from the test passages themselves](jobs/p01-learn-from-test), with a strong system's guesses as answers.
 
 If the two tests above speak for it, the large version follows: Qwen3-4B on [two GPUs](jobs/g03-imitator-qwen3-4b) or Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu). Both are ready.
 

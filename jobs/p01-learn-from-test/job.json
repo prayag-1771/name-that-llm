@@ -1,0 +1,22 @@
+{
+ "slug": "ntl-p01-learn-from-test",
+ "competition": "name-that-llm",
+ "datasets": ["stupidxie/ntl-e11b-audit-oofs"],
+ "kernels": ["prayag1771/ntl-r01-reader-qwen3-4b"],
+ "gpu": true,
+ "internet": true,
+ "kaggle_hours": 1.2,
+ "places": ["kaggle"],
+ "notebook": true,
+ "public": true,
+ "resume": false,
+ "env": {"NTL_MODEL": "Qwen/Qwen3-4B-Base", "NTL_TOKENS": 4096, "NTL_CKPT": 16, "NTL_START": "stage1.pt"},
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/reader.py",
+  "name-that-llm/gpu.py",
+  "name-that-llm/stack.py"
+ ],
+ "about": "# Can a reader learn from the test passages themselves?\nPart of my work for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm). There are only 2,699 labelled passages, but about 4,000 test passages in the same style. A strong system can guess their authors, and a small reader can learn from those guesses.\n\n- **The test:** one half of the competition prompts plays the labelled data, the other half the unlabelled test, then the other way round.\n- **The guesses** are the published [out-of-fold predictions](https://www.kaggle.com/datasets/stupidxie/ntl-e11b-audit-oofs) of stupidxie's team (CC0), used as probabilities.\n- **Compared:** my [Qwen3-4B reader](https://www.kaggle.com/code/prayag1771/ntl-r01-reader-qwen3-4b) fine-tuned on the labelled half only, or on the labelled half and the guesses. What counts in the end is whether the reader then adds more to the system that made the guesses.\n\nCode: https://github.com/prayag-1771/name-that-llm"
+}
