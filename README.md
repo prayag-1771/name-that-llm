@@ -87,7 +87,7 @@ Two thirds of that system's errors are between models of the same family, mostly
 - [Qwen3-4B reader](https://www.kaggle.com/code/prayag1771/ntl-r01-reader-qwen3-4b) (running)
 - [Qwen3-8B reader](https://www.kaggle.com/code/prayag1771/ntl-r02-reader-qwen3-8b) (running)
 - [Which test passages share a prompt?](https://www.kaggle.com/code/prayag1771/ntl-c01-grouping) (stopped at its time limit, half done)
-- [Do texts about the same topic help?](https://www.kaggle.com/code/prayag1771/ntl-c02-topic-match) (running)
+- [Do texts about the same topic help?](https://www.kaggle.com/code/prayag1771/ntl-c02-topic-match) (no)
 - [Does the public pool cover the hidden test's topics?](https://www.kaggle.com/code/prayag1771/ntl-c03-topic-coverage)
 - [Do readers do better on topics they met in training?](https://www.kaggle.com/code/prayag1771/ntl-c04-topic-memory)
 - [Which pool sources can be trusted for sibling models?](https://www.kaggle.com/code/prayag1771/ntl-c05-source-audit)

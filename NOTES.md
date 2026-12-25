@@ -98,6 +98,8 @@ Measured on the published out-of-fold predictions of a [strong public system](ht
 - 148 of the 150 training topics have close relatives in the Open Pool, on average 143 passages from 8 sources. Contributors wrote for the training prompts. A set of prompts from sources that did not do this still covers about 31% of the topics, so many hidden topics should be covered too.
 - Readers are right more often on topics that have more texts by the same author: +0.028 per doubling for the public system. My encoders never saw those texts and show the same pattern (+0.035). The difference is -0.007 (90% range -0.032 to 0.017), so there is no sign that remembering a topic helps. Popular topics are just easier.
 
+- A direct test says the same (`jobs/c02-topic-match`). New texts on exactly the topics being judged were compared with equally many on other topics, on top of the first ModernBERT stage: -0.005, 90% range -0.014 to 0.004. Neither kind beats that model alone. Searching the pool for the hidden test's topics is therefore not worth the time.
+
 ## Which public data can be trusted?
 A judge trained on competition data only was run on every pool source (`jobs/c05-source-audit`), and a judge trained on each source alone was run on the competition data. Scores per source are in `jobs/c05-source-audit/source_scores.csv`.
 - Twice as many passages of a sibling pair is worth about +0.2 in log-odds. The amount matters more than the source: most large sources teach equally well.
@@ -122,7 +124,7 @@ Many pool sources hold only one model of a sibling pair, so a judge could learn 
 - The readers keep the correction as an option, but it stays off.
 
 ## Training on a TPU
-- Kaggle gives TPUs only to accounts that passed the identity check ([staff answer](https://www.kaggle.com/discussions/general/670573)). Without it the session silently starts on a CPU.
+- Kaggle gives TPUs only to accounts that passed the identity check ([staff answer](https://www.kaggle.com/discussions/product-announcements/670573)). Without it the session silently starts on a CPU.
 - The trainer uses all eight chips of a Kaggle TPU at once. On simulated chips, scores and gradients match the GPU reader, and a run that is stopped halfway ends with exactly the same weights as one without a break (`jobs/t02-reader-jax-check`, `jobs/t03-tpu-rehearsal`).
 
 ## What would help the strong public system most?
