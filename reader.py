@@ -28,6 +28,7 @@ BYSOURCE = env("BYSOURCE", 0)  # 1: tell the loss how common each model is in th
 SEED = env("SEED", 7)  # which pool passages are drawn; the passages set aside stay the same
 START, EPOCHS2 = env("START", ""), env("EPOCHS2", 0)  # stage-1 weights of an earlier run to go on from; epochs of stage 2 (0: one trial decides)
 SMOOTH, ONLY1 = env("SMOOTH", 0.05), env("ONLY1", 0)  # label smoothing; 1: stop after stage 1, for short trials
+CROP = env("CROP", 1.0)  # below 1: in stage 1 every reading sees only a random part of a passage, at least this share of it
 SMOKE = env("SMOKE", 0)  # a few minutes with little data, to test the whole path
 C, TARGETS = len(V.LABELS), ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj")
 
@@ -206,10 +207,12 @@ def main():
         pool = G.Pool(hold_rows=600 if SMOKE else HOLD); plan = pool.plan(3600 if SMOKE else GROUPS, SEED); cw = G.class_weights(plan, pool.y)
         use = np.unique(np.concatenate(plan + pool.hold)); PX = [None] * len(pool.y)
         for i, x in zip(use, G.tokenise(tok, pool.text[use])): PX[i] = x
-        st = G.steps([plan], lay.length(PX), TOKENS, gpus, np.random.default_rng(11))
+        assert CROP == 1 or not BYSOURCE, "parts of passages do not know their source"
+        QX, qy, plan = G.crops(PX, pool.y, plan, CROP, np.random.default_rng([SEED, 3])) if CROP < 1 else (PX, pool.y, plan)
+        st = G.steps([plan], lay.length(QX), TOKENS, gpus, np.random.default_rng(11))
         say(f"{len(plan)} groups, {sum(map(len, plan))} passages, {len(st)} steps; class weights", cw.round(2).tolist())
         hold = np.concatenate(pool.hold); pace = Pace(len(st), max_hours=MAX_H)
-        fit(PX, pool.y, st, LR1, cw, resume=True, pace=pace, probe=lambda: V.bacc(pool.y[hold], predict(PX, pool.hold)[hold].argmax(1)),
+        fit(QX, qy, st, LR1, cw, resume=True, pace=pace, probe=lambda: V.bacc(pool.y[hold], predict(PX, pool.hold)[hold].argmax(1)),
             share=(pool.shares(plan, cw), pool.source) if BYSOURCE else None)
         torch.save(get(), path("stage1.pt")); results("stage1", test_rows(everything)); run.mark_done("stage1")
     if ONLY1:

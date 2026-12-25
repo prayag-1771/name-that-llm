@@ -125,6 +125,17 @@ def split_all(rows, y, prompts, seed, size=None):
     return [s for p in sorted(set(prompts[rows])) for s in split(rows[prompts[rows] == p], y, rng, size)]
 
 
+def crops(X, y, plan, least, rng):
+    """Every reading of a passage gets its own random part, at least `least` of the passage. Half of the parts begin where the passage begins.
+    Returns the parts as passages of their own: word pieces, authors and the plan with the new row numbers."""
+    parts, authors, out = [], [], []
+    for s in plan:
+        out.append(np.arange(len(parts), len(parts) + len(s)))
+        for i in s:
+            n = len(X[i]); m = max(min(n, 48), int(round(n * rng.uniform(least, 1)))); a = int(rng.integers(0, n - m + 1)) if rng.random() < 0.5 else 0; parts.append(X[i][a:a + m]); authors.append(y[i])
+    return parts, np.array(authors), out
+
+
 def class_weights(plan, y):
     """Companions upset the balance of the classes; these loss weights restore it."""
     n = np.bincount(y[np.concatenate(plan)], minlength=C).astype(float)
