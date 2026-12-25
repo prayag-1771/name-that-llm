@@ -83,6 +83,9 @@ The same pattern applies here: more varied data first, then a few models that wo
 
 - Training ModernBERT longer on more pool data did not help: 0.550 against 0.566 for the short run. As a third member it lifts the average by 0.012 (90% range 0.000 to 0.023), which is borderline.
 - Reading answers to one prompt together helps a lot. In short trials, pairs beat single answers by 0.066 with Qwen3-4B (90% range 0.051 to 0.080). This uses the known prompt, which the hidden test does not give.
+- **For readers, training length counts more than size.** In one session on two T4s, Qwen3-4B reads 345,000 passages and Qwen3-8B 190,000. The smaller one ends higher in every way of reading: alone 0.619 against 0.617, pairs 0.653 against 0.645, fours 0.678 against 0.671. On prompts held out from the pool the 4B reader went 0.503, 0.519, 0.569, 0.569, 0.594, 0.600, 0.606 (every 42,000 passages), about +0.04 per doubling, and was still rising.
+- Fine-tuning on the competition data adds 0.020 to the 4B reader (90% range 0.009 to 0.031) and 0.026 to the 8B one (0.015 to 0.037). Two epochs are enough: 0.658, 0.677, 0.674, 0.677 after one to four.
+- In long training the context is worth less than in short trials: pairs beat single answers by 0.034 (4B, 90% range 0.022 to 0.047).
 - The Open Pool has 41,649 usable prompt groups with 279,377 passages, so such readers can be trained on it.
 
 ## Where the points are lost
@@ -153,6 +156,8 @@ Measured by giving the public system a perfect answer to one question at a time:
 - A different final decision does not help either. Class adjustments learned on other prompts change it by 0.0001 (90% range -0.0007 to 0.0009), and forcing all classes to be chosen equally often costs 0.027 to 0.103. The system is already well balanced.
 
 ## Would another reader help?
+Update, 25 December: yes, mine does. The Qwen3-4B reader adds 0.0063 to the public system (90% range 0.0037 to 0.0091) when its versions before and after fine-tuning are averaged and get 15% of the vote, plus a weight of 0.2 between models of one company. Weights chosen on one half of the prompts give the same gain on the other half. The version that never saw competition data helps as much as the fine-tuned one, although it scores lower alone: it makes other mistakes than the public readers. The 8B reader adds 0.002, and nothing on top of the 4B one. The findings below are from the published readers.
+
 siddhantrajhans published the honest out-of-fold predictions of seven readers ([code and predictions](https://www.kaggle.com/datasets/siddhantrajhans/name-that-llm-pipeline-code), Apache 2.0). Mixed into the public system (0.8108) they show what a further reader of each kind is worth:
 
 | Reader | Alone | Added to the system | 90% range above zero? |

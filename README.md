@@ -2,7 +2,7 @@
 
 My solution for the Kaggle competition [Name That LLM](https://www.kaggle.com/competitions/name-that-llm): given a passage of 40 to 250 words, say which of 18 language models wrote it. The metric is balanced accuracy, and random guessing scores 0.056. The competition closes on 14 January 2027.
 
-**Status:** the baseline and three encoders are done. Two larger readers (Qwen3-4B and 8B) are training on Kaggle GPUs. Next comes a different kind of model, one that imitates the authors instead of naming them. A 14B version of it, and Phi-4, Qwen2.5-32B and Seed-OSS-36B readers, are ready for a Kaggle TPU. A Qwen3-14B reader and a comparison of training recipes wait for a free Colab machine. Nothing has been submitted yet.
+**Status:** my Qwen3-4B reader is the first of my models that improves a strong public system (+0.006, see below). Its score was still rising when its GPU time was up, so it gets a second session. Next come a different kind of model, one that imitates the authors instead of naming them, and a comparison of training recipes. Larger readers (Phi-4, Qwen2.5-32B, Seed-OSS-36B) are ready for a Kaggle TPU. Nothing has been submitted yet.
 
 ## Results
 
@@ -19,20 +19,26 @@ My solution for the Kaggle competition [Name That LLM](https://www.kaggle.com/co
 | DeBERTa-v3-base, average of the same two stages | 0.511 | – |
 | ModernBERT-base, trained longer on more pool data | 0.550 | – |
 | ModernBERT and DeBERTa averaged | 0.578 | – |
-| All three encoders averaged | **0.590** | – |
+| All three encoders averaged | 0.590 | – |
+| Qwen3-8B reader, public pool only | 0.641 | – |
+| Qwen3-8B reader, then fine-tuned on competition data | 0.667 | – |
+| Qwen3-4B reader, public pool only | 0.651 | – |
+| Qwen3-4B reader, then fine-tuned on competition data | **0.670** | – |
 
-The longer ModernBERT run scored lower than the short one, so more data no longer helps a model of this size. It still adds a little to the average.
+The longer ModernBERT run scored lower than the short one, so more data no longer helps a model of this size. It still adds a little to the average. The readers are far from that point, see the next section.
 
 Every experiment is logged in [experiments.csv](experiments.csv).
 
 ## Reading answers side by side
 
-[reader.py](reader.py) trains a language model that sees one to four answers to the same prompt at once and names the author of each. In short trials with only 6,354 training passages, this is what context was worth:
+[reader.py](reader.py) trains a language model that sees one to four answers to the same prompt at once and names the author of each. Each model trained for one session of about 10 hours on two T4 GPUs:
 
-| Trial model | Each answer alone | In pairs | In fours |
-|---|---|---|---|
-| Qwen3-4B | 0.307 | 0.372 | 0.407 |
-| Qwen3-8B | 0.365 | 0.420 | 0.442 |
+| Model | Passages read | Each answer alone | In pairs | In fours |
+|---|---|---|---|---|
+| Qwen3-4B | 345,000 | 0.619 | 0.653 | 0.678 |
+| Qwen3-8B | 190,000 | 0.617 | 0.645 | 0.671 |
+
+In the same time the smaller model reads almost twice as much, and that is worth more than its size. Both were still improving at the end: every doubling of the passages read added about 0.04 on held-out prompts. The scores in the table above are averages of the three ways of reading.
 
 These scores group the answers by their known prompt. The hidden test does not say which passages share a prompt, so there the groups have to be guessed from the text and the gain will be smaller.
 
@@ -44,6 +50,8 @@ A model can score well alone and still add nothing to a strong ensemble. stupidx
 |---|---|---|
 | My three encoders averaged | 0.811 | no |
 | Letter and word statistics | 0.812 | no |
+| My Qwen3-8B reader | 0.813 | yes, +0.002 (90% range 0.001 to 0.003) |
+| My Qwen3-4B reader, before and after fine-tuning averaged | **0.817** | yes, +0.006 (90% range 0.004 to 0.009) |
 | Seven published readers by [siddhantrajhans](https://www.kaggle.com/datasets/siddhantrajhans/name-that-llm-pipeline-code), one at a time | 0.810 to 0.814 | only the best one, a two-stage 27B reader |
 
 Two thirds of that system's errors are between models of the same family, mostly Gemini 3.7 and 3.8 Flash, and the three GPT-5.6 models. The public pool is weakest for the same Gemini pair. [NOTES.md](NOTES.md) lists which sources teach these differences well. Correcting for sources that hold only one of two sibling models does not help: over 33 pairs it makes a simple judge slightly worse. Replacing the pool's own passage weights does not help either.
@@ -94,8 +102,8 @@ Two thirds of that system's errors are between models of the same family, mostly
 - [Rehearsal of the TPU training on eight simulated chips](https://www.kaggle.com/code/prayag1771/ntl-t03-tpu-rehearsal)
 - [Imitator for a TPU, checked against the GPU version](https://www.kaggle.com/code/prayag1771/ntl-t04-imitator-jax-check)
 - [What makes a LoRA reader train faster on a T4?](https://www.kaggle.com/code/prayag1771/ntl-t05-gpu-speed)
-- [Qwen3-4B reader](https://www.kaggle.com/code/prayag1771/ntl-r01-reader-qwen3-4b) (running)
-- [Qwen3-8B reader](https://www.kaggle.com/code/prayag1771/ntl-r02-reader-qwen3-8b) (running)
+- [Qwen3-4B reader](https://www.kaggle.com/code/prayag1771/ntl-r01-reader-qwen3-4b)
+- [Qwen3-8B reader](https://www.kaggle.com/code/prayag1771/ntl-r02-reader-qwen3-8b)
 - [Which test passages share a prompt?](https://www.kaggle.com/code/prayag1771/ntl-c01-grouping) (stopped at its time limit, half done)
 - [Do texts about the same topic help?](https://www.kaggle.com/code/prayag1771/ntl-c02-topic-match) (no)
 - [Does the public pool cover the hidden test's topics?](https://www.kaggle.com/code/prayag1771/ntl-c03-topic-coverage)
