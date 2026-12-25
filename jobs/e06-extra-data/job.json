@@ -1,0 +1,22 @@
+{
+ "slug": "ntl-e06-extra-data",
+ "competition": "name-that-llm",
+ "datasets": [
+  "crtproduction/name-that-llm-open-pool",
+  "alisheryusufov/name-that-llm-13k-api-responses-with-provenance",
+  "ghazarosbarseghyan91/ntl-host-gpt56-siblings",
+  "colajia/ntllm-vertex-gemini-aug",
+  "tongyuexiao/ntl-gemini-flash-37-38-collection"
+ ],
+ "gpu": false,
+ "internet": false,
+ "kaggle_hours": 1,
+ "notebook": true,
+ "public": true,
+ "resume": false,
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py"
+ ],
+ "about": "# Extra matched passages for sibling models\nPublic passages for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm) that the [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) does not hold yet, cleaned and checked in the same way. Sources and licences: [alisheryusufov](https://www.kaggle.com/datasets/alisheryusufov/name-that-llm-13k-api-responses-with-provenance) (CC BY 4.0), [ghazarosbarseghyan91](https://www.kaggle.com/datasets/ghazarosbarseghyan91/ntl-host-gpt56-siblings) (CC BY 4.0), [colajia](https://www.kaggle.com/datasets/colajia/ntllm-vertex-gemini-aug) (CC0). The origin check also reads [tongyuexiao](https://www.kaggle.com/datasets/tongyuexiao/ntl-gemini-flash-37-38-collection) (CC BY-SA 4.0). Changes: line breaks removed, passages filtered, weights added. Code: https://github.com/prayag-1771/name-that-llm"
+}
