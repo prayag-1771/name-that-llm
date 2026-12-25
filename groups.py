@@ -11,6 +11,8 @@ import validate as V
 
 SIZES = (0.35, 0.30, 0.175, 0.175)  # share of groups with 1, 2, 3 and 4 answers
 C = len(V.LABELS)
+EXTRA = int(os.environ.get("NTL_EXTRA", 0))  # 1: add the passages of jobs/e06-extra-data and leave out the weak sources
+WEAK = ("kilupy/ntl-claude-family-passages", "kilupy/ntl-18-model-corpus", "adurey/ntl-proxy-gen-20261031", "tongyuexiao/ntl-gemini-flash-37-38-collection")  # see jobs/c05-source-audit
 
 
 def find(name):
@@ -29,6 +31,8 @@ class Pool:
         sim = pd.read_parquet(find("overlap.parquet"))
         assert (sim["id"].to_numpy() == p["id"].to_numpy()).all(), "audit file does not match this pool version"
         p = p[(sim["sim"].to_numpy() < near) & p["n_words"].between(30, 300).to_numpy() & p["model"].isin(V.LABELS).to_numpy()]
+        if EXTRA:
+            p = pd.concat([p[~p["source_dataset"].isin(WEAK)], pd.read_parquet(find("extra.parquet"), columns=list(p.columns))], ignore_index=True)
         self.text, self.y = p["text"].to_numpy(), p["model"].map(V.LABELS.index).to_numpy()
         self.w, self.source = p["w"].clip(0.05, 5).to_numpy(np.float64), pd.factorize(p["source_dataset"].astype(str))[0]
         g = pd.factorize(p["prompt_canon"])[0]; size = np.bincount(g)[g]
