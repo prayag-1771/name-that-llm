@@ -1,0 +1,12 @@
+{
+ "slug": "ntl-c05-source-audit",
+ "competition": "name-that-llm",
+ "datasets": ["crtproduction/name-that-llm-open-pool"],
+ "gpu": false,
+ "internet": true,
+ "kaggle_hours": 6,
+ "notebook": true,
+ "public": true,
+ "files": ["name-that-llm/validate.py", "name-that-llm/groups.py", "name-that-llm/jobs/c05-source-audit/style.py"],
+ "about": "# Which pool sources can be trusted for sibling models?\nThe public [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm) joins the work of more than 80 contributors. For every pair of sibling models and every source, this notebook asks whether a judge trained only on the competition data can tell the two labels apart as well as it can on the competition's own passages. Code: https://github.com/prayag-1771/name-that-llm"
+}
