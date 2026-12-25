@@ -1,0 +1,13 @@
+{
+ "slug": "ntl-c03-topic-coverage",
+ "competition": "name-that-llm",
+ "datasets": ["crtproduction/name-that-llm-open-pool"],
+ "kernels": ["prayag1771/ntl-e01-pool-audit"],
+ "gpu": false,
+ "internet": true,
+ "kaggle_hours": 2,
+ "notebook": true,
+ "public": true,
+ "files": ["name-that-llm/validate.py", "name-that-llm/groups.py"],
+ "about": "# Does the public pool cover the hidden test's topics?\nHow many passages of the public [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) are about the topics of the training prompts in [Name That LLM](https://www.kaggle.com/competitions/name-that-llm)? Which contributors wrote about them on purpose, and how many topics are covered by contributors who did not? Code: https://github.com/prayag-1771/name-that-llm"
+}

@@ -2,7 +2,7 @@
 
 My solution for the Kaggle competition [Name That LLM](https://www.kaggle.com/competitions/name-that-llm): given a passage of 40 to 250 words, say which of 18 language models wrote it. The metric is balanced accuracy, and random guessing scores 0.056. The competition closes on 14 January 2027.
 
-**Status:** the baseline and three encoders are done. Two larger readers (Qwen3-4B and Qwen3-8B) are training. Nothing has been submitted yet.
+**Status:** the baseline and three encoders are done. Three larger readers (Qwen3-4B, 8B and 14B) are training. Nothing has been submitted yet.
 
 ## Results
 
@@ -67,6 +67,8 @@ Two thirds of that system's errors are between models of the same family, mostly
 | [predict.py](predict.py) | Runs trained readers on new passages, offline |
 | [stack.py](stack.py) | Measures what a model adds to a strong public system |
 | [qwen3_jax.py](qwen3_jax.py) | Qwen3 in plain JAX, for training larger LoRA classifiers on a TPU |
+| [build_submission.py](build_submission.py) | Builds a submission notebook from a public one plus my own readers |
+| [submissions/](submissions/) | One settings file per submission notebook |
 | [jobs/](jobs/) | One folder per run, with its settings and entry point |
 
 ## Notebooks on Kaggle
@@ -81,6 +83,11 @@ Two thirds of that system's errors are between models of the same family, mostly
 - [GPU and TPU readers checked against each other](https://www.kaggle.com/code/prayag1771/ntl-t02-reader-jax-check)
 - [Qwen3-4B reader](https://www.kaggle.com/code/prayag1771/ntl-r01-reader-qwen3-4b) (running)
 - [Qwen3-8B reader](https://www.kaggle.com/code/prayag1771/ntl-r02-reader-qwen3-8b) (running)
+- [Which test passages share a prompt?](https://www.kaggle.com/code/prayag1771/ntl-c01-grouping) (running)
+- [Do texts about the same topic help?](https://www.kaggle.com/code/prayag1771/ntl-c02-topic-match) (running)
+- [Does the public pool cover the hidden test's topics?](https://www.kaggle.com/code/prayag1771/ntl-c03-topic-coverage) (running)
+
+The Qwen3-14B reader runs on a free Colab TPU, from [jobs/r03-reader-qwen3-14b-tpu](jobs/r03-reader-qwen3-14b-tpu).
 
 ## Running it
 
