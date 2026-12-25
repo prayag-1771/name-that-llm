@@ -43,7 +43,7 @@ A model can score well alone and still add nothing to a strong ensemble. stupidx
 |---|---|---|
 | My three encoders averaged | 0.811 | no |
 
-Two thirds of that system's errors are between models of the same family, mostly Gemini 3.7 and 3.8 Flash, and the three GPT-5.6 models. The public pool is weakest for the same Gemini pair. [NOTES.md](NOTES.md) lists which sources teach these differences well and which do not.
+Two thirds of that system's errors are between models of the same family, mostly Gemini 3.7 and 3.8 Flash, and the three GPT-5.6 models. The public pool is weakest for the same Gemini pair. [NOTES.md](NOTES.md) lists which sources teach these differences well. Correcting for sources that hold only one of two sibling models does not help: over 33 pairs it makes a simple judge slightly worse.
 
 ## How models are compared
 
@@ -89,7 +89,7 @@ Two thirds of that system's errors are between models of the same family, mostly
 - [Does the public pool cover the hidden test's topics?](https://www.kaggle.com/code/prayag1771/ntl-c03-topic-coverage)
 - [Do readers do better on topics they met in training?](https://www.kaggle.com/code/prayag1771/ntl-c04-topic-memory)
 - [Which pool sources can be trusted for sibling models?](https://www.kaggle.com/code/prayag1771/ntl-c05-source-audit)
-- [Do public passages teach the model, or the source they came from?](https://www.kaggle.com/code/prayag1771/ntl-c06-source-bias) (running)
+- [Do public passages teach the model, or the source they came from?](https://www.kaggle.com/code/prayag1771/ntl-c06-source-bias)
 - [Extra matched passages for sibling models](https://www.kaggle.com/code/prayag1771/ntl-e06-extra-data)
 
 The Qwen3-14B reader runs on a free Colab TPU, from [jobs/r03-reader-qwen3-14b-tpu](jobs/r03-reader-qwen3-14b-tpu).

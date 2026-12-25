@@ -1,3 +1,0 @@
-import encoder
-
-encoder.main()

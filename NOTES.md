@@ -107,6 +107,20 @@ A judge trained on competition data only was run on every pool source (`jobs/c05
 - [18-model-verified-corpus](https://www.kaggle.com/datasets/jamesweatherhead/name-that-llm-18-model-verified-corpus) does not sound like the competition: the judge gets 0.230 there and 0.354 on the real passages. It cannot stand in for the leaderboard.
 - Newer texts often contain long dashes where the competition's do not (Gemini: 9 to 70% of passages against about 1%). New data needs weights that favour the competition's habits.
 
+## Do public passages teach the model, or the source they came from?
+Many pool sources hold only one model of a sibling pair, so a judge could learn to recognise the contributor instead of the author. I tested three corrections on 33 pairs of models that are easily confused (`jobs/c06-source-bias`). A cheap judge (words, letters, style) learned from the pool and was scored on the competition's passages.
+
+| How the pool is used | Mean AUC over 33 pairs | Change | 90% range |
+|---|---|---|---|
+| As it comes | 0.881 | | |
+| Log share of each model in the source added to the scores | 0.875 | -0.006 | -0.009 to -0.004 |
+| Every source weighted to hold both models equally | 0.875 | -0.006 | -0.009 to -0.004 |
+| Only prompts that both models answered | 0.868 | -0.014 | -0.017 to -0.011 |
+
+- The corrections cost more than the bias does, because they throw away passages or their weight. More passages win, even one-sided ones.
+- A first small test on Gemini 3.7 against 3.8 Flash had pointed the other way. On the full pool that pair also gets worse, from 0.648 to 0.606.
+- The readers keep the correction as an option, but it stays off.
+
 ## Best public notebooks, checked on 25 December 2026
 - [0.773](https://www.kaggle.com/code/omerfarukmerey/0-773-four-bi-cluster-readers-gemma-4-31b-nf4) by omerfarukmerey uses four large cluster readers. Two of its inputs are private.
 - [ntllm 0778](https://www.kaggle.com/code/posuto/ntllm-0778-four-bicl-gemma4-w55-pair) by posuto uses public copies of those two inputs and adds a Qwen3-14B pair reader. The score is taken from its title; I have not run it yet.
