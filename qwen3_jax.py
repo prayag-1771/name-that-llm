@@ -1,49 +1,80 @@
-"""Qwen3 in plain JAX, for training LoRA text classifiers on a TPU.
+"""Qwen3 and its relatives (Qwen2.5, Mistral, Llama 2, Phi-4) in plain JAX, for training LoRA text classifiers on TPUs.
 
 Layers are stacked and scanned, so compiling is quick and memory stays low. `bidirectional` drops the
 causal mask: a reader that classifies a finished passage may look at all of it.
 """
-import glob, json, os
+import glob, json, os, shutil
+from concurrent.futures import ThreadPoolExecutor
 
 import jax
 import jax.numpy as jnp
 import numpy as np
+from jax.sharding import NamedSharding, PartitionSpec as S
 
 LORA = ("q", "k", "v", "o", "gate", "up", "down")
-NAMES = {"q": "self_attn.q_proj", "k": "self_attn.k_proj", "v": "self_attn.v_proj", "o": "self_attn.o_proj",
-         "gate": "mlp.gate_proj", "up": "mlp.up_proj", "down": "mlp.down_proj",
-         "qn": "self_attn.q_norm", "kn": "self_attn.k_norm", "n1": "input_layernorm", "n2": "post_attention_layernorm"}
+NAMES = {"q": "self_attn.q_proj.weight", "k": "self_attn.k_proj.weight", "v": "self_attn.v_proj.weight", "o": "self_attn.o_proj.weight",
+         "gate": "mlp.gate_proj.weight", "up": "mlp.up_proj.weight", "down": "mlp.down_proj.weight",
+         "n1": "input_layernorm.weight", "n2": "post_attention_layernorm.weight"}
+SOME = {"qn": "self_attn.q_norm.weight", "kn": "self_attn.k_norm.weight",  # only Qwen3 has these
+        "qb": "self_attn.q_proj.bias", "kb": "self_attn.k_proj.bias", "vb": "self_attn.v_proj.bias"}  # and only Qwen2.5 these
 
 
-def load(folder, dtype=jnp.bfloat16, keep=None, int8=False):
-    """Read a Hugging Face Qwen3 folder. Returns the settings and the weights, layers stacked on the first axis.
+def placement(mesh):
+    """Puts the parts of a model on a mesh with the axes data and model: a copy for every row of chips, big matrices cut over its columns."""
+    wide, tall = S(None, None, "model"), S(None, "model")
+    rule = {**{k + s: wide for k in ("q", "k", "v", "gate", "up") for s in ("", "_size")}, "o": tall, "down": tall, "qb": tall, "kb": tall, "vb": tall, "emb": tall}
+    return lambda key, a: jax.device_put(a, NamedSharding(mesh, rule.get(key, S())))
+
+
+def load(folder, dtype=jnp.bfloat16, keep=None, int8=False, put=lambda key, a: jnp.asarray(a)):
+    """Read a Hugging Face folder. Returns the settings and the weights, layers stacked on the first axis.
     keep: use only this many layers from the bottom.
-    int8: store the big matrices in 8 bits, one scale per output column. They are never trained, only LoRA is."""
+    int8: store the big matrices in 8 bits, one scale per output column. They are never trained, only LoRA is.
+    put: moves a finished part to its chips, see placement()."""
     import torch
     from safetensors import safe_open
-    cfg = json.load(open(os.path.join(folder, "config.json"))); cfg["num_hidden_layers"] = keep or cfg["num_hidden_layers"]
+    cfg = json.load(open(os.path.join(folder, "config.json"))); cfg = cfg.get("text_config", cfg); n = cfg["num_hidden_layers"] = keep or cfg["num_hidden_layers"]
+    turn = cfg.get("rope_parameters") or cfg.get("rope_scaling") or {}
+    assert turn.get("rope_type", turn.get("type", "default")) == "default" and cfg.get("hidden_act", "silu") == "silu", "this kind of model is not supported"
     where = {k: f for f in glob.glob(os.path.join(folder, "*.safetensors")) for k in safe_open(f, "pt").keys()}
-    files = {f: safe_open(f, "pt") for f in set(where.values())}
-    pre = "model." if any(k.startswith("model.") for k in where) else ""
+    files = {f: safe_open(f, "pt") for f in set(where.values())}; pre = next(k for k in where if k.endswith("embed_tokens.weight"))[:-len("embed_tokens.weight")]
+    H, KV, F = cfg["num_attention_heads"], cfg["num_key_value_heads"], cfg["intermediate_size"]; D = cfg.get("head_dim") or cfg["hidden_size"] // H
+    glued = {"q": ("self_attn.qkv_proj.weight", 0, H * D), "k": ("self_attn.qkv_proj.weight", H * D, (H + KV) * D), "v": ("self_attn.qkv_proj.weight", (H + KV) * D, (H + 2 * KV) * D),
+             "gate": ("mlp.gate_up_proj.weight", 0, F), "up": ("mlp.gate_up_proj.weight", F, 2 * F)} if f"{pre}layers.0.self_attn.qkv_proj.weight" in where else {}  # Phi stores these as one matrix
+    get = lambda name: files[where[pre + name]].get_tensor(pre + name).to(torch.float32).numpy()
 
-    def get(name, flip=False):
-        t = files[where[pre + name]].get_tensor(pre + name).to(torch.float32).numpy()
-        return (t.T if flip else t).astype(np.float16 if dtype == jnp.float16 else np.float32)
+    def part(i, key):
+        if key in glued:
+            name, a, b = glued[key]; w = get(f"layers.{i}.{name}")[a:b]
+        else:
+            w = get(f"layers.{i}.{ {**NAMES, **SOME}[key]}")
+        return w.T if key in LORA else w
 
-    def stack(key, name):
-        first = get(f"layers.0.{name}.weight", key in LORA)
-        out = np.empty((cfg["num_hidden_layers"], *first.shape), np.float32)
-        for i in range(len(out)):
-            out[i] = get(f"layers.{i}.{name}.weight", key in LORA)
-        if int8 and key in LORA:
-            size = np.maximum(np.abs(out).max(1, keepdims=True), 1e-12) / 127
-            for i in range(len(out)):
-                out[i] = np.rint(out[i] / size[i])
-            return {"int8": jnp.asarray(out.astype(np.int8)), "size": jnp.asarray(size.astype(dtype))}
-        return jnp.asarray(out.astype(dtype))
+    def stack(key):
+        first, small = part(0, key), int8 and key in LORA
+        out, size = np.empty((n, *first.shape), np.int8 if small else np.float32), np.empty((n, 1, first.shape[-1]), np.float32)
 
-    return cfg, {"emb": jnp.asarray(get("embed_tokens.weight"), dtype), "norm": jnp.asarray(get("norm.weight"), dtype),
-                 "layers": {k: stack(k, n) for k, n in NAMES.items()}}
+        def fill(i):
+            w = part(i, key)
+            if small:
+                size[i] = np.maximum(np.abs(w).max(0, keepdims=True), 1e-12) / 127; w = np.rint(w / size[i])
+            out[i] = w
+        list(threads.map(fill, range(n)))
+        return {"int8": put(key, out), "size": put(key + "_size", size.astype(dtype))} if small else put(key, out.astype(dtype))
+
+    with ThreadPoolExecutor(8) as threads:
+        return cfg, {"emb": put("emb", get("embed_tokens.weight").astype(dtype)), "norm": put("norm", get("norm.weight").astype(dtype)),
+                     "layers": {k: stack(k) for k in [*NAMES, *(k for k, name in SOME.items() if f"{pre}layers.0.{name}" in where)]}}
+
+
+def pack(folder, out, keep=None):
+    """Write the 8-bit form of a model to a folder, one file per kind of weight. packed.py reads it on GPUs without the original model."""
+    os.makedirs(out, exist_ok=True)
+    cfg, _ = load(folder, np.float32, keep, True, lambda key, a: np.save(os.path.join(out, key + ".npy"), a.astype(np.float16) if key == "emb" else a))
+    json.dump(cfg, open(os.path.join(out, "config.json"), "w"), indent=1)
+    for f in os.listdir(folder):
+        if "token" in f or f in ("vocab.json", "merges.txt"):
+            shutil.copy(os.path.join(folder, f), out)
 
 
 def init_lora(key, params, rank):
@@ -83,11 +114,14 @@ def hidden(cfg, params, ids, mask, lora=None, scale=1.0, bidirectional=True, rem
 
         def lin(k, v):
             w = p[k]; y = (v @ w["int8"].astype(dt)) * w["size"][0] if isinstance(w, dict) else v @ w
+            if k + "b" in p:
+                y = y + p[k + "b"]
             return y if l is None else y + ((v @ l[k]["a"].astype(dt)) @ l[k]["b"].astype(dt)) * jnp.asarray(scale, dt)
         h = rms(x, p["n1"], eps)
-        q = rope(rms(lin("q", h).reshape(B, T, H, D), p["qn"], eps), cos, sin)
-        k = rope(rms(lin("k", h).reshape(B, T, KV, D), p["kn"], eps), cos, sin)
-        v = lin("v", h).reshape(B, T, KV, D)
+        q, k, v = lin("q", h).reshape(B, T, H, D), lin("k", h).reshape(B, T, KV, D), lin("v", h).reshape(B, T, KV, D)
+        if "qn" in p:
+            q, k = rms(q, p["qn"], eps), rms(k, p["kn"], eps)
+        q, k = rope(q, cos, sin), rope(k, cos, sin)
         k, v = jnp.repeat(k, H // KV, 2), jnp.repeat(v, H // KV, 2)
         s = jnp.einsum("bqhd,bkhd->bhqk", q, k).astype(jnp.float32) / np.sqrt(D)
         w = jax.nn.softmax(jnp.where(see, s, -1e30), -1).astype(dt)

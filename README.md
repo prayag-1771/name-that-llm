@@ -67,7 +67,7 @@ Two thirds of that system's errors are between models of the same family, mostly
 | [predict.py](predict.py) | Runs trained readers on new passages, offline |
 | [stack.py](stack.py) | Measures what a model adds to a strong public system |
 | [hostlike.py](hostlike.py) | Tests whether a public dataset sounds like the competition's own passages |
-| [qwen3_jax.py](qwen3_jax.py) | Qwen3 in plain JAX, for training larger LoRA classifiers on a TPU |
+| [qwen3_jax.py](qwen3_jax.py) | Qwen3, Qwen2.5, Mistral, Llama and Phi-4 in plain JAX, for training larger LoRA classifiers on a TPU |
 | [build_submission.py](build_submission.py) | Builds a submission notebook from a public one plus my own readers |
 | [submissions/](submissions/) | One settings file per submission notebook |
 | [jobs/](jobs/) | One folder per run, with its settings and entry point |
@@ -80,7 +80,7 @@ Two thirds of that system's errors are between models of the same family, mostly
 - [ModernBERT-base](https://www.kaggle.com/code/prayag1771/ntl-e03-modernbert-base)
 - [DeBERTa-v3-base](https://www.kaggle.com/code/prayag1771/ntl-e04-deberta-v3-base)
 - [ModernBERT-base, longer training](https://www.kaggle.com/code/prayag1771/ntl-e05-modernbert-paced)
-- [Qwen3 in JAX, checked against the original](https://www.kaggle.com/code/prayag1771/ntl-t01-qwen3-jax-check)
+- [Qwen3 and its relatives in JAX, checked against the originals](https://www.kaggle.com/code/prayag1771/ntl-t01-qwen3-jax-check)
 - [GPU and TPU readers checked against each other](https://www.kaggle.com/code/prayag1771/ntl-t02-reader-jax-check)
 - [Qwen3-4B reader](https://www.kaggle.com/code/prayag1771/ntl-r01-reader-qwen3-4b) (running)
 - [Qwen3-8B reader](https://www.kaggle.com/code/prayag1771/ntl-r02-reader-qwen3-8b) (running)
