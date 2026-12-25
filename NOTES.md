@@ -178,6 +178,20 @@ Instead of naming the author, a language model learns to write like each author.
 
 Reading a passage once per author is slow: five reads for a Claude passage. `imitator.py` also has a cheaper design of my own. The passage is read once, and a small trained part shifts the scores of the next word for all 18 authors at once. On a tiny model it gives the same numbers as the full calculation (largest gap 0.0002). `jobs/g01-imitation-pilot` gives both designs, and a normal reader, the same GPU time and compares them.
 
+## Imitation without a neural network
+The oldest form of the same idea: count how often every author lets one letter or word follow another, and ask under whose habits a passage is most likely (`jobs/c09-ngram-imitators`). The tables come from all 451,789 usable pool passages and take 20 minutes on a free CPU. They never see a competition passage; only a small final head does.
+
+| View | Longest memory | Right among all 18 |
+|---|---|---|
+| Letters | 7 letters | 0.386 |
+| Words and punctuation | 2 words (0.395 with 4) | 0.400 |
+| Style: common words and punctuation, other words cut to their ending | 2 words (0.366 with 6) | 0.370 |
+| All three with a small head | | **0.418** |
+
+- This is the best classic method so far (0.352 before), and longer memories hardly help words.
+- Mixed into my three encoders at 30% it gives +0.006 (90% range 0.000 to 0.012), which is borderline.
+- The strong public system gains nothing certain: +0.0012 at best (90% range -0.0015 to 0.0041), and nothing between the models of one company. Two other participants report the same. What word statistics can tell, that system already knows.
+
 ## What other teams measured on the leaderboard
 From one [long thread](https://www.kaggle.com/competitions/name-that-llm/discussion/769877), read on 25 December 2026. These are other people's numbers.
 - Offline gains from another reader did not carry over. A second 27B reader promised +0.006 offline, and the submission scored 0.743 instead of 0.752. A 14B reader lost about 0.008 in three separate tests.

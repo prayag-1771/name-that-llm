@@ -12,6 +12,7 @@ My solution for the Kaggle competition [Name That LLM](https://www.kaggle.com/co
 | Character TF-IDF, linear model | 0.312 | – |
 | Writing style only (punctuation, rhythm, small words) | 0.328 | – |
 | Average of the three | 0.352 | – |
+| Letter and word statistics of every author, from the public pool | 0.418 | – |
 | ModernBERT-base, public pool only | 0.548 | – |
 | ModernBERT-base, then fine-tuned on competition data | 0.558 | – |
 | Average of the last two | 0.566 | – |
@@ -42,6 +43,7 @@ A model can score well alone and still add nothing to a strong ensemble. stupidx
 | Added to the public system (0.811 on these draws) | Best result | Proven gain? |
 |---|---|---|
 | My three encoders averaged | 0.811 | no |
+| Letter and word statistics | 0.812 | no |
 | Seven published readers by [siddhantrajhans](https://www.kaggle.com/datasets/siddhantrajhans/name-that-llm-pipeline-code), one at a time | 0.810 to 0.814 | only the best one, a two-stage 27B reader |
 
 Two thirds of that system's errors are between models of the same family, mostly Gemini 3.7 and 3.8 Flash, and the three GPT-5.6 models. The public pool is weakest for the same Gemini pair. [NOTES.md](NOTES.md) lists which sources teach these differences well. Correcting for sources that hold only one of two sibling models does not help: over 33 pairs it makes a simple judge slightly worse. Replacing the pool's own passage weights does not help either.
@@ -97,7 +99,7 @@ Two thirds of that system's errors are between models of the same family, mostly
 - [Extra matched passages for sibling models](https://www.kaggle.com/code/prayag1771/ntl-e06-extra-data)
 - [How should the passages of the public pool be weighted?](https://www.kaggle.com/code/prayag1771/ntl-c07-pool-weights) (with the weights the pool comes with)
 - [Olmo-3.1-32B in 4 bits, made on a free CPU](https://www.kaggle.com/code/prayag1771/ntl-q01-olmo-nf4) (a backup input for the public pipeline)
-- [Classic imitators: letter and word statistics for 18 authors](https://www.kaggle.com/code/prayag1771/ntl-c09-ngram-imitators) (running)
+- [Classic imitators: letter and word statistics for 18 authors](https://www.kaggle.com/code/prayag1771/ntl-c09-ngram-imitators)
 
 Waiting for a GPU: a test of [public models that imitate the authors](jobs/c08-class-lm), and a comparison of [ways to train my own](jobs/g01-imitation-pilot).
 
