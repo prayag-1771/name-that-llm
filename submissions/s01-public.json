@@ -1,7 +1,7 @@
 {
  "slug": "ntl-s01-public",
- "public_notebook": "research/nb/ntllm-0780-five-bicl-pair-merged",
+ "public_notebook": "research/nb/ntllm-0781-five-bicl-maxk6-pair-merged",
  "private": true,
  "readers": [],
- "about": "# Safety net: a public pipeline, unchanged\nA private copy of [ntllm 0780 five bicl pair merged](https://www.kaggle.com/code/posuto/ntllm-0780-five-bicl-pair-merged) by posuto, to check that it runs on my account. All credit belongs to posuto and to the authors named in the cells below."
+ "about": "# Safety net: a public pipeline, unchanged\nA private copy of [ntllm 0781 five bicl maxk6 pair merged](https://www.kaggle.com/code/posuto/ntllm-0781-five-bicl-maxk6-pair-merged) by posuto, to check that it runs on my account. All credit belongs to posuto and to the authors named in the cells below."
 }

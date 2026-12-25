@@ -176,7 +176,7 @@ Instead of naming the author, a language model learns to write like each author.
 - I tested the predictions of one weak model of this kind ([harshitakumari256](https://www.kaggle.com/datasets/harshitakumari256/ntl-atlas-bundle), CC BY-SA). It picks the right GPT model in only 50% of the cases, against 84% for the public system, and still adds 0.002 there. That is as much as a reader that is right in 74%.
 - In this test, random numbers can add about 0.001 by luck. Gains below 0.002 mean nothing.
 
-`jobs/c08-class-lm` measures the published models on the public system. If they help, I will train a stronger one. That system contains no imitator, so the test is clean. The best public notebook (0.780) already uses sanpier's GPT model and a small model for all authors, so there only better Claude and Gemini imitators would be new.
+`jobs/c08-class-lm` measures the published models on the public system. If they help, I will train a stronger one. That system contains no imitator, so the test is clean. The best public notebooks (0.780 and 0.781) already uses sanpier's GPT model and a small model for all authors, so there only better Claude and Gemini imitators would be new.
 
 Reading a passage once per author is slow: five reads for a Claude passage. `imitator.py` also has a cheaper design of my own. The passage is read once, and a small trained part shifts the scores of the next word for all 18 authors at once. On a tiny model it gives the same numbers as the full calculation (largest gap 0.0002). `jobs/g01-imitation-pilot` gives both designs, and a normal reader, the same GPU time and compares them.
 
@@ -211,7 +211,8 @@ What follows for me: whatever I add must be fast, and it must replace something 
 
 ## Best public notebooks, checked on 25 December 2026
 - [0.773](https://www.kaggle.com/code/omerfarukmerey/0-773-four-bi-cluster-readers-gemma-4-31b-nf4) by omerfarukmerey uses four large cluster readers. Two of its inputs are private.
-- [ntllm 0780](https://www.kaggle.com/code/posuto/ntllm-0780-five-bicl-pair-merged) by posuto uses public copies of those two inputs, adds a Qwen3-14B pair reader, and reads with a fifth cluster model, Olmo-3.1-32B. All its inputs are public. The score is taken from its title; I have not run it yet. My safety net is built on it.
+- [ntllm 0780](https://www.kaggle.com/code/posuto/ntllm-0780-five-bicl-pair-merged) by posuto uses public copies of those two inputs, adds a Qwen3-14B pair reader, and reads with a fifth cluster model, Olmo-3.1-32B. All its inputs are public. The score is taken from its title; I have not run it yet.
+- [ntllm 0781](https://www.kaggle.com/code/posuto/ntllm-0781-five-bicl-maxk6-pair-merged), from the same day, differs in one line: its cluster readers see six answers at a time instead of four. My safety net now uses this version.
 - Reading six answers at a time instead of four changes little: [0.770](https://www.kaggle.com/code/artkoo/0-770-bi-cluster-readers-improved-groups-of-6) against 0.769 for the same three readers.
 - Its 4-bit Olmo comes from [another notebook](https://www.kaggle.com/code/zehaozhao/ntl-prequant-olmo). `jobs/q01-olmo-nf4` makes the same copy on a free CPU, as a backup.
 
