@@ -2,7 +2,7 @@
 
 My solution for the Kaggle competition [Name That LLM](https://www.kaggle.com/competitions/name-that-llm): given a passage of 40 to 250 words, say which of 18 language models wrote it. The metric is balanced accuracy, and random guessing scores 0.056. The competition closes on 14 January 2027.
 
-**Status:** the baseline and three encoders are done. Two larger readers (Qwen3-4B and 8B) are training on Kaggle GPUs. Next comes a different kind of model, one that imitates the authors instead of naming them. Phi-4, Qwen2.5-32B and Seed-OSS-36B readers are ready for a Kaggle TPU. A Qwen3-14B reader and a comparison of training recipes wait for a free Colab machine. Nothing has been submitted yet.
+**Status:** the baseline and three encoders are done. Two larger readers (Qwen3-4B and 8B) are training on Kaggle GPUs. Next comes a different kind of model, one that imitates the authors instead of naming them. A 14B version of it, and Phi-4, Qwen2.5-32B and Seed-OSS-36B readers, are ready for a Kaggle TPU. A Qwen3-14B reader and a comparison of training recipes wait for a free Colab machine. Nothing has been submitted yet.
 
 ## Results
 
@@ -67,6 +67,8 @@ Two thirds of that system's errors are between models of the same family, mostly
 | [reader.py](reader.py) | Trains a Qwen3 reader on two GPUs, with pacing and checkpoints |
 | [reader_jax.py](reader_jax.py) | The same reader for a TPU; all chips work on every step |
 | [imitator.py](imitator.py) | Language models that learn to write like every author, and ask under whose name a passage is most likely |
+| [imitator_jax.py](imitator_jax.py) | The one-read imitator for a TPU, with both training stages |
+| [tpu.py](tpu.py) | What the TPU trainers share: the chips, fixed batch shapes, and a training loop that survives breaks |
 | [grouping.py](grouping.py) | Guesses which test passages share a prompt |
 | [predict.py](predict.py) | Runs trained readers on new passages, offline |
 | [packed.py](packed.py) | Runs large readers trained on a TPU on GPUs, with the frozen weights in 8 bits |
@@ -102,6 +104,8 @@ Two thirds of that system's errors are between models of the same family, mostly
 - [Classic imitators: letter and word statistics for 18 authors](https://www.kaggle.com/code/prayag1771/ntl-c09-ngram-imitators)
 
 Waiting for a GPU: a test of [public models that imitate the authors](jobs/c08-class-lm), and a comparison of [ways to train my own](jobs/g01-imitation-pilot).
+
+Waiting for a TPU: a [Qwen3-14B imitator](jobs/g02-imitator-qwen3-14b-tpu), if the two tests above speak for it.
 
 Waiting for a machine: the Qwen3-14B reader ([jobs/r03-reader-qwen3-14b-tpu](jobs/r03-reader-qwen3-14b-tpu)) for a free Colab TPU, and the recipe comparison ([jobs/x01-recipes](jobs/x01-recipes)) for a free GPU.
 

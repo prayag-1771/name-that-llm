@@ -22,15 +22,16 @@ SOME = {"qn": "self_attn.q_norm.weight", "kn": "self_attn.k_norm.weight",  # onl
 def placement(mesh):
     """Puts the parts of a model on a mesh with the axes data and model: a copy for every row of chips, big matrices cut over its columns."""
     wide, tall = S(None, None, "model"), S(None, "model")
-    rule = {**{k + s: wide for k in ("q", "k", "v", "gate", "up") for s in ("", "_size")}, "o": tall, "down": tall, "qb": tall, "kb": tall, "vb": tall, "emb": tall}
+    rule = {**{k + s: wide for k in ("q", "k", "v", "gate", "up") for s in ("", "_size")}, "o": tall, "down": tall, "qb": tall, "kb": tall, "vb": tall, "emb": tall, "head": S("model", None)}
     return lambda key, a: jax.device_put(a, NamedSharding(mesh, rule.get(key, S())))
 
 
-def load(folder, dtype=jnp.bfloat16, keep=None, int8=False, put=lambda key, a: jnp.asarray(a)):
+def load(folder, dtype=jnp.bfloat16, keep=None, int8=False, put=lambda key, a: jnp.asarray(a), head=False):
     """Read a Hugging Face folder. Returns the settings and the weights, layers stacked on the first axis.
     keep: use only this many layers from the bottom.
     int8: store the big matrices in 8 bits, one scale per output column. They are never trained, only LoRA is.
-    put: moves a finished part to its chips, see placement()."""
+    put: moves a finished part to its chips, see placement().
+    head: also read the matrix that turns the last states into scores for the next word."""
     import torch
     from safetensors import safe_open
     cfg = json.load(open(os.path.join(folder, "config.json"))); cfg = cfg.get("text_config", cfg); n = cfg["num_hidden_layers"] = keep or cfg["num_hidden_layers"]
@@ -41,7 +42,7 @@ def load(folder, dtype=jnp.bfloat16, keep=None, int8=False, put=lambda key, a: j
     H, KV, F = cfg["num_attention_heads"], cfg["num_key_value_heads"], cfg["intermediate_size"]; D = cfg.get("head_dim") or cfg["hidden_size"] // H
     glued = {"q": ("self_attn.qkv_proj.weight", 0, H * D), "k": ("self_attn.qkv_proj.weight", H * D, (H + KV) * D), "v": ("self_attn.qkv_proj.weight", (H + KV) * D, (H + 2 * KV) * D),
              "gate": ("mlp.gate_up_proj.weight", 0, F), "up": ("mlp.gate_up_proj.weight", F, 2 * F)} if f"{pre}layers.0.self_attn.qkv_proj.weight" in where else {}  # Phi stores these as one matrix
-    get = lambda name: files[where[pre + name]].get_tensor(pre + name).to(torch.float32).numpy()
+    read = lambda name: files[where[name]].get_tensor(name).to(torch.float32).numpy(); get = lambda name: read(pre + name)
 
     def part(i, key):
         if key in glued:
@@ -63,8 +64,10 @@ def load(folder, dtype=jnp.bfloat16, keep=None, int8=False, put=lambda key, a: j
         return {"int8": put(key, out), "size": put(key + "_size", size.astype(dtype))} if small else put(key, out.astype(dtype))
 
     with ThreadPoolExecutor(8) as threads:
-        return cfg, {"emb": put("emb", get("embed_tokens.weight").astype(dtype)), "norm": put("norm", get("norm.weight").astype(dtype)),
-                     "layers": {k: stack(k) for k in [*NAMES, *(k for k, name in SOME.items() if f"{pre}layers.0.{name}" in where)]}}
+        out = {"emb": put("emb", get("embed_tokens.weight").astype(dtype)), "norm": put("norm", get("norm.weight").astype(dtype)),
+               "layers": {k: stack(k) for k in [*NAMES, *(k for k, name in SOME.items() if f"{pre}layers.0.{name}" in where)]}}
+    if head: out["head"] = put("head", read(next((k for k in where if k.endswith("lm_head.weight")), pre + "embed_tokens.weight")).astype(dtype))  # small models use the embeddings twice
+    return cfg, out
 
 
 def pack(folder, out, keep=None):

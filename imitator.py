@@ -19,10 +19,11 @@ from torch.utils.checkpoint import checkpoint
 from transformers import AutoModelForCausalLM
 
 import validate as V
+from groups import habits
 from reader import Lora, TARGETS
 
 env = lambda k, d: type(d)(os.environ.get("NTL_" + k, d))
-WORDS, PLACES, CHUNK = env("WORDS", 16384), env("PLACES", 64), env("CHUNK", 256)  # words that can be shifted; size of the shifting part; words worked on at a time
+PLACES, DEPTHS, CHUNK = env("PLACES", 64), env("DEPTHS", 8), env("CHUNK", 256)  # size of the part that shifts scores; layers it looks at; words worked on at a time
 C = len(V.LABELS)
 
 
@@ -52,20 +53,13 @@ def in_parts(f, *t):
     return torch.cat([part(*p) for p in zip(*(a.split(CHUNK) for a in t))])
 
 
-def habits(ids, start, y, w, words=WORDS, trust=50_000):
-    """The most common words, and how much more often every author uses each of them than the authors on average (as a log ratio)."""
-    size = np.diff(start); n = np.stack([np.bincount(ids, np.repeat(np.where(y == c, w, 0), size), int(ids.max()) + 1) for c in range(C)]); p = (n / n.sum(1, keepdims=True)).mean(0)
-    common = np.sort(np.argsort(-p, kind="stable")[:words]); n, p = n[:, common], p[common] + 1e-9
-    return common, np.log((n + trust * p) / (n.sum(1, keepdims=True) + trust * p.sum())) - np.log(p / p.sum())
-
-
 class Shifts(nn.Module):
     """One read for all authors. pooled: also classify the passage from the average state, as a reader does."""
 
     def __init__(self, folder, common, habit, pooled=False):
         super().__init__()
         self.lm = language_model(folder); cfg = self.lm.config; d, n = cfg.hidden_size, cfg.num_hidden_layers; W = self.lm.lm_head.weight
-        self.depths = sorted({max(1, round(n * k / 8)) for k in range(1, 9)}); m = len(self.depths)
+        self.depths = sorted({max(1, round(n * k / DEPTHS)) for k in range(1, DEPTHS + 1)}); m = len(self.depths)
         slot = torch.full((W.shape[0],), -1); slot[torch.as_tensor(common)] = torch.arange(len(common))
         self.register_buffer("common", torch.as_tensor(common)); self.register_buffer("slot", slot); self.register_buffer("words", F.normalize(W[self.common].float(), dim=1))
         self.norms = nn.ModuleList(nn.LayerNorm(d) for _ in range(m)); self.mix = nn.Sequential(nn.Linear(m * d, 512), nn.GELU(), nn.Linear(512, PLACES))
@@ -92,6 +86,15 @@ class Shifts(nn.Module):
     def verdict(self, lp, row, n):
         """Scores of the passages: the evidence of all words, cooled down because words are not independent, and one constant per author."""
         return torch.zeros(n, C, device=lp.device).index_add(0, row, lp) * 0.3 * (10 * self.heat).exp() + 10 * self.base
+
+
+def from_tpu(path):
+    """Trained weights of imitator_jax.py by the names of Shifts. There, layers are stacked and matrices lie on their side."""
+    from predict import JAX
+    z = np.load(path); num = lambda k: torch.from_numpy(np.array(z[k], np.float32)); part = lambda k: num(f"['{k}']")
+    out = {f"lm.model.layers.{n}.{name}.{w}": m.T for k, name in JAX.items() for w in "ab" for n, m in enumerate(num(f"['lora']['{k}']['{w}']"))}
+    for n, (g, b) in enumerate(zip(part("gain"), part("bias"))): out[f"norms.{n}.weight"], out[f"norms.{n}.bias"] = g, b
+    return {**out, "mix.0.weight": part("mix1").flatten(0, 1).T, "mix.0.bias": part("mix1b"), "mix.2.weight": part("mix2").T, "mix.2.bias": part("mix2b"), **{k: part(k) for k in ("turn", "habit", "heat", "base")}}
 
 
 class Names(nn.Module):

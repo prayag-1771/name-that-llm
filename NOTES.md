@@ -143,6 +143,8 @@ The pool gives every passage a weight w. The same cheap judge and the same 33 pa
 - Three readers are ready to start: Phi-4 (`jobs/r05-reader-phi4-tpu`), Qwen2.5-32B (`jobs/r06-reader-qwen2.5-32b-tpu`) and Seed-OSS-36B (`jobs/r07-reader-seed-oss-36b-tpu`). The public cluster readers use neither of the last two.
 - The trainer uses all eight chips of a Kaggle TPU at once. On simulated chips, scores and gradients match the GPU reader, and a run that is stopped halfway ends with exactly the same weights as one without a break (`jobs/t02-reader-jax-check`, `jobs/t03-tpu-rehearsal`).
 
+- The one-read imitator also runs on a TPU (`imitator_jax.py`). It gives the same word scores, loss and gradients as the GPU version. A 14B model needs two chips per copy (about 13.4 of 16 GB each, packs of 3,072 tokens), an 8B model fits on one (13.3 GB, packs of 2,048). `jobs/g02-imitator-qwen3-14b-tpu` is ready to start.
+
 ## What would help the strong public system most?
 Measured by giving the public system a perfect answer to one question at a time:
 - A perfect detector for one model is worth 0.039 for gemini-3.7-flash, 0.033 for gemini-3.8-flash, 0.027 for claude-fable-5, 0.023 for gpt-5.6-sol and 0.022 for gpt-5.6-terra. For qwen3.8-max it is worth only 0.010.

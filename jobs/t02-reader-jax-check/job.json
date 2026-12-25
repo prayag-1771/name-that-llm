@@ -17,6 +17,7 @@
   "name-that-llm/groups.py",
   "name-that-llm/reader.py",
   "name-that-llm/qwen3_jax.py",
+  "name-that-llm/tpu.py",
   "name-that-llm/reader_jax.py",
   "name-that-llm/grouping.py",
   "name-that-llm/packed.py",

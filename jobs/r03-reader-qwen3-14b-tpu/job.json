@@ -24,6 +24,7 @@
   "name-that-llm/validate.py",
   "name-that-llm/groups.py",
   "name-that-llm/qwen3_jax.py",
+  "name-that-llm/tpu.py",
   "name-that-llm/reader_jax.py"
  ],
  "colab_tpu": "V5E1",

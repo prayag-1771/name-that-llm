@@ -1,0 +1,30 @@
+{
+ "slug": "ntl-t04-imitator-jax-check",
+ "competition": "name-that-llm",
+ "datasets": [
+  "crtproduction/name-that-llm-open-pool"
+ ],
+ "kernels": [
+  "prayag1771/ntl-e01-pool-audit"
+ ],
+ "gpu": false,
+ "internet": true,
+ "kaggle_hours": 2,
+ "notebook": true,
+ "public": true,
+ "resume": false,
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/qwen3_jax.py",
+  "name-that-llm/tpu.py",
+  "name-that-llm/reader.py",
+  "name-that-llm/imitator.py",
+  "name-that-llm/imitator_jax.py",
+  "name-that-llm/grouping.py",
+  "name-that-llm/packed.py",
+  "name-that-llm/predict.py",
+  "name-that-llm/jobs/t03-tpu-rehearsal/rehearsal.py"
+ ],
+ "about": "# Do the GPU and the TPU imitator agree?\nMy one-read imitator for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm) exists twice: in PyTorch for GPUs and in JAX for TPUs. It is a language model that says how likely each of the 18 authors is to write every word of a passage, in a single read.\n\n- **Comparison:** both versions get the same weights and the same passages; scores of single words, loss and gradients must match.\n- **Rehearsal:** the whole TPU training runs on a free CPU that pretends to be eight chips, with a tiny random model and little data. One run is stopped halfway and resumed, and must end with the same weights as a run without a break.\n\nData: [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) by crtproduction. Code: https://github.com/prayag-1771/name-that-llm"
+}

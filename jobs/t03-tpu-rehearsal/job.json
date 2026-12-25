@@ -17,7 +17,9 @@
   "name-that-llm/validate.py",
   "name-that-llm/groups.py",
   "name-that-llm/qwen3_jax.py",
-  "name-that-llm/reader_jax.py"
+  "name-that-llm/tpu.py",
+  "name-that-llm/reader_jax.py",
+  "name-that-llm/jobs/t03-tpu-rehearsal/rehearsal.py"
  ],
  "about": "# Rehearsal of the TPU training\nBefore any TPU hours are spent, the whole training of my reader for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm) runs on a free CPU that pretends to be eight TPU chips, with a tiny random model and little data. One run is stopped halfway and resumed, and must end with the same weights as a run without a break. The scores mean nothing here.\n\nData: [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) by crtproduction. Code: https://github.com/prayag-1771/name-that-llm"
 }

@@ -12,6 +12,7 @@ import validate as V
 SIZES = (0.35, 0.30, 0.175, 0.175)  # share of groups with 1, 2, 3 and 4 answers
 TOGETHER = (0.1, 0.4, 0.25, 0.25)  # the same for passages with known neighbours when every passage is used once
 C = len(V.LABELS)
+WORDS = int(os.environ.get("NTL_WORDS", 16384))  # words that an imitator can make more or less likely for an author
 EXTRA = int(os.environ.get("NTL_EXTRA", 0))  # 1: add the passages of jobs/e06-extra-data and leave out the weak sources
 PLAN = os.environ.get("NTL_PLAN", "draw")  # draw: groups around randomly drawn first answers; round: every passage exactly once per round
 WEIGHT = os.environ.get("NTL_WEIGHT", "w")  # how the first answers of groups are drawn: w (by the pool's own weights), root (softer) or uniform (each passage once before any comes twice)
@@ -147,6 +148,13 @@ def steps(epochs, length, tokens, parts, rng, room=None):
         ep = [micro[a:a + parts] for a in range(0, len(micro), parts)]
         out += [ep[j] for j in rng.permutation(len(ep))]
     return out
+
+
+def habits(ids, start, y, w, words=WORDS, trust=50_000):
+    """The most common words, and how much more often every author uses each of them than the authors on average (as a log ratio)."""
+    size = np.diff(start); n = np.stack([np.bincount(ids, np.repeat(np.where(y == c, w, 0), size), int(ids.max()) + 1) for c in range(C)]); p = (n / n.sum(1, keepdims=True)).mean(0)
+    common = np.sort(np.argsort(-p, kind="stable")[:words]); n, p = n[:, common], p[common] + 1e-9
+    return common, np.log((n + trust * p) / (n.sum(1, keepdims=True) + trust * p.sum())) - np.log(p / p.sum())
 
 
 def tokenise(tok, texts, maxlen=384):
