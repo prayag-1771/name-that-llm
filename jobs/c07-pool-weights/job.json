@@ -1,0 +1,21 @@
+{
+ "slug": "ntl-c07-pool-weights",
+ "competition": "name-that-llm",
+ "datasets": [
+  "crtproduction/name-that-llm-open-pool"
+ ],
+ "kernels": [
+  "prayag1771/ntl-e01-pool-audit"
+ ],
+ "gpu": false,
+ "internet": true,
+ "kaggle_hours": 5,
+ "notebook": true,
+ "public": true,
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/jobs/c05-source-audit/style.py"
+ ],
+ "about": "# How should the passages of the public pool be weighted?\nThe public [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm) gives every passage a weight. This notebook compares that weight with simpler and with stricter ones. Cheap classifiers learn 33 easily confused pairs of models from the pool, once per way of weighting it, and are always tested on the competition's own passages. Code: https://github.com/prayag-1771/name-that-llm"
+}
