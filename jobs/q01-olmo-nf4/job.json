@@ -1,0 +1,13 @@
+{
+ "slug": "ntl-q01-olmo-nf4",
+ "competition": "name-that-llm",
+ "gpu": false,
+ "internet": true,
+ "kaggle_hours": 6,
+ "notebook": true,
+ "public": true,
+ "places": [
+  "kaggle"
+ ],
+ "about": "# Olmo-3.1-32B-Instruct in 4 bits, made on a free CPU\nA 4-bit copy (NF4) of [allenai/Olmo-3.1-32B-Instruct](https://huggingface.co/allenai/Olmo-3.1-32B-Instruct), licence Apache 2.0, so that the model fits on two T4 GPUs. It is the base of the public OLMo reader in [ntl-v24-assets](https://www.kaggle.com/datasets/stupidxie/ntl-v24-assets) for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm).\n\n- The model is converted file by file, so 64 GB never have to fit on the disk or in memory.\n- On a tiny model, the result is first compared with what the bitsandbytes library makes itself. Weights and answers must be identical.\n- The output layer is left out, because a reader does not need it.\n\nTo use it, add this notebook as an input and load the folder `ntl-prequant-olmo`. Code: https://github.com/prayag-1771/name-that-llm"
+}
