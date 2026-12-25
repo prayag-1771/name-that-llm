@@ -6,9 +6,11 @@
  "kaggle_hours": 2,
  "notebook": true,
  "public": true,
+ "resume": false,
  "env": {
   "NTL_MODEL": "Qwen/Qwen3-0.6B-Base",
-  "NTL_TOKENS": 1536
+  "NTL_TOKENS": 512,
+  "NTL_KEEP": 8
  },
  "files": [
   "name-that-llm/validate.py",
@@ -17,7 +19,8 @@
   "name-that-llm/qwen3_jax.py",
   "name-that-llm/reader_jax.py",
   "name-that-llm/grouping.py",
+  "name-that-llm/packed.py",
   "name-that-llm/predict.py"
  ],
- "about": "# Do the GPU and the TPU reader agree?\nThe reader for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm) exists twice: in PyTorch for GPUs and in JAX for TPUs. This check gives both the same weights and the same answers and compares scores and gradients. Code: https://github.com/prayag-1771/name-that-llm"
+ "about": "# Do the GPU and the TPU reader agree?\nThe reader for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm) exists twice: in PyTorch for GPUs and in JAX for TPUs. This check gives both the same weights and the same answers and compares scores and gradients. The CPU pretends to be two TPU chips. It also checks the 8-bit form in which readers trained on a TPU run on a GPU. Code: https://github.com/prayag-1771/name-that-llm"
 }

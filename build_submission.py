@@ -8,7 +8,7 @@ Its credits stay in the notebook. Every change is checked: if the public noteboo
 """
 import glob, json, os, sys
 
-CODE = ("validate.py", "groups.py", "grouping.py", "reader.py", "predict.py", "../pipeline/pacing.py", "../pipeline/resumable.py")
+CODE = ("validate.py", "groups.py", "grouping.py", "reader.py", "packed.py", "predict.py", "../pipeline/pacing.py", "../pipeline/resumable.py")
 
 MIX = '''
 def own_mix(P):

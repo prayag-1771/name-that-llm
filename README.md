@@ -65,6 +65,7 @@ Two thirds of that system's errors are between models of the same family, mostly
 | [reader_jax.py](reader_jax.py) | The same reader for a TPU; all chips work on every step |
 | [grouping.py](grouping.py) | Guesses which test passages share a prompt |
 | [predict.py](predict.py) | Runs trained readers on new passages, offline |
+| [packed.py](packed.py) | Runs large readers trained on a TPU on GPUs, with the frozen weights in 8 bits |
 | [stack.py](stack.py) | Measures what a model adds to a strong public system |
 | [hostlike.py](hostlike.py) | Tests whether a public dataset sounds like the competition's own passages |
 | [qwen3_jax.py](qwen3_jax.py) | Qwen3, Qwen2.5, Mistral, Llama and Phi-4 in plain JAX, for training larger LoRA classifiers on a TPU |
