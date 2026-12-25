@@ -1,8 +1,7 @@
 {
  "slug": "ntl-s01-public",
- "public_notebook": "research/nb/ntllm-0784-huanansu-five-pair-maxk6-ps45",
+ "public_notebook": "research/nb/ntllm-0785-verified775-pair",
  "private": true,
  "readers": [],
- "about": "# Safety net: a public pipeline with a time guard\nA private copy of [ntllm 0784 huanansu five pair maxk6 ps45](https://www.kaggle.com/code/posuto/ntllm-0784-huanansu-five-pair-maxk6-ps45) by posuto, to check that it runs on my account. All credit belongs to posuto and to the authors named in the cells below. One cell is new: after 8.4 hours it ends the optional late stages, because Kaggle gives no score to a run longer than 9 hours.",
- "guard_h": 8.4
+ "about": "# Safety net: a public pipeline, unchanged\nA private copy of [ntllm 0785 verified775 pair](https://www.kaggle.com/code/posuto/ntllm-0785-verified775-pair) by posuto, to check that it runs on my account. All credit belongs to posuto and to the authors named in the cells below. It stops by itself after 8 hours and 40 minutes and goes back to its last finished stage, because Kaggle gives no score to a run longer than 9 hours."
 }

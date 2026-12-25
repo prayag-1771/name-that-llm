@@ -86,7 +86,8 @@ Two thirds of that system's errors are between models of the same family, mostly
 | [stack.py](stack.py) | Measures what a model adds to a strong public system: mixed over all 18 models, and only between models of one company |
 | [hostlike.py](hostlike.py) | Tests whether a public dataset sounds like the competition's own passages |
 | [qwen3_jax.py](qwen3_jax.py) | Qwen3, Qwen2.5, Mistral, Llama, Phi-4 and Seed-OSS in plain JAX, for training larger LoRA classifiers on a TPU |
-| [build_submission.py](build_submission.py) | Builds a submission notebook from a public one plus my own readers, with a guard against the 9-hour limit |
+| [build_submission.py](build_submission.py) | Builds a submission notebook from a public one plus my own readers and imitators |
+| [own_stage.py](own_stage.py) | The stage of that notebook that runs my models. If one fails or takes too long, the public blend stays as it was |
 | [submissions/](submissions/) | One settings file per submission notebook |
 | [jobs/](jobs/) | One folder per run, with its settings and entry point |
 | [queue.json](queue.json) | The runs that come next, in order, started one after another as machines become free |

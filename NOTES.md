@@ -154,6 +154,7 @@ Measured by giving the public system a perfect answer to one question at a time:
 - A perfect detector for one model is worth 0.039 for gemini-3.7-flash, 0.033 for gemini-3.8-flash, 0.027 for claude-fable-5, 0.023 for gpt-5.6-sol and 0.022 for gpt-5.6-terra. For qwen3.8-max it is worth only 0.010.
 - Reading passages with the real Qwen3.8-Max weights adds nothing to it: +0.0003, 90% range -0.0005 to 0.0010.
 - A different final decision does not help either. Class adjustments learned on other prompts change it by 0.0001 (90% range -0.0007 to 0.0009), and forcing all classes to be chosen equally often costs 0.027 to 0.103. The system is already well balanced.
+- Nor does a learned mix. With weights learned on other prompts, the public system, my 4B reader and my small imitator together reach 0.8174 to 0.8179, with the fixed weights 0.8172. The learned weights are close to the ones I chose. Only better models will bring more.
 
 ## Would another reader help?
 Update, 25 December: yes, mine does. The Qwen3-4B reader adds 0.0063 to the public system (90% range 0.0037 to 0.0091) when its versions before and after fine-tuning are averaged and get 15% of the vote, plus a weight of 0.2 between models of one company. Weights chosen on one half of the prompts give the same gain on the other half. The version that never saw competition data helps as much as the fine-tuned one, although it scores lower alone: it makes other mistakes than the public readers. The 8B reader adds 0.002, and nothing on top of the 4B one. The findings below are from the published readers.
@@ -214,6 +215,8 @@ The next round (`jobs/g01-imitation-pilot` again) first makes the calculation fa
 - **Four pieces:** the author must also be found from every quarter of a passage, so the evidence has to be spread over the text.
 - **Siblings only:** only models of the same company are rivals. The public system hardly ever takes the wrong company.
 - **Sharpness:** authors may also differ in how closely they follow what the language model expects.
+
+Two more runs change only the training: twice the learning rate, and a larger trained part (LoRA rank 64 instead of 16). Every passage is read only once and the scores still rise at the end, so what counts is how fast a model learns.
 
 The large version is ready for two GPUs and for a TPU (`jobs/g02-imitator-qwen3-14b-tpu`). Both follow the same training plan (`imitation.py`). Measured with real sizes: every word piece costs 130 KB of GPU memory per layer for Qwen3-1.7B and 216 KB for Qwen3-4B, so the 4B model has to compute most layers twice to fit on a T4.
 
@@ -285,7 +288,8 @@ In a submission, the strong system could answer the test passages first, and my 
 - Its 4-bit Olmo comes from [another notebook](https://www.kaggle.com/code/zehaozhao/ntl-prequant-olmo). `jobs/q01-olmo-nf4` makes the same copy on a free CPU, as a backup.
 
 - [ntllm 0784](https://www.kaggle.com/code/posuto/ntllm-0784-huanansu-five-pair-maxk6-ps45) appeared in the afternoon. It is the 0.781 notebook with one weight changed (pair reader 0.45 instead of 0.40), and the unchanged one has also scored 0.783. So the difference is luck, and both are equally good starting points.
-- Runs over 9 hours get no score, and such pipelines do run over: [one participant](https://www.kaggle.com/code/vyassenthilkumar/when-complete-has-no-score) lost 6 of 10 submissions that way. The late stages here (GLM, Kimi, ATLAS) have no time limit of their own, but each keeps the checked answers if it fails. My versions therefore end these stages after 8.4 hours.
+- [ntllm 0785](https://www.kaggle.com/code/posuto/ntllm-0785-verified775-pair) appeared in the evening. It adds the pair reader to [a 0.775 notebook](https://www.kaggle.com/code/siemmebrahtu/blend-siemina-ntl-07-public) with four cluster readers, without Olmo. With one large reader less it scores the same, within luck, so the time that Olmo takes is better spent on my own models. After 8 hours 40 minutes it stops by itself and goes back to the last finished stage. This will be the base of my final notebook.
+- Runs over 9 hours get no score, and such pipelines do run over: [one participant](https://www.kaggle.com/code/vyassenthilkumar/when-complete-has-no-score) lost 6 of 10 submissions that way. The late stages here (GLM, Kimi, ATLAS) have no time limit of their own, but each keeps the checked answers if it fails. The 0.785 notebook solves this: it saves the answers after every stage and stops in time.
 
 ## Leaderboard on 25 December 2026
 At 20:15 IST: 11,484 teams. First place 0.857, tenth 0.836, 32nd (about the last gold medal) 0.806, 100th 0.781, 568th (about the last silver medal) 0.771, 1,137th (about the last bronze medal) 0.768. In the morning:

@@ -1,6 +1,6 @@
 {
  "slug": "ntl-s02-own-reader",
- "public_notebook": "research/nb/ntllm-0784-huanansu-five-pair-maxk6-ps45",
+ "public_notebook": "research/nb/ntllm-0785-verified775-pair",
  "private": true,
  "kernels": [
   "prayag1771/ntl-r01-reader-qwen3-4b"
@@ -19,6 +19,5 @@
   }
  ],
  "short_check": true,
- "about": "# A public pipeline with my own reader mixed in\nBuilt on [ntllm 0784 huanansu five pair maxk6 ps45](https://www.kaggle.com/code/posuto/ntllm-0784-huanansu-five-pair-maxk6-ps45) by posuto. All credit for that pipeline belongs to posuto and to the authors named in the cells below.\n\n**What I add:** a [Qwen3-4B reader](https://www.kaggle.com/code/prayag1771/ntl-r01-reader-qwen3-4b) that I trained myself. It sees up to four answers of one guessed prompt group side by side. Its versions before and after fine-tuning are averaged and mixed into the blend of the public readers: 15% over all 18 models, plus a weight of 0.2 between models of one company. On [published out-of-fold predictions](https://www.kaggle.com/datasets/stupidxie/ntl-e11b-audit-oofs) of a similar system this added 0.006 (90% range 0.004 to 0.009).\n\n**Time guard:** Kaggle gives no score to a run longer than 9 hours. After 8.4 hours this notebook ends the optional late stages and submits what it has.\n\nCode: https://github.com/prayag-1771/name-that-llm",
- "guard_h": 8.4
+ "about": "# A public pipeline with my own reader mixed in\nBuilt on [ntllm 0785 verified775 pair](https://www.kaggle.com/code/posuto/ntllm-0785-verified775-pair) by posuto. All credit for that pipeline belongs to posuto and to the authors named in the cells below.\n\n**What I add:** a [Qwen3-4B reader](https://www.kaggle.com/code/prayag1771/ntl-r01-reader-qwen3-4b) that I trained myself. It sees up to four answers of one guessed prompt group side by side. Its versions before and after fine-tuning are averaged and mixed into the blend of the public readers: 15% over all 18 models, plus a weight of 0.2 between models of one company. On [published out-of-fold predictions](https://www.kaggle.com/datasets/stupidxie/ntl-e11b-audit-oofs) of a similar system this added 0.006 (90% range 0.004 to 0.009).\n\n**Time:** Kaggle gives no score to a run longer than 9 hours. The public pipeline saves its answers after every stage, stops by itself after 8 hours and 40 minutes, and then goes back to the last finished stage. My model is one more stage of this kind.\n\nCode: https://github.com/prayag-1771/name-that-llm"
 }
