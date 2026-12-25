@@ -1,0 +1,34 @@
+{
+ "slug": "ntl-c08-class-lm",
+ "competition": "name-that-llm",
+ "datasets": [
+  "sanpier/ntl-classlm-gpt4",
+  "yurimizuki99/ntl-claude-classlm-4b",
+  "yurimizuki99/ntl-gemini-classlm-4b",
+  "siddhantrajhans/name-that-llm-pipeline-code",
+  "siddhantrajhans/name-that-llm-pipeline-weights",
+  "stupidxie/ntl-e11b-audit-oofs"
+ ],
+ "gpu": true,
+ "internet": true,
+ "vram_gb": 14,
+ "data_gb": 1.5,
+ "kaggle_hours": 1.6,
+ "colab_hours": 3,
+ "places": [
+  "kaggle",
+  "colab"
+ ],
+ "notebook": true,
+ "public": true,
+ "env": {
+  "NTL_WIDE": "8B"
+ },
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/stack.py",
+  "name-that-llm/jobs/c08-class-lm/study.py"
+ ],
+ "about": "# Do models that imitate the authors help?\nA test for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm). Most systems read a passage and name its author. Here a language model has learned to write like each author instead. A passage is read once under every author's name, and the name that makes it most likely wins.\n\n- **Models:** [GPT-5.5 and GPT-5.6](https://www.kaggle.com/datasets/sanpier/ntl-classlm-gpt4) by sanpier (Apache 2.0), [Claude](https://www.kaggle.com/datasets/yurimizuki99/ntl-claude-classlm-4b) and [Gemini](https://www.kaggle.com/datasets/yurimizuki99/ntl-gemini-classlm-4b) by yurimizuki99 (CC0), and an [8B model for all of them](https://www.kaggle.com/datasets/siddhantrajhans/name-that-llm-pipeline-weights) by siddhantrajhans (Apache 2.0). None of them was trained on the competition's passages.\n- **Question:** what do they add to the [published predictions](https://www.kaggle.com/datasets/stupidxie/ntl-e11b-audit-oofs) of a strong public system by stupidxie's team? They only decide between models of one company. The small head that turns their scores into probabilities is always learned on other prompts.\n\nCode: https://github.com/prayag-1771/name-that-llm"
+}
