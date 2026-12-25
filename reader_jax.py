@@ -20,6 +20,7 @@ MODEL, KEEP, RANK = env("MODEL", "Qwen/Qwen3-8B-Base"), env("KEEP", 24), env("RA
 GROUPS, TOKENS = env("GROUPS", 300_000), env("TOKENS", 4096)
 LR1, LR2, MAX_H, PROBES, HOLD = env("LR1", 2e-4), env("LR2", 5e-5), env("MAX_H", 8.0), env("PROBES", 12), env("HOLD", 2000)
 INT8 = env("INT8", 0)  # 1: frozen weights in 8 bits, so that a 14B model fits on one chip
+SEED = env("SEED", 7)  # which pool passages are drawn; the passages set aside stay the same
 SMOKE = env("SMOKE", 0)
 C, TAPS, SCALE = len(V.LABELS), 8, 2.0
 LENGTHS = (128, 192, 256, 384, 512, 768, 1024, 1664)
@@ -155,7 +156,7 @@ def main():
 
     everything = np.arange(len(y))
     if not run.is_done("stage1"):
-        pool = G.Pool(hold_rows=600 if SMOKE else HOLD); plan = pool.plan(SMOKE or GROUPS, 7); cw = G.class_weights(plan, pool.y); PX = [None] * len(pool.y)
+        pool = G.Pool(hold_rows=600 if SMOKE else HOLD); plan = pool.plan(SMOKE or GROUPS, SEED); cw = G.class_weights(plan, pool.y); PX = [None] * len(pool.y)
         use = np.unique(np.concatenate(plan + pool.hold)); hold = np.concatenate(pool.hold)
         for i, x in zip(use, G.tokenise(tok, pool.text[use])): PX[i] = x
         st = G.steps([plan], size(PX), TOKENS, 1, np.random.default_rng(11)); say(f"{len(plan)} groups, {sum(map(len, plan))} passages, {len(st)} steps")

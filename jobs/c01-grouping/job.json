@@ -1,0 +1,18 @@
+{
+ "slug": "ntl-c01-grouping",
+ "competition": "name-that-llm",
+ "datasets": [
+  "crtproduction/name-that-llm-open-pool"
+ ],
+ "gpu": false,
+ "internet": true,
+ "kaggle_hours": 3,
+ "notebook": true,
+ "public": true,
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/grouping.py"
+ ],
+ "about": "# Which test passages share a prompt?\nReading two answers to the same prompt side by side helps a lot in [Name That LLM](https://www.kaggle.com/competitions/name-that-llm), but the hidden test does not say which passages belong together. This notebook lays out passages of the public [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) like the hidden test, one or two per prompt, and measures how well the groups can be guessed from topic words, from embeddings, and from both. Code: https://github.com/prayag-1771/name-that-llm"
+}

@@ -1,5 +1,5 @@
 {
- "slug": "ntl-r03-reader-qwen3-8b-tpu",
+ "slug": "ntl-r03-reader-qwen3-14b-tpu",
  "competition": "name-that-llm",
  "datasets": [
   "crtproduction/name-that-llm-open-pool"
@@ -14,10 +14,11 @@
  "notebook": false,
  "public": false,
  "env": {
-  "NTL_MODEL": "Qwen/Qwen3-8B-Base",
+  "NTL_MODEL": "Qwen/Qwen3-14B-Base",
+  "NTL_INT8": 1,
   "NTL_TOKENS": 4096,
-  "NTL_MAX_H": 7.5,
-  "NTL_SMOKE": 1200
+  "NTL_SEED": 17,
+  "NTL_MAX_H": 8.5
  },
  "files": [
   "name-that-llm/validate.py",
@@ -29,7 +30,7 @@
  "places": [
   "colab"
  ],
- "colab_hours": 10,
+ "colab_hours": 10.5,
  "sync_min": 30,
  "pip": [
   "transformers",
