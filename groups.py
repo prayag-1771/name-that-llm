@@ -110,16 +110,17 @@ def class_weights(plan, y):
     return np.clip(w / w.mean(), 0.2, 5).astype(np.float32)
 
 
-def steps(epochs, length, tokens, parts, rng):
-    """epochs: one list of groups per epoch. Returns steps, each with `parts` batches of at most `tokens` padded tokens."""
-    out = []
+def steps(epochs, length, tokens, parts, rng, room=None):
+    """epochs: one list of groups per epoch. Returns steps, each with `parts` batches of at most `tokens` padded tokens.
+    room: instead of the token limit, a function that says how many groups of a given length fit in one batch."""
+    out, room = [], room or (lambda longest: tokens // longest)
     for plan in epochs:
         n = np.array([length(s) for s in plan]); micro = []
         o = rng.permutation(len(plan))
         for a in range(0, len(o), 6000):
             batch, longest = [], 0
             for i in o[a:a + 6000][np.argsort(n[o[a:a + 6000]], kind="stable")]:
-                if batch and max(longest, n[i]) * (len(batch) + 1) > tokens:
+                if batch and len(batch) + 1 > room(max(longest, n[i])):
                     micro.append(batch); batch, longest = [], 0
                 batch.append(plan[i]); longest = max(longest, n[i])
             micro.append(batch)

@@ -62,7 +62,7 @@ Two thirds of that system's errors are between models of the same family, mostly
 | [encoder.py](encoder.py) | Two-stage encoder training: public pool, then competition data |
 | [groups.py](groups.py) | Builds the groups of answers to one prompt, for training and scoring |
 | [reader.py](reader.py) | Trains a Qwen3 reader on two GPUs, with pacing and checkpoints |
-| [reader_jax.py](reader_jax.py) | The same reader for a TPU |
+| [reader_jax.py](reader_jax.py) | The same reader for a TPU; all chips work on every step |
 | [grouping.py](grouping.py) | Guesses which test passages share a prompt |
 | [predict.py](predict.py) | Runs trained readers on new passages, offline |
 | [stack.py](stack.py) | Measures what a model adds to a strong public system |
