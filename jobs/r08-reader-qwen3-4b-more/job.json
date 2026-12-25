@@ -1,0 +1,32 @@
+{
+ "slug": "ntl-r08-reader-qwen3-4b-more",
+ "competition": "name-that-llm",
+ "datasets": [
+  "crtproduction/name-that-llm-open-pool"
+ ],
+ "kernels": [
+  "prayag1771/ntl-e01-pool-audit",
+  "prayag1771/ntl-r01-reader-qwen3-4b"
+ ],
+ "gpu": true,
+ "internet": true,
+ "vram_gb": 14,
+ "data_gb": 0.3,
+ "kaggle_hours": 11.4,
+ "notebook": true,
+ "public": true,
+ "env": {
+  "NTL_MODEL": "Qwen/Qwen3-4B-Base",
+  "NTL_TOKENS": 4096,
+  "NTL_CKPT": 16,
+  "NTL_MAX_H": 9.3,
+  "NTL_START": "stage1.pt",
+  "NTL_SEED": 27
+ },
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/reader.py"
+ ],
+ "about": "# Qwen3-4B reader, trained for a second session\nPart of my work for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm).\n\nMy [first Qwen3-4B reader](https://www.kaggle.com/code/prayag1771/ntl-r01-reader-qwen3-4b) stopped because its time was up, while its score on held-out prompts was still rising. This run starts from its weights and shows it new groups of answers from the public pool for another session. Everything else stays the same.\n\n- **Input:** one to four answers to the same prompt in one sequence, read without the causal mask, so every answer is seen next to the others.\n- **What is trained:** small LoRA layers on the first 24 layers of Qwen3-4B-Base, and a classifier over eight depths of the model.\n- **Stage 1** learns from the public Open Pool, without any row about the topic of a training prompt. **Stage 2** fine-tunes on the competition data, once per fold. Folds are split by prompt.\n- **Question:** how much does a small model still gain from reading more?\n\nData: [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) by crtproduction. Overlap check: [pool audit](https://www.kaggle.com/code/prayag1771/ntl-e01-pool-audit). The idea of reading a prompt's answers together, with states from several depths and a head centred on the group, comes from the public [Bi-Cluster readers](https://www.kaggle.com/datasets/stupidxie/ntl-v24-assets) of stupidxie's team; this is a separate implementation. Code: https://github.com/prayag-1771/name-that-llm"
+}

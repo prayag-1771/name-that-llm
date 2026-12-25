@@ -1,0 +1,11 @@
+[
+ {"job": "name-that-llm/jobs/r02-reader-qwen3-8b"},
+ {"job": "name-that-llm/jobs/r01-reader-qwen3-4b"},
+ {"job": "name-that-llm/jobs/c08-class-lm"},
+ {"job": "name-that-llm/jobs/g01-imitation-pilot"},
+ {"notebook": "name-that-llm/submissions/s01-public", "hours": 2, "from": "2026-12-26 05:31"},
+ {"job": "name-that-llm/jobs/x01-recipes", "places": ["kaggle", "colab"], "from": "2026-12-26 05:31"},
+ {"job": "name-that-llm/jobs/r08-reader-qwen3-4b-more", "from": "2026-12-26 05:31", "after": ["name-that-llm/jobs/x01-recipes", "name-that-llm/jobs/r01-reader-qwen3-4b"]},
+ {"job": "name-that-llm/jobs/x01-recipes", "places": ["colab"]},
+ {"job": "name-that-llm/jobs/r03-reader-qwen3-14b-tpu"}
+]

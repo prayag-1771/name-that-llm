@@ -26,6 +26,7 @@ LR1, LR2, MAX_H, PROBES = env("LR1", 2e-4), env("LR2", 5e-5), env("MAX_H", 8.0),
 CKPT, HOLD = env("CKPT", 99), env("HOLD", 2000)  # layers recomputed to save memory; rows set aside for pacing
 BYSOURCE = env("BYSOURCE", 0)  # 1: tell the loss how common each model is in the source of a passage
 SEED = env("SEED", 7)  # which pool passages are drawn; the passages set aside stay the same
+START, EPOCHS2 = env("START", ""), env("EPOCHS2", 0)  # stage-1 weights of an earlier run to go on from; epochs of stage 2 (0: one trial decides)
 SMOOTH, ONLY1 = env("SMOOTH", 0.05), env("ONLY1", 0)  # label smoothing; 1: stop after stage 1, for short trials
 SMOKE = env("SMOKE", 0)  # a few minutes with little data, to test the whole path
 C, TARGETS = len(V.LABELS), ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj")
@@ -197,6 +198,7 @@ def main():
     everything = np.arange(len(y))
     if not run.is_done("stage1"):
         if not run.state.get("ckpt"):
+            if START: put(torch.load(G.find(START))); say("going on from", G.find(START))
             start, big = get(), sorted(range(len(X)), key=lambda i: -len(X[i]))[:40]
             t = time.time(); m = [[np.array(big[a:a + 4])] * max(1, TOKENS // lay.length(X)(big[a:a + 4])) for a in range(0, 4 * gpus, 4)]
             fit(X, y, [m] * 4, LR1); say(f"largest batches: {(time.time() - t) / 4:.1f} s/step, peak memory GB", [round(torch.cuda.max_memory_allocated(d) / 1e9, 1) for d in devs])
@@ -212,6 +214,7 @@ def main():
         torch.save(get(), path("stage1.pt")); results("stage1", test_rows(everything)); run.mark_done("stage1")
     if ONLY1:
         run.finish(); return
+    if EPOCHS2 and not os.path.exists(path("epochs2.txt")): open(path("epochs2.txt"), "w").write(str(EPOCHS2))
     if not os.path.exists(path("epochs2.txt")):  # one trial on prompts set aside from fold 0's training rows decides the epochs
         inner = np.isin(prompts, sorted(set(prompts[fold != 0]))[::5]) & (fold != 0); te, scores = np.flatnonzero(inner), []
         second_stage(np.flatnonzero(~inner & (fold != 0)), 99, 2 if SMOKE else 4,

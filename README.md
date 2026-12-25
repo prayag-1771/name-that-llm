@@ -64,7 +64,7 @@ Two thirds of that system's errors are between models of the same family, mostly
 | [validate.py](validate.py) | Folds and scoring shared by every experiment |
 | [encoder.py](encoder.py) | Two-stage encoder training: public pool, then competition data |
 | [groups.py](groups.py) | Builds the groups of answers to one prompt, for training and scoring |
-| [reader.py](reader.py) | Trains a Qwen3 reader on two GPUs, with pacing and checkpoints |
+| [reader.py](reader.py) | Trains a Qwen3 reader on two GPUs, with pacing and checkpoints; can go on from an earlier run's weights |
 | [reader_jax.py](reader_jax.py) | The same reader for a TPU; all chips work on every step |
 | [imitator.py](imitator.py) | Language models that learn to write like every author, and ask under whose name a passage is most likely |
 | [imitator_jax.py](imitator_jax.py) | The one-read imitator for a TPU |
@@ -79,6 +79,7 @@ Two thirds of that system's errors are between models of the same family, mostly
 | [build_submission.py](build_submission.py) | Builds a submission notebook from a public one plus my own readers |
 | [submissions/](submissions/) | One settings file per submission notebook |
 | [jobs/](jobs/) | One folder per run, with its settings and entry point |
+| [queue.json](queue.json) | The runs that come next, in order, started one after another as machines become free |
 
 ## Notebooks on Kaggle
 
@@ -108,7 +109,7 @@ Waiting for a GPU: a test of [public models that imitate the authors](jobs/c08-c
 
 If the two tests above speak for it, the large version follows: Qwen3-4B on [two GPUs](jobs/g03-imitator-qwen3-4b) or Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu). Both are ready.
 
-Waiting for a machine: the Qwen3-14B reader ([jobs/r03-reader-qwen3-14b-tpu](jobs/r03-reader-qwen3-14b-tpu)) for a free Colab TPU, and the recipe comparison ([jobs/x01-recipes](jobs/x01-recipes)) for a free GPU.
+Waiting for a machine: the Qwen3-14B reader ([jobs/r03-reader-qwen3-14b-tpu](jobs/r03-reader-qwen3-14b-tpu)) for a free Colab TPU, the recipe comparison ([jobs/x01-recipes](jobs/x01-recipes)) for a free GPU, and a [second session](jobs/r08-reader-qwen3-4b-more) for the Qwen3-4B reader, whose score was still rising when its time was up.
 
 ## Running it
 
