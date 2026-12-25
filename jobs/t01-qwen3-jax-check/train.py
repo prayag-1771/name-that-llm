@@ -12,7 +12,7 @@ import qwen3_jax as Q
 import resumable
 
 run = resumable.Run(); rng = np.random.default_rng(0); folders = {"Qwen3-0.6B-Base": snapshot_download("Qwen/Qwen3-0.6B-Base")}
-for kind in ("qwen2", "mistral", "llama", "phi3"):
+for kind in ("qwen2", "mistral", "llama", "phi3", "seed_oss"):
     torch.manual_seed(0); folders[f"small {kind}"] = f"/tmp/{kind}"
     AutoModel.from_config(AutoConfig.for_model(kind, hidden_size=96, intermediate_size=160, num_hidden_layers=6, num_attention_heads=8, num_key_value_heads=4, vocab_size=600, max_position_embeddings=2048,
                                                pad_token_id=0, bos_token_id=1, eos_token_id=2, initializer_range=0.1)).save_pretrained(f"/tmp/{kind}")

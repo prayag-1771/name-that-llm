@@ -10,5 +10,5 @@
  "files": [
   "name-that-llm/qwen3_jax.py"
  ],
- "about": "# Qwen3 and its relatives in plain JAX: do they match the originals?\nA compact JAX version of Qwen3, Qwen2.5, Mistral, Llama and Phi for training LoRA classifiers on a TPU, compared with the Hugging Face models: with the causal mask, without it, and with fresh LoRA weights. Qwen3 is checked with real weights, the others with small random models of the same build.\n\nCode: https://github.com/prayag-1771/name-that-llm"
+ "about": "# Qwen3 and its relatives in plain JAX: do they match the originals?\nA compact JAX version of Qwen3, Qwen2.5, Mistral, Llama, Phi and Seed-OSS for training LoRA classifiers on a TPU, compared with the Hugging Face models: with the causal mask, without it, and with fresh LoRA weights. Qwen3 is checked with real weights, the others with small random models of the same build.\n\nCode: https://github.com/prayag-1771/name-that-llm"
 }
