@@ -16,6 +16,7 @@ Balanced accuracy: the average recall over the 18 models. The mix of models diff
 - Code competition: notebook only, 9 hours at most on CPU or GPU, internet off, output `submission.parquet`.
 - 5 submissions a day, 2 final submissions, teams of up to 5.
 - Public external data and pretrained models are allowed if they are freely available to everyone.
+- Training text you generate yourself is allowed within a reasonable cost and need not be published. The free Kaggle Benchmarks quota must not be used for it. Public datasets that were made that way may be used (host answers, 28 and 29 Oct 2026).
 - No hand labelling of test data. No private code sharing outside the team.
 - AI coding assistants are allowed, public community datasets and public model weights on Kaggle may be used, and relationships between test passages may be used (host answers, Oct and Nov 2026).
 - Final deadline: 14 January 2027, 23:59 UTC. Participants report 6 January as the entry and team-merge deadline.
@@ -42,6 +43,12 @@ Public results, read on 25 December 2026. None of these are my own measurements.
 - Readers that see several answers to one prompt together gave the largest recent gains.
 - Most errors pick the wrong model from the right family. Gemini 3.7 Flash against 3.8 Flash is close to a coin flip.
 - Identical code has scored up to 0.012 apart, so gains below about 0.01 on one submission prove little.
+- Offline scores of the public systems are 0.035 to 0.055 above their leaderboard scores. Two authors blame pool texts written for the training prompts, and one found that the loss is almost all between sibling models of the same company.
+- Many people added a member that helped offline and lost on the leaderboard. Removing parts behaved the same in both places. An offline test on a weaker system than the one being submitted is not good enough.
+- The amount of training text matters most for one reader: the same 27B model scored 0.596 with 29,000 generated passages and 0.711 with 250,000. Another 80,000 added about 0.01.
+- Mixture-of-experts readers did worse than plain ones of the same size, and small readers from other model families added nothing over more Qwen readers.
+- Reading a passage with GLM-5.3's own public weights is worth about 0.048 on the leaderboard, the largest single part of the public system.
+- Disk speed differs up to 13 times between Kaggle sessions, so a notebook close to 9 hours can time out. Every late stage needs a time check.
 - The passages have been flattened to plain text: no headings, lists, code blocks or line breaks. Punctuation habits, word choice, sentence rhythm and length are what remain.
 
 ## Similar past competition
@@ -83,4 +90,4 @@ The same pattern applies here: more varied data first, then a few models that wo
 - [ntllm 0778](https://www.kaggle.com/code/posuto/ntllm-0778-four-bicl-gemma4-w55-pair) by posuto uses public copies of those two inputs and adds a Qwen3-14B pair reader. The score is taken from its title; I have not run it yet.
 
 ## Leaderboard on 25 December 2026
-11,378 teams. First place 0.850, tenth 0.835, median 0.677.
+11,378 teams. First place 0.857, second 0.848, eleventh 0.834, median 0.677.
