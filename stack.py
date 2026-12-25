@@ -31,9 +31,9 @@ class Public:
     def mix(self, model, share):
         return (1 - share) * self.lp + share * self.expand(model)
 
-    def inside(self, model, share):
-        """Add the model's opinion only between the models of one company. The public system alone decides which company wrote a passage."""
-        z, out = self.expand(model), self.lp.copy(); norm = lambda a: a - np.logaddexp.reduce(a, 1, keepdims=True)
+    def inside(self, model, share, base=None):
+        """Add the model's opinion only between the models of one company. The public system (or base) alone decides which company wrote a passage."""
+        z, out = self.expand(model), (self.lp if base is None else base).copy(); norm = lambda a: a - np.logaddexp.reduce(a, 1, keepdims=True)
         for F in (np.flatnonzero(V.FAMILY == f) for f in np.unique(V.FAMILY)):
             m = np.logaddexp.reduce(out[:, F], 1, keepdims=True); out[:, F] = m + norm(out[:, F] - m + share * norm(z[:, F]))
         return out
@@ -57,6 +57,13 @@ class Public:
             for s in shares:
                 m = how(model, s); print(f"  {what} {s:.2f}: {self.score(m):.4f}", self.compare(m, self.lp))
 
+    def both(self, name, model, shares=(0, 0.1, 0.15, 0.2, 0.25), weights=(0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6)):
+        """A share over all models plus a weight inside companies. The pair is chosen on one half of the prompts and judged on the other half, so luck does not count."""
+        tries = {(s, w): self.inside(model, w, self.mix(model, s)) for s in shares for w in weights}; half = np.isin(self.prompts, np.random.default_rng(1).permutation(sorted(set(self.prompts)))[::2])[self.row]
+        right = lambda lp, r: V.bacc(self.t[r], lp[r].argmax(1)); fair, picked = [], []
+        for r in (half, ~half): k = max(tries, key=lambda k: right(tries[k], r)); picked.append(k); fair.append(right(tries[k], ~r) - right(self.lp, ~r))
+        k = max(tries, key=lambda k: self.score(tries[k])); print(f"{name}: best with share {k[0]} and weight {k[1]} inside companies, {self.score(tries[k]):.4f}", self.compare(tries[k], self.lp), f"chosen on the other half of the prompts: {np.mean(fair):+.4f} {picked}", flush=True)
+
 
 if __name__ == "__main__":
     P, runs = Public(sys.argv[1], sys.argv[2]), {}
@@ -65,4 +72,6 @@ if __name__ == "__main__":
         if view in ("k1", "k2", "k4"): runs.setdefault(name, {})[int(view[1])] = z
         else: runs[os.path.basename(f)[:-4]] = z
     for name, z in runs.items():
-        P.table(name, z)
+        P.table(name, z); P.both(name, z)
+    if len(r := {n: z for n, z in runs.items() if isinstance(z, dict)}) > 1:
+        P.both("average of " + ", ".join(r), {k: np.mean([z[k] for z in r.values()], 0) for k in (1, 2, 4)})
