@@ -33,3 +33,5 @@ date,job,method,folds,cv_balanced_accuracy,public_lb,notes
 2026-12-25,r02-reader-qwen3-8b,"the same, then fine-tuned on competition data",5 by prompt,0.6672,,"alone 0.617, pairs 0.645, fours 0.671"
 2026-12-25,stack,r01 (average of both stages) mixed into the public e11b system,60 public draws,0.8166,,"public system alone 0.8108; 15% over all models and weight 0.2 inside companies: +0.0063 (90% range 0.0037 to 0.0091), and +0.0063 with weights chosen on the other half of the prompts"
 2026-12-25,stack,r02 mixed into the public e11b system,60 public draws,0.8127,,"+0.0020 (90% range 0.0006 to 0.0034); r01 and r02 together +0.0052, not better than r01 alone"
+2026-12-25,t05-gpu-speed,"Qwen3-4B reader on a T4: no recomputing with half-size batches, fused norm",speed only,,,"1,539 instead of 1,190 word pieces per second and GPU; compiled layers about 10% more"
+2026-12-25,t04-imitator-jax-check,"one-read imitator for a TPU against the GPU version, and a whole rehearsal with a break",check,,,"scores and gradients match; the training went on correctly after the break"

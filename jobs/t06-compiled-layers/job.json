@@ -1,0 +1,35 @@
+{
+ "slug": "ntl-t06-compiled-layers",
+ "competition": "name-that-llm",
+ "datasets": [
+  "crtproduction/name-that-llm-open-pool"
+ ],
+ "kernels": [
+  "prayag1771/ntl-e01-pool-audit",
+  "prayag1771/ntl-r01-reader-qwen3-4b"
+ ],
+ "gpu": true,
+ "internet": true,
+ "kaggle_hours": 0.7,
+ "places": [
+  "kaggle"
+ ],
+ "notebook": true,
+ "public": true,
+ "resume": false,
+ "env": {
+  "NTL_MODEL": "Qwen/Qwen3-4B-Base",
+  "NTL_CKPT": 0,
+  "NTL_GROUPS": 3600,
+  "NTL_PROBES": 2,
+  "NTL_ONLY1": 1,
+  "NTL_START": "stage1.pt",
+  "NTL_SEED": 27
+ },
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/reader.py"
+ ],
+ "about": "# Compiled layers in a real training\nPart of my work for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm). A [speed test](https://www.kaggle.com/code/prayag1771/ntl-t05-gpu-speed) with random weights showed that compiled layers need about a tenth less time. Here the real trainer uses them: one program, two GPUs, two threads, batches of changing length.\n\n- Two short trainings go on from the same reader, one as usual and one compiled.\n- Compared are the time per step, the loss and a held-out score.\n\nCode: https://github.com/prayag-1771/name-that-llm"
+}

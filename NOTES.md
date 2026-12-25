@@ -217,6 +217,24 @@ What follows for me: whatever I add must be fast, and it must replace something 
 - The pool marks its own doubtful rows. In version 23 no passage is left that could be Gemini 3.8 Flash under the name of 3.7, a mix-up that happened when one route silently switched models.
 - [One participant](https://www.kaggle.com/competitions/name-that-llm/discussion/749447) reports that half the pool costs about one point, while 50% more public rows change nothing. How a text was generated matters more than how much there is.
 
+## Faster training on a T4
+`jobs/t05-gpu-speed` times real training steps of the Qwen3-4B reader with one change after another. Scores and gradients stayed the same.
+
+| Change | Word pieces per second on one GPU |
+|---|---|
+| 8 layers, all recomputed in the backward pass | 2,797 |
+| None recomputed | 3,924 |
+| + RMS norm as one operation (`F.rms_norm`) | 4,421 |
+| + LoRA part added in place | 4,477 |
+| + rotary embedding in fewer steps | 4,445 |
+| + batches of half the size | 4,568 |
+| 24 layers, 16 recomputed, batches of 4,096 (the old setting) | 1,190 |
+| 24 layers, none recomputed, batches of 2,048 (the new setting) | **1,539** |
+
+- The reader now trains 1.3 times as fast. A step is as large as before, but it consists of two small batches per GPU instead of one large one, so nothing has to be recomputed to save memory.
+- Compiled layers (`torch.compile`) need 0.79 of the original time, which is about a tenth less than the new setting. New sequence lengths do not start another compilation. `jobs/t06-compiled-layers` tries them in the real trainer.
+- The limit is near. A T4 may draw 70 W, and under load its clock falls from 1,590 to 765 MHz. Matrix products alone then reach 23.5 TFLOPS, and training already uses about two thirds of that.
+
 ## Best public notebooks, checked on 25 December 2026
 - [0.773](https://www.kaggle.com/code/omerfarukmerey/0-773-four-bi-cluster-readers-gemma-4-31b-nf4) by omerfarukmerey uses four large cluster readers. Two of its inputs are private.
 - [ntllm 0780](https://www.kaggle.com/code/posuto/ntllm-0780-five-bicl-pair-merged) by posuto uses public copies of those two inputs, adds a Qwen3-14B pair reader, and reads with a fifth cluster model, Olmo-3.1-32B. All its inputs are public. The score is taken from its title; I have not run it yet.

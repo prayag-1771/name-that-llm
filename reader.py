@@ -7,6 +7,7 @@ Stage 1 learns from the Open Pool, stage 2 from the competition data, once per v
 import os, time
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")  # batches of changing length would otherwise leave gaps in the memory
 import torch
 from torch import nn
 from torch.nn import functional as F
@@ -21,9 +22,11 @@ from pacing import Pace, choose_epochs
 
 env = lambda k, d: type(d)(os.environ.get("NTL_" + k, d))
 MODEL, KEEP, RANK = env("MODEL", "Qwen/Qwen3-4B-Base"), env("KEEP", 24), env("RANK", 16)
-GROUPS, TOKENS = env("GROUPS", 300_000), env("TOKENS", 4096)
+GROUPS = env("GROUPS", 300_000)
+TOKENS, STEP = env("TOKENS", 2048), env("STEP", 4096)  # padded word pieces in one batch, as many as fit into memory, and per GPU in one training step
 LR1, LR2, MAX_H, PROBES = env("LR1", 2e-4), env("LR2", 5e-5), env("MAX_H", 8.0), env("PROBES", 12)
-CKPT, HOLD = env("CKPT", 99), env("HOLD", 2000)  # layers recomputed to save memory; rows set aside for pacing
+CKPT, HOLD = env("CKPT", 99), env("HOLD", 2000)  # layers recomputed to save memory (smaller batches without it are faster); rows set aside for pacing
+COMPILE = env("COMPILE", 0)  # 1: turn the layers into faster code first, which takes a few minutes
 BYSOURCE = env("BYSOURCE", 0)  # 1: tell the loss how common each model is in the source of a passage
 SEED = env("SEED", 7)  # which pool passages are drawn; the passages set aside stay the same
 START, EPOCHS2 = env("START", ""), env("EPOCHS2", 0)  # stage-1 weights of an earlier run to go on from; epochs of stage 2 (0: one trial decides)
@@ -31,6 +34,13 @@ SMOOTH, ONLY1 = env("SMOOTH", 0.05), env("ONLY1", 0)  # label smoothing; 1: stop
 CROP = env("CROP", 1.0)  # below 1: in stage 1 every reading sees only a random part of a passage, at least this share of it
 SMOKE = env("SMOKE", 0)  # a few minutes with little data, to test the whole path
 C, TARGETS = len(V.LABELS), ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj")
+
+
+def fused_norms(lm):
+    """PyTorch has the RMS norm as one operation. The library takes several, which cost a tenth of the training time on a T4 (jobs/t05-gpu-speed)."""
+    for kind in {type(m) for m in lm.modules() if hasattr(m, "variance_epsilon")}:
+        kind.forward = lambda self, x: F.rms_norm(x, (x.shape[-1],), self.weight, self.variance_epsilon)
+    return lm
 
 
 class Lora(nn.Module):
@@ -50,7 +60,7 @@ class Reader(nn.Module):
         cfg = AutoConfig.from_pretrained(folder); cfg.num_hidden_layers = KEEP
         if getattr(cfg, "layer_types", None):
             cfg.layer_types = cfg.layer_types[:KEEP]
-        self.lm = AutoModel.from_pretrained(folder, config=cfg, dtype=torch.float16, attn_implementation="sdpa").requires_grad_(False)
+        self.lm = fused_norms(AutoModel.from_pretrained(folder, config=cfg, dtype=torch.float16, attn_implementation="sdpa")).requires_grad_(False)
         for m in list(self.lm.layers.modules()):
             for name, child in list(m.named_children()):
                 if name in TARGETS:
@@ -116,6 +126,24 @@ def main():
     def batch(X, b, g):
         *t, rows = lay.arrays(X, b)
         return [torch.from_numpy(a).to(devs[g], non_blocking=True) for a in t], rows
+
+    def steps(X, epochs, size, seed):
+        """Steps of `size` padded word pieces per GPU, cut into batches that fit into memory."""
+        t = min(TOKENS, size); return G.steps(epochs, lay.length(X), t, gpus * (size // t), np.random.default_rng(seed))
+
+    def compile_layers():
+        """One GPU after the other, because only running compiled code is safe in several threads. A shape that was not seen here runs as before."""
+        t, start, real = time.time(), get(), sorted((b for s in steps(X, [G.split_all(everything, y, prompts, 0)], TOKENS, 0) for b in s), key=len); torch._dynamo.config.recompile_limit = 64
+        for g, n in enumerate(nets):
+            for layer in n.lm.layers: layer.compile(dynamic=True)
+            for train in (True, False):
+                n.train(train)
+                for b in (real[-1], real[len(real) // 2], real[0][:1], real[-1][:1]):
+                    with torch.set_grad_enabled(train):
+                        z = n(*batch(X, b, g)[0]).float().sum()
+                        if train: (z * 0).backward()
+            n.train(); n.zero_grad(set_to_none=True)
+        torch.compiler.set_stance("eager_on_recompile"); put(start); say(f"layers compiled in {time.time() - t:.0f} s")
 
     def predict(X, plan):
         """Log-probabilities for every row that appears in the plan (each row once)."""
@@ -193,10 +221,11 @@ def main():
             run.pause({})
         put(torch.load(path("stage1.pt"))); rows = rows[:200] if SMOKE else rows
         eps = [G.split_all(rows, y, prompts, seed * 100 + e) for e in range(epochs)]
-        plan = [G.steps([e], lay.length(X), TOKENS // 2, gpus, np.random.default_rng(seed)) for e in eps]
+        plan = [steps(X, [e], STEP // 2, seed) for e in eps]
         fit(X, y, [s for e in plan for s in e], LR2, each=(set(np.cumsum([len(e) for e in plan]).tolist()), each) if each else None)
 
     everything = np.arange(len(y))
+    if COMPILE: compile_layers()
     if not run.is_done("stage1"):
         if not run.state.get("ckpt"):
             if START: put(torch.load(G.find(START))); say("going on from", G.find(START))
@@ -209,7 +238,7 @@ def main():
         for i, x in zip(use, G.tokenise(tok, pool.text[use])): PX[i] = x
         assert CROP == 1 or not BYSOURCE, "parts of passages do not know their source"
         QX, qy, plan = G.crops(PX, pool.y, plan, CROP, np.random.default_rng([SEED, 3])) if CROP < 1 else (PX, pool.y, plan)
-        st = G.steps([plan], lay.length(QX), TOKENS, gpus, np.random.default_rng(11))
+        st = steps(QX, [plan], STEP, 11)
         say(f"{len(plan)} groups, {sum(map(len, plan))} passages, {len(st)} steps; class weights", cw.round(2).tolist())
         hold = np.concatenate(pool.hold); pace = Pace(len(st), max_hours=MAX_H)
         fit(QX, qy, st, LR1, cw, resume=True, pace=pace, probe=lambda: V.bacc(pool.y[hold], predict(PX, pool.hold)[hold].argmax(1)),

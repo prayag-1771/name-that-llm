@@ -22,7 +22,7 @@ import gpu
 import groups as G
 import validate as V
 from groups import habits
-from reader import Lora, TARGETS
+from reader import Lora, TARGETS, fused_norms
 
 env = lambda k, d: type(d)(os.environ.get("NTL_" + k, d))
 PLACES, DEPTHS, CHUNK = env("PLACES", 64), env("DEPTHS", 8), env("CHUNK", 256)  # size of the part that shifts scores; layers it looks at; words worked on at a time
@@ -31,7 +31,7 @@ C = len(V.LABELS)
 
 
 def language_model(folder):
-    lm = AutoModelForCausalLM.from_pretrained(folder, dtype=torch.float16, attn_implementation="sdpa").requires_grad_(False)
+    lm = fused_norms(AutoModelForCausalLM.from_pretrained(folder, dtype=torch.float16, attn_implementation="sdpa")).requires_grad_(False)
     for m in list(lm.model.layers.modules()):
         for name, child in list(m.named_children()):
             if name in TARGETS: setattr(m, name, Lora(child))
