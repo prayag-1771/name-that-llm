@@ -7,6 +7,7 @@ from huggingface_hub import snapshot_download
 from transformers import AutoTokenizer
 
 import groups as G
+import predict as P
 import qwen3_jax as Q
 import reader as T
 import reader_jax as J
@@ -37,4 +38,8 @@ print("gradient similarity", {k: round(v, 6) for k, v in same.items()}); assert 
 _, small = Q.load(folder, jnp.float32, T.KEEP, int8=True); low = np.asarray(jax.nn.log_softmax(J.scores(cfg, small, mine, b)))[:n]
 gi = jax.grad(lambda w: (jnp.take_along_axis(jax.nn.log_softmax(J.scores(cfg, small, w, b)), target[:, None], 1)[:, 0] * b["real"]).sum() / n)(mine)
 print("8-bit weights: largest score difference", float(np.abs(low - other).max()), "lowest gradient similarity", round(min(cos(g["lora"][k][w], gi["lora"][k][w]) for k in names for w in "ab"), 4))
+flat, _ = jax.tree_util.tree_flatten_with_path(jax.device_get(mine)); np.savez("/tmp/tpu.npz", **{jax.tree_util.keystr(k): v for k, v in flat})
+back = P.load_weights("/tmp/tpu.npz"); own = {k: p for k, p in net.named_parameters() if p.requires_grad}
+assert set(back) == set(own), sorted(set(back) ^ set(own))[:5]
+print("TPU weights converted for the GPU: largest difference", max(float((back[k] - own[k].detach()).abs().max()) for k in own), "over", len(own), "parts")
 print("MATCH"); run.finish()

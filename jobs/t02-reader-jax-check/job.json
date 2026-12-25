@@ -15,7 +15,9 @@
   "name-that-llm/groups.py",
   "name-that-llm/reader.py",
   "name-that-llm/qwen3_jax.py",
-  "name-that-llm/reader_jax.py"
+  "name-that-llm/reader_jax.py",
+  "name-that-llm/grouping.py",
+  "name-that-llm/predict.py"
  ],
  "about": "# Do the GPU and the TPU reader agree?\nThe reader for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm) exists twice: in PyTorch for GPUs and in JAX for TPUs. This check gives both the same weights and the same answers and compares scores and gradients. Code: https://github.com/prayag-1771/name-that-llm"
 }
