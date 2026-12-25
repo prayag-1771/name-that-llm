@@ -31,14 +31,20 @@ class Layers:
 
     def __init__(self, folder, weights, devs, dtype=None, scale=2.0):
         dtype = dtype or (torch.float16 if "cuda" in str(devs[0]) else torch.float32); self.cfg, self.scale, self.dtype, self.end = json.load(open(os.path.join(folder, "config.json"))), scale, dtype, torch.device(devs[-1])
-        n = self.cfg["num_hidden_layers"]; z = np.load(weights); z = {k: z[k] for k in z.files}; file = lambda k: os.path.join(folder, k + ".npy")
+        n = self.cfg["num_hidden_layers"]; file = lambda k: os.path.join(folder, k + ".npy")
         load, put = lambda k: np.load(file(k), mmap_mode="r"), lambda a, d, t=dtype: torch.from_numpy(np.array(a)).to(d, t)
         self.emb, self.layers = put(load("emb"), devs[0]), []; small = [k for k in ("n1", "n2", "qn", "kn", "qb", "kb", "vb") if os.path.exists(file(k))]
         parts = {k: load(k) for k in [*BIG, *(k + "_size" for k in BIG), *small]}
         for i in range(n):
             d = devs[i * len(devs) // n]
-            self.layers.append((torch.device(d), {**{k: put(parts[k][i], d) for k in small}, **{k: (put(parts[k][i], d, torch.int8), put(parts[k + "_size"][i][0], d), put(z[f"['lora']['{k}']['a']"][i], d), put(z[f"['lora']['{k}']['b']"][i], d)) for k in BIG}}))
-        self.extra = lambda k, t=dtype: put(load(k), devs[-1], t) if os.path.exists(file(k)) else None; self.trained = lambda k: put(z[f"['{k}']"], devs[-1], torch.float32)
+            self.layers.append((torch.device(d), {**{k: put(parts[k][i], d) for k in small}, **{k: (put(parts[k][i], d, torch.int8), put(parts[k + "_size"][i][0], d)) for k in BIG}}))
+        self.extra = lambda k, t=dtype: put(load(k), devs[-1], t) if os.path.exists(file(k)) else None; self.learned(weights)
+
+    def learned(self, weights):
+        """Takes over the trained part from a file. It can be exchanged at any time, the frozen part stays loaded."""
+        z = np.load(weights); z = {k: z[k] for k in z.files}; self.trained = lambda k: torch.from_numpy(np.array(z[f"['{k}']"])).to(self.end, torch.float32)
+        for i, (d, p) in enumerate(self.layers):
+            for k in BIG: p[k] = (*p[k][:2], *(torch.from_numpy(np.array(z[f"['lora']['{k}']['{w}']"][i])).to(d, self.dtype) for w in "ab"))
 
     def layer(self, x, p, see, cos, sin):
         c, eps = self.cfg, self.cfg["rms_norm_eps"]; B, T, W = x.shape; H, KV = c["num_attention_heads"], c["num_key_value_heads"]; D = c.get("head_dim") or W // H
@@ -79,7 +85,10 @@ class Packed(Layers):
     """Called like Reader in reader.py, with the same scores."""
 
     def __init__(self, folder, weights, devs, taps=8, **k):
-        super().__init__(folder, weights, devs, **k); self.taps, self.head = taps, {k: self.trained(k) for k in ("gain", "bias", "alone", "out", "versus")}
+        super().__init__(folder, weights, devs, **k); self.taps = taps
+
+    def learned(self, weights):
+        super().learned(weights); self.head = {k: self.trained(k) for k in ("gain", "bias", "alone", "out", "versus")}
 
     @torch.no_grad()
     def __call__(self, ids, mask, seg, last, grp):

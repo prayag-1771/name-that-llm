@@ -1,9 +1,10 @@
 """Runs a trained reader or imitator on unseen passages, offline.
 
 As a command, for use inside a larger notebook:
-    python predict.py --query q.csv --groups g.npy --base FOLDER --weights stage1.pt --out scores.npz       a reader
+    python predict.py --query q.csv --groups g.npy --base FOLDER --weights stage1.pt final.pt --out scores.npz    a reader, averaged over both
     python predict.py --query q.csv --words words.npz --base FOLDER --weights final.npz --out scores.npz    an imitator
-q.csv has the columns id and text; g.npy holds one group number per row. Weights may come from a GPU (.pt) or a TPU (.npz).
+q.csv has the columns id and text; g.npy holds one group number per row. Weights may come from a GPU (.pt) or a TPU (.npz). Several weights of one
+reader share the loaded model, so a second opinion costs only the reading.
 FOLDER is the original model, or its 8-bit form from qwen3_jax.pack(), which needs less memory and can be shared by several GPUs.
 """
 import argparse, gc, glob, os, time
@@ -47,25 +48,25 @@ def pieces(group, most=4):
     rows = np.arange(len(group)); return [part for g in np.unique(group) for part in np.array_split(rows[group == g], -(-int((group == g).sum()) // most))]
 
 
-def readers(folder, weights, keep, devs):
-    """One reader per GPU, from the original model."""
-    T.KEEP, state = keep, load_weights(weights)
-    for d in devs:
-        net = T.Reader(folder); mine = {k: p for k, p in net.named_parameters() if p.requires_grad}
-        assert set(mine) == set(state), "these weights belong to another reader"
+def learned(nets, weights):
+    """Gives the readers their trained weights."""
+    state = load_weights(weights)
+    for net in nets:
+        mine = {k: p for k, p in net.named_parameters() if p.requires_grad}; assert set(mine) == set(state), "these weights belong to another reader"
         with torch.no_grad():
             for k, p in mine.items(): p.copy_(state[k])
-        yield net.to(d).eval()
 
 
 def read(folder, weights, texts, group, tokens=8192, keep=24, devs=None, kinds=("alone", "group"), split=1):
-    """Log-probabilities, passages x 18, for every passage read alone and read with the others of its group.
+    """Log-probabilities, passages x 18, for every passage read alone and read with the others of its group. weights: one file, or several to average.
     split: GPUs that share one copy of a packed model. While one works on a batch, the next one can start another."""
-    devs = devs or [f"cuda:{g}" for g in range(torch.cuda.device_count())]; group = np.asarray(group)
-    tok = AutoTokenizer.from_pretrained(folder); lay, X = G.Layout(tok), G.tokenise(tok, texts)
-    nets = [K.Packed(folder, weights, devs[g:g + split]) for g in range(0, len(devs), split)] if K.is_packed(folder) else list(readers(folder, weights, keep, devs))
+    devs = devs or [f"cuda:{g}" for g in range(torch.cuda.device_count())]; group = np.asarray(group); weights = [weights] if isinstance(weights, str) else list(weights)
+    tok = AutoTokenizer.from_pretrained(folder); lay, X, packed = G.Layout(tok), G.tokenise(tok, texts), K.is_packed(folder)
+    if not packed: T.KEEP = keep
+    nets = [K.Packed(folder, weights[0], devs[g:g + split]) for g in range(0, len(devs), split)] if packed else [T.Reader(folder).to(d).eval() for d in devs]
     plans = {"alone": [np.array([i]) for i in range(len(texts))], "group": pieces(group)}; out = {}
-    for kind in kinds:
+    for w, kind in ((w, kind) for w in weights for kind in kinds):
+        if kind == kinds[0]: [net.learned(w) for net in nets] if packed else learned(nets, w)
         plan = plans[kind]; p = np.full((len(texts), len(V.LABELS)), np.nan, np.float32); todo = [m for s in G.steps([plan], lay.length(X), tokens, 1, np.random.default_rng(0)) for m in s]
 
         def work(g):
@@ -73,7 +74,7 @@ def read(folder, weights, texts, group, tokens=8192, keep=24, devs=None, kinds=(
             with torch.no_grad():
                 for b in todo[g::len(devs)]:
                     *a, r = lay.arrays(X, b); p[r] = net(*[torch.from_numpy(z).to(devs[g]) for z in a]).float().log_softmax(-1).cpu().numpy()
-        list(ThreadPoolExecutor(len(devs)).map(work, range(len(devs)))); assert np.isfinite(p).all(); out[kind] = p
+        list(ThreadPoolExecutor(len(devs)).map(work, range(len(devs)))); assert np.isfinite(p).all(); out[kind] = out.get(kind, 0) + p / len(weights)
     del nets; gc.collect(); torch.cuda.empty_cache()
     return out
 
@@ -98,10 +99,11 @@ def guess_groups(texts, background, threshold):
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser()
-    for k in ("query", "base", "weights", "out"): a.add_argument("--" + k, required=True)
+    for k in ("query", "base", "out"): a.add_argument("--" + k, required=True)
+    a.add_argument("--weights", nargs="+", required=True); a.add_argument("--kinds", nargs="+", default=["alone", "group"], help="how a reader reads: every passage alone, and with the others of its group")
     a.add_argument("--groups"); a.add_argument("--words"); a.add_argument("--keep", type=int, default=24); a.add_argument("--tokens", type=int, default=0); a.add_argument("--split", type=int, default=1); a = a.parse_args(); t = time.time()
     q = pd.read_csv(a.query, dtype={"id": str}); texts, note = q["text"].fillna("").astype(str).tolist(), "read alone"; assert a.groups or a.words, "a reader needs --groups, an imitator --words"
-    if a.words: out = imitate(a.base, a.weights, a.words, texts, a.tokens or 4096, split=a.split)
-    else: group = np.load(a.groups); assert len(group) == len(q), "one group number per passage"; note = f"{len(pieces(group))} readings"; out = read(a.base, a.weights, texts, group, a.tokens or 8192, a.keep, split=a.split)
+    if a.words: out = imitate(a.base, a.weights[0], a.words, texts, a.tokens or 4096, split=a.split)
+    else: group = np.load(a.groups); assert len(group) == len(q), "one group number per passage"; note = f"{len(pieces(group))} readings"; out = read(a.base, a.weights, texts, group, a.tokens or 8192, a.keep, kinds=a.kinds, split=a.split)
     np.savez_compressed(a.out, ids=q["id"].to_numpy(dtype="U"), labels=np.array(V.LABELS), seconds=time.time() - t, **out)
-    print(f"[own model] {os.path.basename(os.path.dirname(a.weights)) or a.weights}: {len(q)} passages, {note}, {time.time() - t:.0f} s", flush=True)
+    print(f"[own model] {os.path.basename(os.path.dirname(a.weights[0]))} {[os.path.basename(w) for w in a.weights]}: {len(q)} passages, {note}, {time.time() - t:.0f} s", flush=True)
