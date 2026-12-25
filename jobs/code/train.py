@@ -1,5 +1,5 @@
-"""Loads every shared file of the repository and runs a quick check of the scoring and grouping code."""
-import ast, glob, os
+"""Loads every shared file of the repository, runs a quick check of the scoring and grouping code, and keeps the files as output, so that other notebooks can use them."""
+import ast, glob, os, shutil
 import numpy as np
 
 import grouping
@@ -14,4 +14,7 @@ assert all(len(set(fold[prompts == p])) == 1 for p in set(prompts)); perfect = n
 print("a perfect answer scores", V.report(y, perfect, prompts)["bacc"], "- random answers score", V.report(y, np.random.default_rng(0).random((len(y), len(V.LABELS))), prompts)["bacc"])
 i = next(V.draws(prompts, 1)); W = grouping.topic_vectors([text[j] for j in i], text)
 print("guessing which of", len(i), "passages share a prompt:", grouping.quality(grouping.link(np.asarray((W @ W.T).todense()), 0.12), np.unique(prompts[i], return_inverse=True)[1]))
+os.makedirs(os.path.join(run.dir, "code"), exist_ok=True)
+for f in glob.glob("/tmp/code/*.py"):
+    if os.path.basename(f) != "train.py": shutil.copy(f, os.path.join(run.dir, "code"))
 run.finish()
