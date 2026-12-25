@@ -182,7 +182,16 @@ Instead of naming the author, a language model learns to write like each author.
 - I tested the predictions of one weak model of this kind ([harshitakumari256](https://www.kaggle.com/datasets/harshitakumari256/ntl-atlas-bundle), CC BY-SA). It picks the right GPT model in only 50% of the cases, against 84% for the public system, and still adds 0.002 there. That is as much as a reader that is right in 74%.
 - In this test, random numbers can add about 0.001 by luck. Gains below 0.002 mean nothing.
 
-`jobs/c08-class-lm` measures the published models on the public system. If they help, I will train a stronger one. That system contains no imitator, so the test is clean. The best public notebooks (0.780 and 0.781) already uses sanpier's GPT model and a small model for all authors, so there only better Claude and Gemini imitators would be new.
+`jobs/c08-class-lm` measured the published models on the public system, which contains no imitator. All are Qwen3-4B and read a passage once after every name of one company. A small head, learned on other prompts, turns the word scores into probabilities:
+
+| Imitator | Right when the company is known | The public system there | Added to the system, best weight |
+|---|---|---|---|
+| Claude, by yurimizuki99 | 0.725 | 0.870 | +0.0012 (90% range just above zero) |
+| Gemini, by yurimizuki99 | 0.530 | 0.769 | nothing |
+| GPT, by sanpier | 0.682 | 0.818 | +0.0019 (90% range above zero) |
+| All three | | | +0.0022 (90% range above zero) |
+
+That is far less than my own reader adds (+0.0063), and the best public notebooks already contain the GPT one. So the published imitators do not go into my submission. `jobs/g01-imitation-pilot` shows whether a differently trained one does better.
 
 Reading a passage once per author is slow: five reads for a Claude passage. `imitator.py` also has a cheaper design of my own. The passage is read once, and a small trained part shifts the scores of the next word for all 18 authors at once. On a tiny model it gives the same numbers as the full calculation (largest gap 0.0002). `jobs/g01-imitation-pilot` gives both designs, and a normal reader, the same GPU time and compares them.
 
@@ -216,8 +225,18 @@ What follows for me: whatever I add must be fast, and it must replace something 
 - I compared 24 newer public sets with the [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) (version 23, 18 December). Nearly all of them are already in it. Only about 7,000 to 10,000 passages are new.
 - The pool marks its own doubtful rows. In version 23 no passage is left that could be Gemini 3.8 Flash under the name of 3.7, a mix-up that happened when one route silently switched models.
 - [One participant](https://www.kaggle.com/competitions/name-that-llm/discussion/749447) reports that half the pool costs about one point, while 50% more public rows change nothing. How a text was generated matters more than how much there is.
-
 - [aryanawasthiteykik](https://www.kaggle.com/code/aryanawasthiteykik/ntl-matched-prompts-train-better-models) finds that passages of prompts which all 18 models answered teach a word model more than the same number of unmatched ones: about +0.02 with up to 280 passages per model, less with 78,000 passages. The likely reason: when everybody answers the same prompt, the topic says nothing about the author. `jobs/x01-recipes` tests it on a reader (`NTL_FULL=12`: only prompts with answers from at least 12 models).
+
+## Can a reader learn from the test passages?
+In a submission, the strong system could answer the test passages first, and my reader could learn from these answers before it reads them. `jobs/p01-learn-from-test` plays this through: one half of the competition prompts has labels, the other half only the public system's guesses (right for 0.807 of them), then the other way round.
+
+| Qwen3-4B reader, trained on | Alone | In pairs | In fours | Added to the public system |
+|---|---|---|---|---|
+| Labels of one half | 0.621 | 0.651 | 0.668 | +0.0055 (0.0023 to 0.0087) |
+| The same, plus guesses for the other half | 0.692 | 0.727 | 0.744 | +0.0057 (0.0032 to 0.0084) |
+
+- The reader gets much better alone (+0.073), but it mostly learns what the system knows already. Mixed in the same way, the difference is +0.0008 (90% range -0.0012 to 0.0027), so this is not worth its 12 to 16 minutes in a submission.
+- As a third opinion next to the two stages of my first reader it brings the gain from +0.0063 to +0.0080. That is within the noise, and it may be worth another look at the end.
 
 ## Faster training on a T4
 `jobs/t05-gpu-speed` times real training steps of the Qwen3-4B reader with one change after another. Scores and gradients stayed the same.

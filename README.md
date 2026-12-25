@@ -52,6 +52,7 @@ A model can score well alone and still add nothing to a strong ensemble. stupidx
 | Letter and word statistics | 0.812 | no |
 | My Qwen3-8B reader | 0.813 | yes, +0.002 (90% range 0.001 to 0.003) |
 | My Qwen3-4B reader, before and after fine-tuning averaged | **0.817** | yes, +0.006 (90% range 0.004 to 0.009) |
+| Published models that imitate the Claude, Gemini and GPT models, by [yurimizuki99](https://www.kaggle.com/datasets/yurimizuki99/ntl-claude-classlm-4b) and [sanpier](https://www.kaggle.com/datasets/sanpier/ntl-classlm-gpt4) | 0.813 | yes, +0.002, but too little to be worth the time |
 | Seven published readers by [siddhantrajhans](https://www.kaggle.com/datasets/siddhantrajhans/name-that-llm-pipeline-code), one at a time | 0.810 to 0.814 | only the best one, a two-stage 27B reader |
 
 Two thirds of that system's errors are between models of the same family, mostly Gemini 3.7 and 3.8 Flash, and the three GPT-5.6 models. The public pool is weakest for the same Gemini pair. [NOTES.md](NOTES.md) lists which sources teach these differences well. Correcting for sources that hold only one of two sibling models does not help: over 33 pairs it makes a simple judge slightly worse. Replacing the pool's own passage weights does not help either.
@@ -114,10 +115,10 @@ Two thirds of that system's errors are between models of the same family, mostly
 - [How should the passages of the public pool be weighted?](https://www.kaggle.com/code/prayag1771/ntl-c07-pool-weights) (with the weights the pool comes with)
 - [Olmo-3.1-32B in 4 bits, made on a free CPU](https://www.kaggle.com/code/prayag1771/ntl-q01-olmo-nf4) (a backup input for the public pipeline)
 - [Classic imitators: letter and word statistics for 18 authors](https://www.kaggle.com/code/prayag1771/ntl-c09-ngram-imitators)
+- [Do published imitators know something the best public system does not?](https://www.kaggle.com/code/prayag1771/ntl-c08-class-lm) (hardly)
+- [Can a reader learn from the test passages themselves?](https://www.kaggle.com/code/prayag1771/ntl-p01-learn-from-test) (much better alone, but nothing new for the ensemble)
 
-Waiting for a GPU: a test of [public models that imitate the authors](jobs/c08-class-lm), a comparison of [ways to train my own](jobs/g01-imitation-pilot), and a test whether a reader can [learn from the test passages themselves](jobs/p01-learn-from-test), with a strong system's guesses as answers.
-
-If the two tests above speak for it, the large version follows: Qwen3-4B on [two GPUs](jobs/g03-imitator-qwen3-4b) or Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu). Both are ready.
+Running: a comparison of [ways to train an imitator of my own](jobs/g01-imitation-pilot). If one of them beats a reader, the large version follows: Qwen3-4B on [two GPUs](jobs/g03-imitator-qwen3-4b) or Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu). Both are ready.
 
 Waiting for a machine: the Qwen3-14B reader ([jobs/r03-reader-qwen3-14b-tpu](jobs/r03-reader-qwen3-14b-tpu)) for a free Colab TPU, the recipe comparison ([jobs/x01-recipes](jobs/x01-recipes)) for a free GPU, and a [second session](jobs/r08-reader-qwen3-4b-more) for the Qwen3-4B reader, whose score was still rising when its time was up.
 
