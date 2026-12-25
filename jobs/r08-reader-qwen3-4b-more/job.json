@@ -19,6 +19,7 @@
   "NTL_MODEL": "Qwen/Qwen3-4B-Base",
   "NTL_TOKENS": 2048,
   "NTL_CKPT": 0,
+  "NTL_COMPILE": 1,
   "NTL_MAX_H": 9.3,
   "NTL_START": "stage1.pt",
   "NTL_SEED": 27

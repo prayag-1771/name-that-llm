@@ -1,0 +1,29 @@
+{
+ "slug": "ntl-t07-imitator-speed",
+ "competition": "name-that-llm",
+ "datasets": [],
+ "kernels": [],
+ "gpu": true,
+ "internet": true,
+ "kaggle_hours": 0.5,
+ "places": [
+  "kaggle"
+ ],
+ "notebook": true,
+ "public": true,
+ "resume": false,
+ "env": {
+  "NTL_MODEL": "Qwen/Qwen3-4B-Base",
+  "NTL_SMALL": "Qwen/Qwen3-1.7B-Base",
+  "NTL_CKPT": 0,
+  "NTL_DEPTHS": 9
+ },
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/reader.py",
+  "name-that-llm/gpu.py",
+  "name-that-llm/imitator.py"
+ ],
+ "about": "# How fast can a 4B imitator train on two free GPUs?\nPart of my work for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm). An imitator is a language model that learns to write like each of the 18 authors. Mine reads a passage once and shifts the scores of every next word for all authors at the same time.\n\nThis notebook times real training steps of Qwen3-4B with one change after another: small and large batches, fewer words at a time in the last part, and compiled layers. The trainer notices by itself when the memory is too small, and then computes some layers twice.\n\nCode: https://github.com/prayag-1771/name-that-llm"
+}

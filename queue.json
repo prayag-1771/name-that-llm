@@ -1,4 +1,5 @@
 [
+ {"notebook": "name-that-llm/submissions/s02-own-reader", "hours": 0.5},
  {"job": "name-that-llm/jobs/g01-imitation-pilot"},
  {"notebook": "name-that-llm/submissions/s01-public", "hours": 2, "from": "2026-12-26 05:31", "file": "name-that-llm/verified.flag"},
  {"job": "name-that-llm/jobs/r05-reader-phi4-tpu", "file": "name-that-llm/verified.flag"},

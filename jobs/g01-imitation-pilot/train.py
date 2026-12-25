@@ -4,7 +4,7 @@ Every design trains the same small language model on the public pool for the sam
 All are judged on the competition's own passages: how often they pick the right model of a company, and what they add to
 the published predictions of a strong public system. Finished designs are kept, so the job can continue in a later session.
 """
-import json, os, subprocess, sys, time
+import gc, json, os, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from threading import Lock
 import numpy as np
@@ -93,7 +93,11 @@ def train():
         part = (time.time() - start) / (60 * MINUTES)
         if part >= 1: break
         for g in opt.param_groups: g["lr"] = LR * min(1, max(part / 0.05, 0.02), (1 - part) / 0.2)
-        l = loss(b); (l * scale).backward()
+        try: l = loss(b); (l * scale).backward()
+        except torch.cuda.OutOfMemoryError: l = None
+        if l is None:  # outside of "except", because the error itself keeps memory in use
+            assert kind != "reader" and imitator.CKPT < 28, "the memory of the GPU is too small"
+            imitator.CKPT += 4; opt.zero_grad(set_to_none=True); gc.collect(); torch.cuda.empty_cache(); say(DESIGN, f"not enough memory, so {imitator.CKPT} layers are computed twice"); continue
         for p in learn:
             if p.grad is not None: p.grad.div_(scale)
         if torch.isfinite(torch.nn.utils.clip_grad_norm_(learn, 1.0)): opt.step(); avg = l.item() if avg is None else 0.98 * avg + 0.02 * l.item()

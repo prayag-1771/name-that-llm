@@ -10,7 +10,7 @@ Shifts   The passage is read once. The language model gives its usual scores for
 Both learn in two ways at once: to predict the next word of the true author, and to make the passage more likely under
 the true author than under the others.
 """
-import gc, os
+import os
 import numpy as np
 import torch
 from torch import nn
@@ -169,29 +169,36 @@ class Engine:
 
     def __init__(self, run, say, folder, words, end):
         """words: words.npz, see imitation.py."""
-        global CKPT; nets, self.end, self.say, self.note = [], end, say, os.path.join(run.dir, "twice.txt")  # note: how many layers rehearse() found necessary to compute twice
+        global CKPT; nets, self.end, self.say, self.note = [], end, say, os.path.join(run.dir, "twice.txt")  # note: how many layers had to be computed twice
         if os.path.exists(self.note): CKPT = int(open(self.note).read())
         for d in gpu.devices(): torch.manual_seed(1); nets.append(Shifts(folder, words["common"], words["habit"], words["seen"]).to(d))
-        self.trainer, self.gpus = gpu.Trainer(run, say, nets), len(nets); say(f"{sum(p.numel() for p in self.trainer.learn[0]) / 1e6:.1f} million trained weights on {self.gpus} GPUs")
-        if COMPILE and not CKPT:
-            X = [np.zeros(n, int) for n in [40] * 16 + [200] * 4 + [383, 40]]; gpu.compile_layers(nets, lambda n: n.lm.model.layers, (range(16), range(16, 20), [20], [21]), lambda n, g, b: n(*batch(X, b, end, self.trainer.devs[g]))[0].sum()); say("layers compiled")
+        self.trainer, self.gpus = gpu.Trainer(run, say, nets, self.relief), len(nets); say(f"{sum(p.numel() for p in self.trainer.learn[0]) / 1e6:.1f} million trained weights on {self.gpus} GPUs")
+        if COMPILE and not CKPT: self.compile()
+
+    def compile(self):
+        """Turns the layers into faster code. If that fails, they run as they are."""
+        n = TOKENS // 41; X = [np.zeros(k, int) for k in [40] * n + [TOKENS // 2 - 1] * 2 + [383, 40]]
+        try: gpu.compile_layers(self.trainer.nets, lambda n: n.lm.model.layers, (range(n), [n, n + 1], [n + 2], [n + 3]), lambda net, g, b: net(*batch(X, b, self.end, self.trainer.devs[g]))[0].sum()); self.say("layers compiled")
+        except Exception as e: self.say("layers not compiled:", repr(e)[:300]); self.plain()
+        self.trainer.tidy()
+
+    def plain(self):
+        torch.compiler.set_stance("default")
+        for net in self.trainer.nets:
+            for layer in net.lm.model.layers: layer._compiled_call_impl = None
 
     def plan(self, X, rows, seed, small=False):
         size = STEP // 2 if small else STEP; t = min(TOKENS, size); return plan(X, rows, t, self.gpus * (size // t), seed)
 
+    def relief(self):
+        """Has more layers computed twice, which needs less memory and more time."""
+        global CKPT
+        if CKPT >= len(self.trainer.nets[0].lm.model.layers): return False
+        CKPT += 4; self.plain(); open(self.note, "w").write(str(CKPT)); self.say(f"not enough memory, so {CKPT} layers are computed twice"); return True  # plain: see compile_layers in gpu.py
+
     def rehearse(self, X, y, lr):
-        """Trains on the largest batches. If they do not fit into memory, more layers are computed twice, which is slower."""
-        global CKPT; every = self.plan(X, np.arange(len(X)), 0); m = len(every[0]); big = sorted((b for s in every for b in s), key=lambda b: -len(b) * max(len(X[i]) + 1 for i in b)); plan = [big[a:a + m] for a in range(0, 3 * m, m)]
-        while True:
-            try: self.fit(X, y, plan, lr); break
-            except torch.cuda.OutOfMemoryError:
-                if CKPT >= len(self.trainer.nets[0].lm.model.layers): raise
-            CKPT += 4; torch.compiler.set_stance("default")
-            for net in self.trainer.nets:
-                net.zero_grad(set_to_none=True)
-                for layer in net.lm.model.layers: layer._compiled_call_impl = None  # no compiled code from now on
-            gc.collect(); torch.cuda.empty_cache(); self.say(f"not enough memory, so {CKPT} layers are computed twice")
-        open(self.note, "w").write(str(CKPT))
+        """Trains on the largest batches, so that a lack of memory shows now and not hours later."""
+        every = self.plan(X, np.arange(len(X)), 0); m = len(every[0]); big = sorted((b for s in every for b in s), key=lambda b: -len(b) * max(len(X[i]) + 1 for i in b)); self.fit(X, y, [big[a:a + m] for a in range(0, 3 * m, m)], lr)
 
     def fit(self, X, y, plan, lr, small=False, seed=0, **k):
         def work(net, step, g):

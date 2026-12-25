@@ -273,7 +273,7 @@ In a submission, the strong system could answer the test passages first, and my 
 | 24 layers, none recomputed, batches of 2,048 (the new setting) | **1,539** |
 
 - The reader now trains 1.3 times as fast. A step is as large as before, but it consists of two small batches per GPU instead of one large one, so nothing has to be recomputed to save memory.
-- Compiled layers (`torch.compile`) need 0.79 of the original time, which is about a tenth less than the new setting. New sequence lengths do not start another compilation. `jobs/t06-compiled-layers` tries them in the real trainer.
+- Compiled layers (`torch.compile`) need about a tenth less time. In the real trainer, with two GPUs in one program (`jobs/t06-compiled-layers`), a step takes 2.84 instead of 3.19 seconds. The loss (0.940 against 0.939) and the held-out score (0.626 against 0.622) stay the same. Compiling takes two minutes, once.
 - Compiled layers do not go together with layers that are recomputed to save memory. The setting `eager_on_recompile` keeps two threads from compiling at the same time, but with it PyTorch 2.11 also looks for compiled code inside `checkpoint()`. Now and then the two passes through a layer then differ, and the training stops with a `CheckpointError`. The code uses one or the other.
 - The limit is near. A T4 may draw 70 W, and under load its clock falls from 1,590 to 765 MHz. Matrix products alone then reach 23.5 TFLOPS, and training already uses about two thirds of that.
 

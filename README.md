@@ -104,6 +104,7 @@ Two thirds of that system's errors are between models of the same family, mostly
 - [Rehearsal of the TPU training on eight simulated chips](https://www.kaggle.com/code/prayag1771/ntl-t03-tpu-rehearsal)
 - [Imitator for a TPU, checked against the GPU version](https://www.kaggle.com/code/prayag1771/ntl-t04-imitator-jax-check)
 - [What makes a LoRA reader train faster on a T4?](https://www.kaggle.com/code/prayag1771/ntl-t05-gpu-speed) (less recomputing and a fused norm: 1.3 times)
+- [Compiled layers in a real training](https://www.kaggle.com/code/prayag1771/ntl-t06-compiled-layers) (another tenth faster, same result)
 - [Qwen3-4B reader](https://www.kaggle.com/code/prayag1771/ntl-r01-reader-qwen3-4b)
 - [Qwen3-8B reader](https://www.kaggle.com/code/prayag1771/ntl-r02-reader-qwen3-8b)
 - [Which test passages share a prompt?](https://www.kaggle.com/code/prayag1771/ntl-c01-grouping) (stopped at its time limit, half done)

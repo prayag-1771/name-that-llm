@@ -1,6 +1,6 @@
 """What the GPU trainers share: one copy of a network per GPU, and a training loop with 16-bit numbers, pacing and checkpoints."""
-import os, time
-from concurrent.futures import ThreadPoolExecutor
+import gc, os, time
+from concurrent.futures import ThreadPoolExecutor, wait
 import torch
 
 env = lambda k, d: type(d)(os.environ.get("NTL_" + k, d))
@@ -29,16 +29,23 @@ def compile_layers(nets, layers, batches, score):
 
 
 class Trainer:
-    """The first copy is trained with the gradients of all copies; the others follow it."""
+    """The first copy is trained with the gradients of all copies; the others follow it.
+    relief(): called when the memory is too small. It makes the networks need less, or returns False if it cannot."""
 
-    def __init__(self, run, say, nets):
+    def __init__(self, run, say, nets, relief=lambda: False):
+        self.relief = relief
         self.run, self.say, self.nets, self.threads = run, say, nets, ThreadPoolExecutor(len(nets)); self.learn = [[p for p in n.parameters() if p.requires_grad] for n in nets]
         self.names = [k for k, p in nets[0].named_parameters() if p.requires_grad]; self.devs = [l[0].device for l in self.learn]
 
     def everywhere(self, f, train=False):
         """f(net, g) on all GPUs at once, g is the number of the GPU."""
         for n in self.nets: n.train(train)
-        return list(self.threads.map(lambda g: f(self.nets[g], g), range(len(self.nets))))
+        jobs = [self.threads.submit(f, n, g) for g, n in enumerate(self.nets)]; wait(jobs); return [j.result() for j in jobs]
+
+    def tidy(self):
+        """Gives back the memory of unfinished steps and of earlier optimizers."""
+        for n in self.nets: n.zero_grad(set_to_none=True)
+        gc.collect(); torch.cuda.empty_cache()
 
     def get(self):
         return {k: p.detach().cpu().clone() for k, p in zip(self.names, self.learn[0])}
@@ -65,7 +72,7 @@ class Trainer:
     def fit(self, total, losses, lr, resume=False, pace=None, probe=None, each=None):
         """losses(net, step, g): the losses of GPU g's batches in a step, one after the other, each divided by the size of the whole step.
         resume: save on the way and go on from there after a break. pace: decides when to stop, from the scores that probe() gives. each: some steps, and what to do after each of them."""
-        run, say = self.run, self.say; opt = torch.optim.AdamW(self.learn[0], lr=lr, weight_decay=0.01); warm, step, scale, good, skipped, used, avg = max(1, total // 10), 0, 2.0 ** 13, 0, 0, 0.0, None
+        self.tidy(); run, say = self.run, self.say; opt = torch.optim.AdamW(self.learn[0], lr=lr, weight_decay=0.01); warm, step, scale, good, skipped, used, avg = max(1, total // 10), 0, 2.0 ** 13, 0, 0, 0.0, None
         shape = pace.lr if pace else lambda s: min((s + 1) / warm, max(0.0, (total - s) / max(1, total - warm)))
         if resume and (ck := run.load()):
             self.put(ck["net"]); opt.load_state_dict(ck["opt"]); step, scale, used = ck["step"], ck["scale"], ck["used"]; pace.load(ck["pace"]); say("resumed at step", step)
@@ -76,7 +83,12 @@ class Trainer:
             return out
         t, first = time.time(), step
         while step < total and not (pace and pace.done(step)):
-            loss = sum(self.everywhere(work, True))
+            full = False
+            try: loss = sum(self.everywhere(work, True))
+            except torch.cuda.OutOfMemoryError: full = True
+            if full:  # the same step again, with less memory; outside of "except", because the error itself keeps memory in use
+                if not self.relief(): raise RuntimeError("the memory of the GPU is too small")
+                self.tidy(); continue
             if torch.isfinite(self.gather(scale)):
                 for group in opt.param_groups: group["lr"] = lr * shape(step)
                 opt.step(); self.spread(); good += 1; avg = loss if avg is None else 0.98 * avg + 0.02 * loss
