@@ -195,7 +195,21 @@ That is far less than my own reader adds (+0.0063), and the best public notebook
 
 Reading a passage once per author is slow: five reads for a Claude passage. `imitator.py` also has a cheaper design of my own. The passage is read once, and a small trained part shifts the scores of the next word for all 18 authors at once. On a tiny model it gives the same numbers as the full calculation (largest gap 0.0002). `jobs/g01-imitation-pilot` gives both designs, and a normal reader, the same GPU time and compares them.
 
-The large version is ready for two GPUs (`jobs/g03-imitator-qwen3-4b`) and for a TPU (`jobs/g02-imitator-qwen3-14b-tpu`). Both follow the same training plan (`imitation.py`). Measured with real sizes: every word piece costs 130 KB of GPU memory per layer for Qwen3-1.7B and 216 KB for Qwen3-4B, so the 4B model has to compute most layers twice to fit on a T4.
+The pilot gave every design 45 minutes on one T4, with Qwen3-1.7B and passages of the public pool only. "Judge" is the average log-probability of the right model when the company is known, after a small head learned on other prompts (higher is better).
+
+| Design | Passages read | Judge | Added to the public system, best weight |
+|---|---|---|---|
+| One read per author, the published way | 4,663 | -1.23 | nothing |
+| **One read for all authors** | 16,408 | -0.99 | **+0.0039** (90% range 0.0013 to 0.0064) |
+| The same, and naming the author from the average state | 16,342 | -0.99 | +0.0037 (0.0017 to 0.0057) |
+| The same, 20 times the weight on predicting the next word | 17,582 | -1.00 | +0.0031 (0.0011 and up) |
+| A reader | 36,247 | -0.92 | nothing (-0.0011) |
+
+- The reader is the better judge, and still only the imitators help the system. They see something that a system made of readers does not know yet. After 45 minutes on one GPU, one of them adds more than half of what my 4B reader adds after 9 hours on two.
+- On top of my 4B reader the same small imitator adds +0.0012 to +0.0021, not proven yet. So the next question is what a larger one can do after a full session (`jobs/g03-imitator-qwen3-4b`).
+- Reading once per author loses because of the time it takes: in 45 minutes it saw a quarter of the passages.
+
+The large version is ready for two GPUs and for a TPU (`jobs/g02-imitator-qwen3-14b-tpu`). Both follow the same training plan (`imitation.py`). Measured with real sizes: every word piece costs 130 KB of GPU memory per layer for Qwen3-1.7B and 216 KB for Qwen3-4B, so the 4B model has to compute most layers twice to fit on a T4.
 
 ## Imitation without a neural network
 The oldest form of the same idea: count how often every author lets one letter or word follow another, and ask under whose habits a passage is most likely (`jobs/c09-ngram-imitators`). The tables come from all 451,789 usable pool passages and take 20 minutes on a free CPU. They never see a competition passage; only a small final head does.
