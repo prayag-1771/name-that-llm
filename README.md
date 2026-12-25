@@ -50,7 +50,7 @@ Two thirds of that system's errors are between models of the same family, mostly
 - **Folds are split by prompt**, because the test prompts are new. With random folds the same word model drops from 0.322 to 0.122, so random folds are misleading here.
 - **Test-like draws.** The hidden test seems to hold only a few passages per prompt, so scores are also measured on 300 random draws of that shape.
 - **A change counts only if it is clearly better.** `compare()` resamples whole prompts and accepts a gain only when the low end of its 90% range is above zero.
-- **Extra data is checked for leaks.** 26,637 rows of the public [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) cover the same topic as a training prompt. They are removed before training.
+- **Extra data is checked for leaks.** 26,637 rows of the public [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) cover the same topic as a training prompt. They are removed before training. Another 22,062 passages from newer public sets pass the same check and can be added; almost all of them come with a rival's answer to the same prompt.
 
 ## Files
 
@@ -84,11 +84,13 @@ Two thirds of that system's errors are between models of the same family, mostly
 - [GPU and TPU readers checked against each other](https://www.kaggle.com/code/prayag1771/ntl-t02-reader-jax-check)
 - [Qwen3-4B reader](https://www.kaggle.com/code/prayag1771/ntl-r01-reader-qwen3-4b) (running)
 - [Qwen3-8B reader](https://www.kaggle.com/code/prayag1771/ntl-r02-reader-qwen3-8b) (running)
-- [Which test passages share a prompt?](https://www.kaggle.com/code/prayag1771/ntl-c01-grouping) (running)
+- [Which test passages share a prompt?](https://www.kaggle.com/code/prayag1771/ntl-c01-grouping) (stopped at its time limit, half done)
 - [Do texts about the same topic help?](https://www.kaggle.com/code/prayag1771/ntl-c02-topic-match) (running)
 - [Does the public pool cover the hidden test's topics?](https://www.kaggle.com/code/prayag1771/ntl-c03-topic-coverage)
 - [Do readers do better on topics they met in training?](https://www.kaggle.com/code/prayag1771/ntl-c04-topic-memory)
 - [Which pool sources can be trusted for sibling models?](https://www.kaggle.com/code/prayag1771/ntl-c05-source-audit)
+- [Do public passages teach the model, or the source they came from?](https://www.kaggle.com/code/prayag1771/ntl-c06-source-bias) (running)
+- [Extra matched passages for sibling models](https://www.kaggle.com/code/prayag1771/ntl-e06-extra-data)
 
 The Qwen3-14B reader runs on a free Colab TPU, from [jobs/r03-reader-qwen3-14b-tpu](jobs/r03-reader-qwen3-14b-tpu).
 
