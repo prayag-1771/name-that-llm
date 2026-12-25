@@ -78,17 +78,19 @@ class Trainer:
             self.put(ck["net"]); opt.load_state_dict(ck["opt"]); step, scale, used = ck["step"], ck["scale"], ck["used"]; pace.load(ck["pace"]); say("resumed at step", step)
 
         def work(net, g):
+            """The loss, or None if the memory was too small. That must be noticed here: checkpoint() leaves marks in its thread, which only this thread can remove. Otherwise they keep the whole step in memory."""
             out = 0.0
-            for l in losses(net, step, g): (l * scale).backward(); out += l.item()
-            return out
+            try:
+                for l in losses(net, step, g): (l * scale).backward(); out += l.item()
+                return out
+            except torch.cuda.OutOfMemoryError: return None
         t, first = time.time(), step
         while step < total and not (pace and pace.done(step)):
-            full = False
-            try: loss = sum(self.everywhere(work, True))
-            except torch.cuda.OutOfMemoryError: full = True
-            if full:  # the same step again, with less memory; outside of "except", because the error itself keeps memory in use
+            parts = self.everywhere(work, True)
+            if None in parts:  # the same step again, with less memory
                 if not self.relief(): raise RuntimeError("the memory of the GPU is too small")
                 self.tidy(); continue
+            loss = sum(parts)
             if torch.isfinite(self.gather(scale)):
                 for group in opt.param_groups: group["lr"] = lr * shape(step)
                 opt.step(); self.spread(); good += 1; avg = loss if avg is None else 0.98 * avg + 0.02 * loss

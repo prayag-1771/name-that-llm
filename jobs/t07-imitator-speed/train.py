@@ -27,10 +27,11 @@ def clock(e, name, steps=30):
 
 
 e = I.Engine(run, say, load(BIG), words, G.Layout(tok).end); say("4B model ready")
-I.TOKENS = 512; clock(e, "batches of 512")
-I.CHUNK = 128; clock(e, "batches of 512, 128 words at a time")
-t = time.time(); e.compile(); say(f"compiling took {time.time() - t:.0f} s"); clock(e, "batches of 512, compiled")
-I.TOKENS = 1024; clock(e, "batches of 1,024, compiled only if no layer has to be computed twice")
+if os.environ.get("NTL_PART") != "large":  # the first run timed these, and then showed that the trainer could not recover from a full memory
+    I.TOKENS = 512; clock(e, "batches of 512")
+    I.CHUNK = 128; clock(e, "batches of 512, 128 words at a time"); I.CHUNK = 256
+    t = time.time(); e.compile(); say(f"compiling took {time.time() - t:.0f} s"); clock(e, "batches of 512, compiled"); e.plain()
+I.TOKENS = 1024; clock(e, "batches of 1,024")
 del e; gc.collect(); torch.cuda.empty_cache(); I.CKPT, I.TOKENS, I.CHUNK = 0, 2048, 256
 if os.path.exists(note := os.path.join(run.dir, "twice.txt")): os.remove(note)
 e = I.Engine(run, say, load(SMALL), words, G.Layout(tok).end); clock(e, "1.7B model, batches of 2,048", 10); run.finish()

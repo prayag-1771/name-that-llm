@@ -16,7 +16,8 @@
   "NTL_MODEL": "Qwen/Qwen3-4B-Base",
   "NTL_SMALL": "Qwen/Qwen3-1.7B-Base",
   "NTL_CKPT": 0,
-  "NTL_DEPTHS": 9
+  "NTL_DEPTHS": 9,
+  "NTL_PART": "large"
  },
  "files": [
   "name-that-llm/validate.py",
