@@ -25,6 +25,7 @@ INT8 = env("INT8", 0)  # 1: frozen weights in 8 bits, so that a 14B model fits o
 SEED = env("SEED", 7)  # which pool passages are drawn; the passages set aside stay the same
 BYSOURCE = env("BYSOURCE", 0)  # 1: tell the loss how common each model is in the source of a passage
 SPLIT = env("SPLIT", 1)  # chips that share one copy of the model
+SMOOTH, ONLY1 = env("SMOOTH", 0.05), env("ONLY1", 0)  # label smoothing; 1: stop after stage 1, for short trials
 SMOKE = env("SMOKE", 0)
 C, TAPS, SCALE = len(V.LABELS), 8, 2.0
 LENGTHS = (128, 192, 256, 384, 512, 768, 1024, 1664)
@@ -57,7 +58,7 @@ def scores(cfg, params, net, b, key=None):
     return f @ net["alone"] + net["out"] + c @ net["versus"]
 
 
-def losses(s, y, share, smooth=0.05):
+def losses(s, y, share, smooth=SMOOTH):
     """The loss of reader.py: cross-entropy per passage, with the log share of every model in the passage's source."""
     lp = jax.nn.log_softmax(s + share)
     return -(1 - smooth) * jnp.take_along_axis(lp, y[..., None], -1)[..., 0] - smooth * (jax.nn.softmax(share) * lp).sum(-1)
@@ -90,7 +91,7 @@ def main():
     say = lambda *a: print(f"[{time.time() - t0:6.0f}s]", *a, flush=True)
     os.makedirs(os.path.join(run.dir, "oof"), exist_ok=True); path = lambda n: os.path.join(run.dir, n)
     tag = MODEL.split("/")[-1].lower() + "-jax"; say(jax.devices()); assert SMOKE or jax.default_backend() == "tpu", "no TPU in this session"
-    folder = MODEL if os.path.isdir(MODEL) else snapshot_download(MODEL, allow_patterns=["*.json", "*.safetensors", "*.txt"]); say(MODEL, "ready")
+    folder = MODEL if os.path.isdir(MODEL) else snapshot_download(MODEL, allow_patterns=["*.json", "*.safetensors", "*.txt"], ignore_patterns=["consolidated*"]); say(MODEL, "ready")
     tok = AutoTokenizer.from_pretrained(folder); lay = G.Layout(tok)
     _, text, y, prompts = V.load(os.path.join(resumable.data("name-that-llm"), "train.csv"))
     fold, X = V.folds(prompts), G.tokenise(tok, text)
@@ -181,6 +182,8 @@ def main():
         net = fit(net, PX, pool.y, st, LR1, cw, resume=True, pace=pace, probe=lambda n: V.bacc(pool.y[hold], predict(n, PX, pool.hold)[hold].argmax(1)),
                   share=(pool.shares(plan, cw), pool.source) if BYSOURCE else None)
         keep(net, "stage1.npz"); results("stage1", test_rows(net, everything)); run.mark_done("stage1")
+    if ONLY1:
+        run.finish(); return
     if not os.path.exists(path("epochs2.txt")):  # one trial on prompts set aside from fold 0's training rows decides the epochs
         inner = np.isin(prompts, sorted(set(prompts[fold != 0]))[::5]) & (fold != 0); te, sc = np.flatnonzero(inner), []
         second_stage(np.flatnonzero(~inner & (fold != 0)), 99, 2 if SMOKE else 4,

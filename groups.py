@@ -10,8 +10,13 @@ import pandas as pd
 import validate as V
 
 SIZES = (0.35, 0.30, 0.175, 0.175)  # share of groups with 1, 2, 3 and 4 answers
+TOGETHER = (0.1, 0.4, 0.25, 0.25)  # the same for passages with known neighbours when every passage is used once
 C = len(V.LABELS)
 EXTRA = int(os.environ.get("NTL_EXTRA", 0))  # 1: add the passages of jobs/e06-extra-data and leave out the weak sources
+PLAN = os.environ.get("NTL_PLAN", "draw")  # draw: groups around randomly drawn first answers; round: every passage exactly once per round
+WEIGHT = os.environ.get("NTL_WEIGHT", "w")  # how the first answers of groups are drawn: w (by the pool's own weights), root (softer) or uniform (each passage once before any comes twice)
+MATES = os.environ.get("NTL_MATES", "any")  # w: the pool's weights also count when the other answers of a group are drawn
+TWINS = float(os.environ.get("NTL_TWINS", 0))  # share of groups in which the second answer comes from the same company as the first, if there is one
 WEAK = ("kilupy/ntl-claude-family-passages", "kilupy/ntl-18-model-corpus", "adurey/ntl-proxy-gen-20261031", "tongyuexiao/ntl-gemini-flash-37-38-collection")  # see jobs/c05-source-audit
 
 
@@ -47,6 +52,7 @@ class Pool:
     def __init__(self, near=0.2, hold_rows=3000, biggest=60, seed=8):
         p = read_pool(near); self.text, self.y = p["text"].to_numpy(), p["model"].map(V.LABELS.index).to_numpy()
         self.w, self.source = p["w"].clip(0.05, 5).to_numpy(np.float64), pd.factorize(p["source_dataset"].astype(str))[0]
+        self.draw = {"w": self.w, "root": np.sqrt(self.w), "uniform": None}[WEIGHT]
         g = pd.factorize(p["prompt_canon"])[0]; size = np.bincount(g)[g]
         self.group = np.where((size > 1) & (size <= biggest), g, -1)  # one huge "prompt" is really a pile of unknown ones
         o = np.argsort(self.group, kind="stable"); ids, start = np.unique(self.group[o], return_index=True)
@@ -62,17 +68,23 @@ class Pool:
 
     def plan(self, n, seed):
         """About n groups. Their first members are balanced over the 18 models; the others answer the same prompt."""
-        rng = np.random.default_rng(seed); first = []
+        if PLAN == "round": return self.rounds(n, seed)
+        rng, own, first = np.random.default_rng(seed), np.random.default_rng([seed, 1]), []  # own: the options must not disturb the other draws
         for c in range(C):
             i = np.flatnonzero((self.y == c) & self.free); m = n // C
-            first.append(rng.choice(i, m, replace=len(i) < m, p=self.w[i] / self.w[i].sum()))
+            if self.draw is None: first.append(np.concatenate([rng.permutation(i) for _ in range(-(-m // len(i)))])[:m])
+            else: first.append(rng.choice(i, m, replace=len(i) < m, p=self.draw[i] / self.draw[i].sum()))
         first = rng.permutation(np.concatenate(first)); rare = 1 / np.bincount(self.y, minlength=C)
         k, out = rng.choice(4, len(first), p=SIZES) + 1, []
         for i, size in zip(first, k):
             s = [int(i)]
             if size > 1 and self.group[i] >= 0:
                 m = self.members[int(self.group[i])]; key = rng.random(len(m)) ** (1 / (rare[self.y[m]] * 1e4)); used = {int(self.y[i])}
-                for j in m[np.argsort(-key)]:
+                order = m[np.argsort(-key if MATES == "any" else -(key ** (1 / self.w[m])))]
+                if TWINS and own.random() < TWINS:
+                    twin = (V.FAMILY[self.y[order]] == V.FAMILY[self.y[i]]) & (self.y[order] != self.y[i])
+                    order = np.r_[order[twin][:1], order]  # met a second time, the twin is skipped like every repeated author
+                for j in order:
                     if len(s) == size:
                         break
                     if int(self.y[j]) not in used:
@@ -80,17 +92,25 @@ class Pool:
             out.append(rng.permutation(s))
         return out
 
+    def rounds(self, n, seed):
+        """n groups in which every passage comes once before any comes twice. The loss weights of class_weights() balance the models.
+        Passages without known neighbours are read alone, so the others are mostly read together."""
+        rng, alone, out = np.random.default_rng([seed, 2]), [np.array([i]) for i in np.flatnonzero(self.free & (self.group < 0))], []
+        while len(out) < n:
+            g = alone + [s for m in self.members.values() if self.free[m[0]] for s in split(m, self.y, rng, sizes=TOGETHER)]; out += [g[j] for j in rng.permutation(len(g))]
+        return out[:n]
+
     def shares(self, plan, cw):
         """Log share of every model in each source, counted the way the loss weights the passages of this plan."""
         rows = np.concatenate(plan); n = np.zeros(self.source.max() + 1, int)  # sources that this plan never draws keep a row of the table
         return shares(np.r_[self.source[rows], np.arange(len(n))], np.r_[self.y[rows], n], np.r_[cw[self.y[rows]], np.zeros(len(n))])
 
 
-def split(rows, y, rng, size=None):
+def split(rows, y, rng, size=None, sizes=SIZES):
     """Cut the answers to one prompt into groups with different authors. size=None draws the size like in training."""
     rest, out = list(rng.permutation(rows)), []
     while rest:
-        k, s, later = size or int(rng.choice(4, p=SIZES)) + 1, [], []
+        k, s, later = size or int(rng.choice(4, p=sizes)) + 1, [], []
         for i in rest:
             if len(s) < k and all(y[i] != y[j] for j in s): s.append(int(i))
             else: later.append(i)

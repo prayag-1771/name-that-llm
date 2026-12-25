@@ -25,6 +25,8 @@ GROUPS, TOKENS = env("GROUPS", 300_000), env("TOKENS", 4096)
 LR1, LR2, MAX_H, PROBES = env("LR1", 2e-4), env("LR2", 5e-5), env("MAX_H", 8.0), env("PROBES", 12)
 CKPT, HOLD = env("CKPT", 99), env("HOLD", 2000)  # layers recomputed to save memory; rows set aside for pacing
 BYSOURCE = env("BYSOURCE", 0)  # 1: tell the loss how common each model is in the source of a passage
+SEED = env("SEED", 7)  # which pool passages are drawn; the passages set aside stay the same
+SMOOTH, ONLY1 = env("SMOOTH", 0.05), env("ONLY1", 0)  # label smoothing; 1: stop after stage 1, for short trials
 SMOKE = env("SMOKE", 0)  # a few minutes with little data, to test the whole path
 C, TARGETS = len(V.LABELS), ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj")
 
@@ -75,7 +77,7 @@ class Reader(nn.Module):
         return self.alone(F.dropout(f, 0.1, self.training)) + self.versus(F.dropout(f - centre[grp], 0.1, self.training))
 
 
-def losses(scores, y, share, smooth=0.05):
+def losses(scores, y, share, smooth=SMOOTH):
     """Cross-entropy per passage. share: log share of every model in the passage's source, or 0 if all are equally common."""
     lp = (scores + share).log_softmax(-1)
     return -(1 - smooth) * lp.gather(1, y[:, None])[:, 0] - smooth * (share.softmax(-1) * lp).sum(-1)
@@ -87,7 +89,7 @@ def main():
     os.makedirs(os.path.join(run.dir, "oof"), exist_ok=True); path = lambda n: os.path.join(run.dir, n)
     devs = [d for d in env("DEVICES", ",".join(f"cuda:{g}" for g in range(torch.cuda.device_count()))).split(",") if d]
     tag, gpus = MODEL.split("/")[-1].lower(), len(devs); assert gpus, "no GPU"
-    folder = snapshot_download(MODEL, allow_patterns=["*.json", "*.safetensors", "*.txt"]); say(MODEL, "downloaded,", gpus, torch.cuda.get_device_name(0))
+    folder = MODEL if os.path.isdir(MODEL) else snapshot_download(MODEL, allow_patterns=["*.json", "*.safetensors", "*.txt"], ignore_patterns=["consolidated*"]); say(MODEL, "ready,", gpus, torch.cuda.get_device_name(0))
     tok = AutoTokenizer.from_pretrained(folder); lay = G.Layout(tok)
     _, text, y, prompts = V.load(os.path.join(resumable.data("name-that-llm"), "train.csv"))
     fold, X, threads = V.folds(prompts), G.tokenise(tok, text), ThreadPoolExecutor(gpus)
@@ -199,17 +201,17 @@ def main():
             t = time.time(); m = [[np.array(big[a:a + 4])] * max(1, TOKENS // lay.length(X)(big[a:a + 4])) for a in range(0, 4 * gpus, 4)]
             fit(X, y, [m] * 4, LR1); say(f"largest batches: {(time.time() - t) / 4:.1f} s/step, peak memory GB", [round(torch.cuda.max_memory_allocated(d) / 1e9, 1) for d in devs])
             assert np.isfinite(predict(X, G.split_all(everything[:40], y, prompts, 0))[:40]).all(); put(start); say("rehearsal passed")
-        pool = G.Pool(hold_rows=600 if SMOKE else HOLD); plan = pool.plan(3600 if SMOKE else GROUPS, 7); cw = G.class_weights(plan, pool.y)
-        PX = G.tokenise(tok, pool.text) if not SMOKE else None
-        if SMOKE:
-            use = np.unique(np.concatenate(plan + pool.hold)); PX = [None] * len(pool.y)
-            for i, x in zip(use, G.tokenise(tok, pool.text[use])): PX[i] = x
+        pool = G.Pool(hold_rows=600 if SMOKE else HOLD); plan = pool.plan(3600 if SMOKE else GROUPS, SEED); cw = G.class_weights(plan, pool.y)
+        use = np.unique(np.concatenate(plan + pool.hold)); PX = [None] * len(pool.y)
+        for i, x in zip(use, G.tokenise(tok, pool.text[use])): PX[i] = x
         st = G.steps([plan], lay.length(PX), TOKENS, gpus, np.random.default_rng(11))
         say(f"{len(plan)} groups, {sum(map(len, plan))} passages, {len(st)} steps; class weights", cw.round(2).tolist())
         hold = np.concatenate(pool.hold); pace = Pace(len(st), max_hours=MAX_H)
         fit(PX, pool.y, st, LR1, cw, resume=True, pace=pace, probe=lambda: V.bacc(pool.y[hold], predict(PX, pool.hold)[hold].argmax(1)),
             share=(pool.shares(plan, cw), pool.source) if BYSOURCE else None)
         torch.save(get(), path("stage1.pt")); results("stage1", test_rows(everything)); run.mark_done("stage1")
+    if ONLY1:
+        run.finish(); return
     if not os.path.exists(path("epochs2.txt")):  # one trial on prompts set aside from fold 0's training rows decides the epochs
         inner = np.isin(prompts, sorted(set(prompts[fold != 0]))[::5]) & (fold != 0); te, scores = np.flatnonzero(inner), []
         second_stage(np.flatnonzero(~inner & (fold != 0)), 99, 2 if SMOKE else 4,
