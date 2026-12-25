@@ -97,6 +97,7 @@ Two thirds of that system's errors are between models of the same family, mostly
 - [Extra matched passages for sibling models](https://www.kaggle.com/code/prayag1771/ntl-e06-extra-data)
 - [How should the passages of the public pool be weighted?](https://www.kaggle.com/code/prayag1771/ntl-c07-pool-weights) (with the weights the pool comes with)
 - [Olmo-3.1-32B in 4 bits, made on a free CPU](https://www.kaggle.com/code/prayag1771/ntl-q01-olmo-nf4) (a backup input for the public pipeline)
+- [Classic imitators: letter and word statistics for 18 authors](https://www.kaggle.com/code/prayag1771/ntl-c09-ngram-imitators) (running)
 
 Waiting for a GPU: a test of [public models that imitate the authors](jobs/c08-class-lm), and a comparison of [ways to train my own](jobs/g01-imitation-pilot).
 

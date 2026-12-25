@@ -1,0 +1,26 @@
+{
+ "slug": "ntl-c09-ngram-imitators",
+ "competition": "name-that-llm",
+ "datasets": [
+  "crtproduction/name-that-llm-open-pool",
+  "stupidxie/ntl-e11b-audit-oofs"
+ ],
+ "kernels": [
+  "prayag1771/ntl-e01-pool-audit"
+ ],
+ "gpu": false,
+ "internet": true,
+ "kaggle_hours": 4,
+ "places": [
+  "kaggle"
+ ],
+ "notebook": true,
+ "public": true,
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/stack.py",
+  "name-that-llm/jobs/c08-class-lm/study.py"
+ ],
+ "about": "# Classic imitators: letter and word statistics for 18 authors\nA test for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm) that needs no neural network and no GPU. For every author, a table says how often one letter or word follows the ones before it. A passage then gets a probability under every author.\n\n- **Three views:** plain letters, words, and a style view in which only common words and punctuation survive, so that the topic disappears.\n- **Learned from:** the whole public [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) by crtproduction, without passages on a training topic.\n- **Judged on:** the competition's own passages, alone and added to the [published predictions](https://www.kaggle.com/datasets/stupidxie/ntl-e11b-audit-oofs) of a strong public system by stupidxie's team.\n\nCode: https://github.com/prayag-1771/name-that-llm"
+}
