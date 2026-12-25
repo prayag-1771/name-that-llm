@@ -55,6 +55,17 @@ class Lora(nn.Module):
         return self.base(x) + 2.0 * F.linear(F.linear(x, self.a.to(x.dtype)), self.b.to(x.dtype))
 
 
+def rank_of(state):
+    """The rank of trained LoRA layers, read from their weights."""
+    return next(len(v) for k, v in state.items() if k.endswith(".a"))
+
+
+def widened(state, rank=0):
+    """Trained weights for a reader with a larger rank (default: RANK). They compute the same as before; the new part starts like any untrained LoRA layer."""
+    more = max(0, (rank or RANK) - rank_of(state))
+    return {k: torch.cat([v, torch.empty(more, v.shape[1]).uniform_(-1, 1) / v.shape[1] ** 0.5]) if k.endswith(".a") else torch.cat([v, torch.zeros(len(v), more)], 1) if k.endswith(".b") else v for k, v in state.items()}
+
+
 class Reader(nn.Module):
     def __init__(self, folder):
         super().__init__()
@@ -225,7 +236,7 @@ def main():
     if COMPILE and not CKPT: compile_layers()
     if not run.is_done("stage1"):
         if not run.state.get("ckpt"):
-            if START: put(torch.load(G.find(START))); say("going on from", G.find(START))
+            if START: put(widened(torch.load(G.find(START)))); say("going on from", G.find(START))
             start, big = get(), sorted(range(len(X)), key=lambda i: -len(X[i]))[:40]
             t = time.time(); m = [[np.array(big[a:a + 4])] * max(1, TOKENS // lay.length(X)(big[a:a + 4])) for a in range(0, 4 * gpus, 4)]
             fit(X, y, [m] * 4, LR1); say(f"largest batches: {(time.time() - t) / 4:.1f} s/step, peak memory GB", [round(torch.cuda.max_memory_allocated(d) / 1e9, 1) for d in devs])

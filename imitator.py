@@ -20,6 +20,7 @@ from transformers import AutoModelForCausalLM
 
 import gpu
 import groups as G
+import reader
 import validate as V
 from groups import habits
 from reader import Lora, TARGETS, fused_norms
@@ -122,6 +123,7 @@ def trained(folder, weights, words, devs):
     weights: .pt from a GPU or .npz from a TPU; words: words.npz of the same training."""
     z = np.load(words); state = from_tpu(weights) if str(weights).endswith(".npz") else torch.load(weights, map_location="cpu"); import packed
     if packed.is_packed(folder): folder, state = packed.Language(folder, weights, devs), {k: v for k, v in state.items() if not k.startswith("lm.")}
+    else: reader.RANK = reader.rank_of(state)
     state.pop("warm", None); net = Shifts(folder, z["common"], z["habit"], z["seen"] if "seen" in z else None, sum(k.startswith("norms.") for k in state) // 2, state["turn"].shape[2], "sharp.weight" in state, False); mine = {k: p for k, p in net.named_parameters() if p.requires_grad}
     assert set(mine) == set(state), "these weights belong to another imitator"
     with torch.no_grad():

@@ -62,7 +62,7 @@ def read(folder, weights, texts, group, tokens=8192, keep=24, devs=None, kinds=(
     split: GPUs that share one copy of a packed model. While one works on a batch, the next one can start another."""
     devs = devs or [f"cuda:{g}" for g in range(torch.cuda.device_count())]; group = np.asarray(group); weights = [weights] if isinstance(weights, str) else list(weights)
     tok = AutoTokenizer.from_pretrained(folder); lay, X, packed = G.Layout(tok), G.tokenise(tok, texts), K.is_packed(folder)
-    if not packed: T.KEEP = keep
+    if not packed: T.KEEP, T.RANK = keep, T.rank_of(load_weights(weights[0]))
     nets = [K.Packed(folder, weights[0], devs[g:g + split]) for g in range(0, len(devs), split)] if packed else [T.Reader(folder).to(d).eval() for d in devs]
     plans = {"alone": [np.array([i]) for i in range(len(texts))], "group": pieces(group)}; out = {}
     for w, kind in ((w, kind) for w in weights for kind in kinds):

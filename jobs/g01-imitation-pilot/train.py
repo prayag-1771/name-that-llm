@@ -23,7 +23,9 @@ DESIGNS = {"reader": {"kind": "reader"},                                # looks 
            "one read, faster": {"kind": "shifts"},                      # one read for all authors
            "faster, four pieces": {"kind": "shifts", "pieces": 4},      # the author must also be found from every quarter of a passage
            "faster, siblings only": {"kind": "shifts", "inside": 1},    # learns to choose inside a company only
-           "faster, sharpness": {"kind": "shifts", "sharp": 1}}         # authors may also differ in how closely they follow what the model expects
+           "faster, sharpness": {"kind": "shifts", "sharp": 1},         # authors may also differ in how closely they follow what the model expects
+           "faster, learning rate 4e-4": {"kind": "shifts", "lr": 4e-4},  # twice as high
+           "faster, rank 64": {"kind": "shifts", "rank": 64}}           # a larger trained part, usually 16
 FIRST = ("one read", "one read, and reader", "one read, more imitation")  # trained with the first version of imitator.py: same calculation, but slower. Two also named the author like a reader, or gave the next word 20 times the weight
 DESIGNS = {k: v for k, v in DESIGNS.items() if k in env("ONLY", ";".join(DESIGNS)).split(";")}
 csv = os.path.join(resumable.data("name-that-llm"), "train.csv"); _, text, y, prompts = V.load(csv); t0 = time.time(); say = lambda *a: print(f"[{time.time() - t0:5.0f}s]", *a, flush=True)
@@ -62,7 +64,7 @@ def train():
     import imitator
     import reader
     z, how, dev = np.load(f"{DATA}/data.npz"), DESIGNS[DESIGN], DEVICE; kind, yp, w = how["kind"], z["y"], z["w"]; X, T, N, folder = Texts(z["ids"], z["start"]), Texts(z["test"], z["test_start"]), Texts(z["names"], z["name_start"]), env("FOLDER", "")
-    torch.manual_seed(1); lay = G.Layout(AutoTokenizer.from_pretrained(folder))
+    torch.manual_seed(1); lay, lr = G.Layout(AutoTokenizer.from_pretrained(folder)), how.get("lr", LR); reader.RANK = how.get("rank", reader.RANK)
     net = (reader.Reader(folder) if kind == "reader" else imitator.Names(folder) if kind == "names" else imitator.Shifts(folder, z["common"], z["habit"], z["seen"], sharp=how.get("sharp", 0), warm=how.get("pieces", 1) > 1)).to(dev); learn = [p for p in net.parameters() if p.requires_grad]
     put = lambda a: torch.as_tensor(a, device=dev)
 
@@ -86,13 +88,13 @@ def train():
         lp, row = read(X, rows, authors); grid = torch.full((n, 5), -1e4, device=dev).index_put((at, slot), net.verdict(lp, row, who)); true = who == t[at]; keep = true[row]; own, row = lp[keep], at[row[keep]]
         return F.cross_entropy(grid, slot[true]) - (own / torch.bincount(row, minlength=n)[row]).sum() / n  # mean per word, then per passage
 
-    opt = torch.optim.AdamW(learn, lr=LR, weight_decay=0.01); rng = np.random.default_rng(7); scale, step, seen, skipped, avg = 2.0 ** 13, 0, 0, 0, None
+    opt = torch.optim.AdamW(learn, lr=lr, weight_decay=0.01); rng = np.random.default_rng(7); scale, step, seen, skipped, avg = 2.0 ** 13, 0, 0, 0, None
     rows = rng.permutation(np.concatenate([rng.choice(np.flatnonzero(yp == c), 12_000, p=w[yp == c] / w[yp == c].sum()) for c in (PAIRED if kind == "names" or how.get("inside") else range(C))]))
     size, reads = X.size + (12 if kind == "names" else 3), np.array([len(f) for f in FAMILY])[yp] if kind == "names" else np.ones(len(yp), int); net.train(); start = time.time()
     for b in batches(rows, size, reads, rng):
         part = (time.time() - start) / (60 * MINUTES)
         if part >= 1: break
-        for g in opt.param_groups: g["lr"] = LR * min(1, max(part / 0.05, 0.02), (1 - part) / 0.2)
+        for g in opt.param_groups: g["lr"] = lr * min(1, max(part / 0.05, 0.02), (1 - part) / 0.2)
         try: l = loss(b); (l * scale).backward()
         except torch.cuda.OutOfMemoryError: l = None
         if l is None:  # outside of "except", because the error itself keeps memory in use
