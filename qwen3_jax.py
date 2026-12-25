@@ -1,4 +1,4 @@
-"""Qwen3 and its relatives (Qwen2.5, Mistral, Llama 2, Phi-4) in plain JAX, for training LoRA text classifiers on TPUs.
+"""Qwen3 and its relatives (Qwen2.5, Mistral, Llama 2, Phi-4, Seed-OSS) in plain JAX, for training LoRA text classifiers on TPUs.
 
 Layers are stacked and scanned, so compiling is quick and memory stays low. `bidirectional` drops the
 causal mask: a reader that classifies a finished passage may look at all of it.
