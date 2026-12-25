@@ -1,0 +1,7 @@
+{
+ "slug": "ntl-s01-public",
+ "public_notebook": "research/nb/ntllm-0778-four-bicl-gemma4-w55-pair",
+ "private": true,
+ "readers": [],
+ "about": "# Safety net: a public pipeline, unchanged\nA private copy of [ntllm 0778 four bicl gemma4 w55 pair](https://www.kaggle.com/code/posuto/ntllm-0778-four-bicl-gemma4-w55-pair) by posuto, to check that it runs on my account. All credit belongs to posuto and to the authors named in the cells below."
+}

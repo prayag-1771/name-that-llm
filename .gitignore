@@ -1,6 +1,8 @@
 # competition data and other people's notebooks are never uploaded
 data/
 research/
+# built notebooks contain a public notebook of other people; only my settings are kept
+submissions/*/
 # run artefacts
 out/
 laptop/
