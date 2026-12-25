@@ -121,6 +121,15 @@ Many pool sources hold only one model of a sibling pair, so a judge could learn 
 - A first small test on Gemini 3.7 against 3.8 Flash had pointed the other way. On the full pool that pair also gets worse, from 0.648 to 0.606.
 - The readers keep the correction as an option, but it stays off.
 
+## Training on a TPU
+- Kaggle gives TPUs only to accounts that passed the identity check ([staff answer](https://www.kaggle.com/discussions/general/670573)). Without it the session silently starts on a CPU.
+- The trainer uses all eight chips of a Kaggle TPU at once. On simulated chips, scores and gradients match the GPU reader, and a run that is stopped halfway ends with exactly the same weights as one without a break (`jobs/t02-reader-jax-check`, `jobs/t03-tpu-rehearsal`).
+
+## What would help the strong public system most?
+Measured by giving the public system a perfect answer to one question at a time:
+- A perfect detector for one model is worth 0.039 for gemini-3.7-flash, 0.033 for gemini-3.8-flash, 0.027 for claude-fable-5, 0.023 for gpt-5.6-sol and 0.022 for gpt-5.6-terra. For qwen3.8-max it is worth only 0.010.
+- Reading passages with the real Qwen3.8-Max weights adds nothing to it: +0.0003, 90% range -0.0005 to 0.0010.
+
 ## Best public notebooks, checked on 25 December 2026
 - [0.773](https://www.kaggle.com/code/omerfarukmerey/0-773-four-bi-cluster-readers-gemma-4-31b-nf4) by omerfarukmerey uses four large cluster readers. Two of its inputs are private.
 - [ntllm 0778](https://www.kaggle.com/code/posuto/ntllm-0778-four-bicl-gemma4-w55-pair) by posuto uses public copies of those two inputs and adds a Qwen3-14B pair reader. The score is taken from its title; I have not run it yet.

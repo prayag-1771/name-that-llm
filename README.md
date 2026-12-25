@@ -83,6 +83,7 @@ Two thirds of that system's errors are between models of the same family, mostly
 - [ModernBERT-base, longer training](https://www.kaggle.com/code/prayag1771/ntl-e05-modernbert-paced)
 - [Qwen3 and its relatives in JAX, checked against the originals](https://www.kaggle.com/code/prayag1771/ntl-t01-qwen3-jax-check)
 - [GPU and TPU readers checked against each other](https://www.kaggle.com/code/prayag1771/ntl-t02-reader-jax-check)
+- [Rehearsal of the TPU training on eight simulated chips](https://www.kaggle.com/code/prayag1771/ntl-t03-tpu-rehearsal)
 - [Qwen3-4B reader](https://www.kaggle.com/code/prayag1771/ntl-r01-reader-qwen3-4b) (running)
 - [Qwen3-8B reader](https://www.kaggle.com/code/prayag1771/ntl-r02-reader-qwen3-8b) (running)
 - [Which test passages share a prompt?](https://www.kaggle.com/code/prayag1771/ntl-c01-grouping) (stopped at its time limit, half done)
