@@ -125,6 +125,7 @@ Many pool sources hold only one model of a sibling pair, so a judge could learn 
 
 ## Training on a TPU
 - Kaggle gives TPUs only to accounts that passed the identity check ([staff answer](https://www.kaggle.com/discussions/product-announcements/670573)). Without it the session silently starts on a CPU.
+- Which readers fit is worked out in advance by compiling one training step without weights (`jobs/t03-tpu-rehearsal/fit.py`). With packs of 4,096 tokens, all 40 layers of Qwen3-14B or Phi-4 need two chips per copy (about 11.7 of 16 GB each). All 40 layers of Mistral-24B need four (9.4 GB), and so do all 64 layers of Qwen2.5-32B (12.8 GB).
 - The trainer uses all eight chips of a Kaggle TPU at once. On simulated chips, scores and gradients match the GPU reader, and a run that is stopped halfway ends with exactly the same weights as one without a break (`jobs/t02-reader-jax-check`, `jobs/t03-tpu-rehearsal`).
 
 ## What would help the strong public system most?
@@ -134,7 +135,9 @@ Measured by giving the public system a perfect answer to one question at a time:
 
 ## Best public notebooks, checked on 25 December 2026
 - [0.773](https://www.kaggle.com/code/omerfarukmerey/0-773-four-bi-cluster-readers-gemma-4-31b-nf4) by omerfarukmerey uses four large cluster readers. Two of its inputs are private.
-- [ntllm 0778](https://www.kaggle.com/code/posuto/ntllm-0778-four-bicl-gemma4-w55-pair) by posuto uses public copies of those two inputs and adds a Qwen3-14B pair reader. The score is taken from its title; I have not run it yet.
+- [ntllm 0780](https://www.kaggle.com/code/posuto/ntllm-0780-five-bicl-pair-merged) by posuto uses public copies of those two inputs, adds a Qwen3-14B pair reader, and reads with a fifth cluster model, Olmo-3.1-32B. All its inputs are public. The score is taken from its title; I have not run it yet. My safety net is built on it.
+- Reading six answers at a time instead of four changes little: [0.770](https://www.kaggle.com/code/artkoo/0-770-bi-cluster-readers-improved-groups-of-6) against 0.769 for the same three readers.
+- Its 4-bit Olmo comes from [another notebook](https://www.kaggle.com/code/zehaozhao/ntl-prequant-olmo). `jobs/q01-olmo-nf4` makes the same copy on a free CPU, as a backup.
 
 ## Leaderboard on 25 December 2026
 11,378 teams. First place 0.857, second 0.848, eleventh 0.834, median 0.677.

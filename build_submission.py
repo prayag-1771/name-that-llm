@@ -3,7 +3,7 @@
     python build_submission.py submissions/s01-public.json
 
 The public notebook is not part of this repository. Download it first, for example:
-    kaggle kernels pull posuto/ntllm-0778-four-bicl-gemma4-w55-pair -p research/nb/ntllm-0778-four-bicl-gemma4-w55-pair -m
+    kaggle kernels pull posuto/ntllm-0780-five-bicl-pair-merged -p research/nb/ntllm-0780-five-bicl-pair-merged -m
 Its credits stay in the notebook. Every change is checked: if the public notebook is not as expected, nothing is built.
 """
 import glob, json, os, sys
