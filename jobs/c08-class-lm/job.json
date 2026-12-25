@@ -13,7 +13,7 @@
  "internet": true,
  "vram_gb": 14,
  "data_gb": 1.5,
- "kaggle_hours": 1.6,
+ "kaggle_hours": 1.2,
  "colab_hours": 3,
  "places": [
   "kaggle",

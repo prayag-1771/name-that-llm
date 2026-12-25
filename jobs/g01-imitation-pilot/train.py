@@ -18,12 +18,12 @@ env = lambda k, d: type(d)(os.environ.get("NTL_" + k, d))
 MODEL, MINUTES, TOKENS, LR, EVERY = env("MODEL", "Qwen/Qwen3-1.7B-Base"), env("MINUTES", 45.0), env("TOKENS", 2048), env("LR", 2e-4), env("EVERY", 1)
 DATA, DESIGN, C, END = env("DATA", "/tmp/pilot"), env("DESIGN", ""), len(V.LABELS), 151643  # END: Qwen's neutral token, starts every passage
 FAMILY = [np.flatnonzero(V.FAMILY == V.FAMILY[c]) for c in range(C)]; PAIRED = [c for c in range(C) if len(FAMILY[c]) > 1]
-DESIGNS = {"reader": {"kind": "reader"},                                                      # looks at the whole passage and names the author
-           "names": {"kind": "names", "lm": 1},                                               # one read per author, the published way
+DESIGNS = {"names": {"kind": "names", "lm": 1},                                               # one read per author, the published way
            "one read": {"kind": "shifts", "lm": 1},                                           # one read for all authors
+           "one read, and reader": {"kind": "shifts", "lm": 1, "pooled": True},               # one model that does both
            "one read, more imitation": {"kind": "shifts", "lm": 20},                          # lm: weight of predicting the next word against picking the author
-           "one read, siblings only": {"kind": "shifts", "lm": 1, "inside": True},            # learns to choose inside a company only
-           "one read, and reader": {"kind": "shifts", "lm": 1, "pooled": True}}               # one model that does both
+           "reader": {"kind": "reader"},                                                      # looks at the whole passage and names the author
+           "one read, siblings only": {"kind": "shifts", "lm": 1, "inside": True}}            # learns to choose inside a company only
 DESIGNS = {k: v for k, v in DESIGNS.items() if k in env("ONLY", ";".join(DESIGNS)).split(";")}
 csv = os.path.join(resumable.data("name-that-llm"), "train.csv"); _, text, y, prompts = V.load(csv); t0 = time.time(); say = lambda *a: print(f"[{time.time() - t0:5.0f}s]", *a, flush=True)
 
