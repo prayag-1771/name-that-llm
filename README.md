@@ -2,7 +2,7 @@
 
 My solution for the Kaggle competition [Name That LLM](https://www.kaggle.com/competitions/name-that-llm): given a passage of 40 to 250 words, say which of 18 language models wrote it. The metric is balanced accuracy, and random guessing scores 0.056. The competition closes on 14 January 2027.
 
-**Status:** the baseline and three encoders are done. Two larger readers (Qwen3-4B and 8B) are training on Kaggle GPUs. A Qwen3-14B reader and a comparison of training recipes wait for a free Colab machine. Phi-4, Qwen2.5-32B and Seed-OSS-36B readers are ready for a Kaggle TPU. Nothing has been submitted yet.
+**Status:** the baseline and three encoders are done. Two larger readers (Qwen3-4B and 8B) are training on Kaggle GPUs. Next comes a different kind of model, one that imitates the authors instead of naming them. Phi-4, Qwen2.5-32B and Seed-OSS-36B readers are ready for a Kaggle TPU. A Qwen3-14B reader and a comparison of training recipes wait for a free Colab machine. Nothing has been submitted yet.
 
 ## Results
 
@@ -42,6 +42,7 @@ A model can score well alone and still add nothing to a strong ensemble. stupidx
 | Added to the public system (0.811 on these draws) | Best result | Proven gain? |
 |---|---|---|
 | My three encoders averaged | 0.811 | no |
+| Seven published readers by [siddhantrajhans](https://www.kaggle.com/datasets/siddhantrajhans/name-that-llm-pipeline-code), one at a time | 0.810 to 0.814 | only the best one, a two-stage 27B reader |
 
 Two thirds of that system's errors are between models of the same family, mostly Gemini 3.7 and 3.8 Flash, and the three GPT-5.6 models. The public pool is weakest for the same Gemini pair. [NOTES.md](NOTES.md) lists which sources teach these differences well. Correcting for sources that hold only one of two sibling models does not help: over 33 pairs it makes a simple judge slightly worse. Replacing the pool's own passage weights does not help either.
 
@@ -95,6 +96,8 @@ Two thirds of that system's errors are between models of the same family, mostly
 - [Extra matched passages for sibling models](https://www.kaggle.com/code/prayag1771/ntl-e06-extra-data)
 - [How should the passages of the public pool be weighted?](https://www.kaggle.com/code/prayag1771/ntl-c07-pool-weights) (with the weights the pool comes with)
 - [Olmo-3.1-32B in 4 bits, made on a free CPU](https://www.kaggle.com/code/prayag1771/ntl-q01-olmo-nf4) (a backup input for the public pipeline)
+
+Waiting for a GPU: a test of [public models that imitate the authors](jobs/c08-class-lm).
 
 Waiting for a machine: the Qwen3-14B reader ([jobs/r03-reader-qwen3-14b-tpu](jobs/r03-reader-qwen3-14b-tpu)) for a free Colab TPU, and the recipe comparison ([jobs/x01-recipes](jobs/x01-recipes)) for a free GPU.
 

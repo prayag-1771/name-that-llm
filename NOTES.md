@@ -149,6 +149,38 @@ Measured by giving the public system a perfect answer to one question at a time:
 - Reading passages with the real Qwen3.8-Max weights adds nothing to it: +0.0003, 90% range -0.0005 to 0.0010.
 - A different final decision does not help either. Class adjustments learned on other prompts change it by 0.0001 (90% range -0.0007 to 0.0009), and forcing all classes to be chosen equally often costs 0.027 to 0.103. The system is already well balanced.
 
+## Would another reader help?
+siddhantrajhans published the honest out-of-fold predictions of seven readers ([code and predictions](https://www.kaggle.com/datasets/siddhantrajhans/name-that-llm-pipeline-code), Apache 2.0). Mixed into the public system (0.8108) they show what a further reader of each kind is worth:
+
+| Reader | Alone | Added to the system | 90% range above zero? |
+|---|---|---|---|
+| Qwen2.5-14B | 0.587 | +0.0003 | no |
+| Qwen3-8B | 0.614 | +0.0008 | no |
+| Qwen3-14B | 0.621 | -0.0008 | no |
+| Qwen3-14B, reads groups | 0.649 | +0.0003 | no |
+| Qwen3.8-27B, first 32 layers | 0.622 | +0.0001 | no |
+| Qwen3.8-27B, stage 1 | 0.642 | +0.0012 | no |
+| Qwen3.8-27B, both stages | 0.669 | +0.0028 | yes (0.0005 to 0.0052) |
+| All seven averaged | 0.675 | +0.0008 | no |
+
+A reader has to reach roughly 0.67 to 0.70 alone before it adds anything. My 4B and 8B readers will not get there, so they serve as tests of the method. The large ones need a TPU.
+
+## Models that imitate the authors
+Instead of naming the author, a language model learns to write like each author. A passage is then read once under every author's name, and the name that makes it most likely wins. This looks at a passage in a different way than a reader does, and it is used only to choose between models of one company.
+
+- [sanpier](https://www.kaggle.com/datasets/sanpier/ntl-classlm-gpt4) trained Qwen3-4B on 34,760 passages by GPT-5.5 and GPT-5.6. Reported: 0.672 alone on the four models. A strong system went from 0.713 to 0.748 on them, and from 0.730 to 0.733 on the leaderboard.
+- longkang2132 published code and measurements ([runner](https://www.kaggle.com/datasets/longkang2132/ntl-exp061-runner-v3-pub)) for the same idea on the whole pool. Reported: after 4% of the pool, one fold of a 0.778 system rose to 0.791.
+- [siddhantrajhans' write-up](https://www.kaggle.com/competitions/name-that-llm/discussion/767293) reports +0.012 offline and +0.007 on the leaderboard for such models trained on the pool.
+- I tested the predictions of one weak model of this kind ([harshitakumari256](https://www.kaggle.com/datasets/harshitakumari256/ntl-atlas-bundle), CC BY-SA). It picks the right GPT model in only 50% of the cases, against 84% for the public system, and still adds 0.002 there. That is as much as a reader that is right in 74%.
+- In this test, random numbers can add about 0.001 by luck. Gains below 0.002 mean nothing.
+
+`jobs/c08-class-lm` measures the published models on the public system. If they help, I will train a stronger one.
+
+## Is there more public data?
+- I compared 24 newer public sets with the [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) (version 23, 18 December). Nearly all of them are already in it. Only about 7,000 to 10,000 passages are new.
+- The pool marks its own doubtful rows. In version 23 no passage is left that could be Gemini 3.8 Flash under the name of 3.7, a mix-up that happened when one route silently switched models.
+- [One participant](https://www.kaggle.com/competitions/name-that-llm/discussion/749447) reports that half the pool costs about one point, while 50% more public rows change nothing. How a text was generated matters more than how much there is.
+
 ## Best public notebooks, checked on 25 December 2026
 - [0.773](https://www.kaggle.com/code/omerfarukmerey/0-773-four-bi-cluster-readers-gemma-4-31b-nf4) by omerfarukmerey uses four large cluster readers. Two of its inputs are private.
 - [ntllm 0780](https://www.kaggle.com/code/posuto/ntllm-0780-five-bicl-pair-merged) by posuto uses public copies of those two inputs, adds a Qwen3-14B pair reader, and reads with a fifth cluster model, Olmo-3.1-32B. All its inputs are public. The score is taken from its title; I have not run it yet. My safety net is built on it.
