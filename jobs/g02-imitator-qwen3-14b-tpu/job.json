@@ -22,13 +22,15 @@
   "NTL_PROBES": 20,
   "NTL_SEED": 57,
   "NTL_MAX_H": 5.5,
-  "TORCH_DEVICE_BACKEND_AUTOLOAD": 0
+  "TORCH_DEVICE_BACKEND_AUTOLOAD": 0,
+  "NTL_LR1": 0.0003
  },
  "files": [
   "name-that-llm/validate.py",
   "name-that-llm/groups.py",
   "name-that-llm/qwen3_jax.py",
   "name-that-llm/tpu.py",
+  "name-that-llm/imitation.py",
   "name-that-llm/imitator_jax.py"
  ],
  "about": "# A 14B language model that imitates 18 authors in one read\nTrained on a Kaggle TPU for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm).\n\n- **Idea:** instead of naming the author of a finished passage, the model learns how every author would continue each sentence. The author under whom the whole passage is most likely wins.\n- **One read:** the passage is read once. Qwen3-14B scores all possible next words, and a small trained part shifts the scores of the 16,384 most common words for each of the 18 authors. Published models of this kind read a passage once per author.\n- **What is trained:** small LoRA layers on all 40 layers and the shifting part. The original weights stay frozen, in 8 bits.\n- **Stage 1** learns from the public Open Pool, without any row about the topic of a training prompt. **Stage 2** fine-tunes on the competition data, once per fold. Folds are split by prompt.\n- **Eight chips:** every copy of the model is spread over two chips, and all copies work on each step.\n- **Training length is chosen, not guessed:** prompts set aside from the pool are scored during training, and training winds down when the score stops improving or time runs out.\n\nData: [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) by crtproduction. Overlap check: [pool audit](https://www.kaggle.com/code/prayag1771/ntl-e01-pool-audit). Imitating the authors with a language model is a known idea in this competition, for example [sanpier's GPT model](https://www.kaggle.com/datasets/sanpier/ntl-classlm-gpt4); the one-read design and the code are my own. Code: https://github.com/prayag-1771/name-that-llm"

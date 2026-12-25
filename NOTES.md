@@ -180,6 +180,8 @@ Instead of naming the author, a language model learns to write like each author.
 
 Reading a passage once per author is slow: five reads for a Claude passage. `imitator.py` also has a cheaper design of my own. The passage is read once, and a small trained part shifts the scores of the next word for all 18 authors at once. On a tiny model it gives the same numbers as the full calculation (largest gap 0.0002). `jobs/g01-imitation-pilot` gives both designs, and a normal reader, the same GPU time and compares them.
 
+The large version is ready for two GPUs (`jobs/g03-imitator-qwen3-4b`) and for a TPU (`jobs/g02-imitator-qwen3-14b-tpu`). Both follow the same training plan (`imitation.py`). Measured with real sizes: every word piece costs 130 KB of GPU memory per layer for Qwen3-1.7B and 216 KB for Qwen3-4B, so the 4B model has to compute most layers twice to fit on a T4.
+
 ## Imitation without a neural network
 The oldest form of the same idea: count how often every author lets one letter or word follow another, and ask under whose habits a passage is most likely (`jobs/c09-ngram-imitators`). The tables come from all 451,789 usable pool passages and take 20 minutes on a free CPU. They never see a competition passage; only a small final head does.
 

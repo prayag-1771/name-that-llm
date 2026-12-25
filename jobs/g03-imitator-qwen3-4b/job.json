@@ -1,0 +1,35 @@
+{
+ "slug": "ntl-g03-imitator-qwen3-4b",
+ "competition": "name-that-llm",
+ "datasets": [
+  "crtproduction/name-that-llm-open-pool"
+ ],
+ "kernels": [
+  "prayag1771/ntl-e01-pool-audit"
+ ],
+ "gpu": true,
+ "internet": true,
+ "vram_gb": 14,
+ "data_gb": 0.3,
+ "kaggle_hours": 11.4,
+ "notebook": true,
+ "public": true,
+ "env": {
+  "NTL_MODEL": "Qwen/Qwen3-4B-Base",
+  "NTL_DEPTHS": 9,
+  "NTL_TOKENS": 2048,
+  "NTL_CKPT": 28,
+  "NTL_SEED": 67,
+  "NTL_MAX_H": 8,
+  "NTL_CHUNK": 128
+ },
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/reader.py",
+  "name-that-llm/gpu.py",
+  "name-that-llm/imitation.py",
+  "name-that-llm/imitator.py"
+ ],
+ "about": "# A language model that imitates 18 authors in one read\nTrained on two Kaggle T4 GPUs for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm).\n\n- **Idea:** instead of naming the author of a finished passage, the model learns how every author would continue each sentence. The author under whom the whole passage is most likely wins.\n- **One read:** the passage is read once. Qwen3-4B scores all possible next words, and a small trained part shifts the scores of the 16,384 most common words for each of the 18 authors. Published models of this kind read a passage once per author.\n- **What is trained:** small LoRA layers on all 36 layers and the shifting part. The original weights stay frozen.\n- **Stage 1** learns from the public Open Pool, without any row about the topic of a training prompt. **Stage 2** fine-tunes on the competition data, once per fold. Folds are split by prompt.\n- **Training length is chosen, not guessed:** prompts set aside from the pool are scored during training, and training winds down when the score stops improving or time runs out.\n\nData: [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) by crtproduction. Overlap check: [pool audit](https://www.kaggle.com/code/prayag1771/ntl-e01-pool-audit). Imitating the authors with a language model is a known idea in this competition, for example [sanpier's GPT model](https://www.kaggle.com/datasets/sanpier/ntl-classlm-gpt4); the one-read design and the code are my own. Code: https://github.com/prayag-1771/name-that-llm"
+}

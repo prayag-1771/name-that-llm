@@ -25,13 +25,14 @@
   "NTL_MODEL": "Qwen/Qwen3-1.7B-Base",
   "NTL_MINUTES": 45,
   "NTL_TOKENS": 2048,
-  "NTL_CKPT": 0
+  "NTL_CKPT": 4
  },
  "files": [
   "name-that-llm/validate.py",
   "name-that-llm/groups.py",
   "name-that-llm/stack.py",
   "name-that-llm/reader.py",
+  "name-that-llm/gpu.py",
   "name-that-llm/imitator.py",
   "name-that-llm/jobs/c08-class-lm/study.py"
  ],

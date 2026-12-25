@@ -67,8 +67,9 @@ Two thirds of that system's errors are between models of the same family, mostly
 | [reader.py](reader.py) | Trains a Qwen3 reader on two GPUs, with pacing and checkpoints |
 | [reader_jax.py](reader_jax.py) | The same reader for a TPU; all chips work on every step |
 | [imitator.py](imitator.py) | Language models that learn to write like every author, and ask under whose name a passage is most likely |
-| [imitator_jax.py](imitator_jax.py) | The one-read imitator for a TPU, with both training stages |
-| [tpu.py](tpu.py) | What the TPU trainers share: the chips, fixed batch shapes, and a training loop that survives breaks |
+| [imitator_jax.py](imitator_jax.py) | The one-read imitator for a TPU |
+| [imitation.py](imitation.py) | Trains the one-read imitator on GPUs or a TPU: public pool, then competition data, once per fold |
+| [gpu.py](gpu.py), [tpu.py](tpu.py) | Training loops for several GPUs and for all chips of a TPU, with pacing and checkpoints |
 | [grouping.py](grouping.py) | Guesses which test passages share a prompt |
 | [predict.py](predict.py) | Runs trained readers on new passages, offline |
 | [packed.py](packed.py) | Runs large readers trained on a TPU on GPUs, with the frozen weights in 8 bits |
@@ -105,7 +106,7 @@ Two thirds of that system's errors are between models of the same family, mostly
 
 Waiting for a GPU: a test of [public models that imitate the authors](jobs/c08-class-lm), and a comparison of [ways to train my own](jobs/g01-imitation-pilot).
 
-Waiting for a TPU: a [Qwen3-14B imitator](jobs/g02-imitator-qwen3-14b-tpu), if the two tests above speak for it.
+If the two tests above speak for it, the large version follows: Qwen3-4B on [two GPUs](jobs/g03-imitator-qwen3-4b) or Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu). Both are ready.
 
 Waiting for a machine: the Qwen3-14B reader ([jobs/r03-reader-qwen3-14b-tpu](jobs/r03-reader-qwen3-14b-tpu)) for a free Colab TPU, and the recipe comparison ([jobs/x01-recipes](jobs/x01-recipes)) for a free GPU.
 

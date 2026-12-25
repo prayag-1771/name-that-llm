@@ -1,27 +1,21 @@
 """The one-read imitator of imitator.py for TPUs, in JAX: same calculation, same scores.
 
 Every passage is read once, alone. The language model scores all possible next words, a small trained part shifts these
-scores for each of the 18 authors, and the evidence of all words is added up. Stage 1 learns from the Open Pool, stage 2
-from the competition data, once per fold. All layers of the model are needed, because it has to predict words.
+scores for each of the 18 authors, and the evidence of all words is added up. All layers of the model are needed, because
+it has to predict words. imitation.py says what is trained on which data.
 """
-import os, time
 import numpy as np
 import jax, jax.numpy as jnp
-from huggingface_hub import snapshot_download
-from transformers import AutoTokenizer
 
 import groups as G
+import imitation
 import qwen3_jax as Q
-import resumable
 import validate as V
-from pacing import Pace, choose_epochs
 from tpu import COPIES, MESH, PARTS, SAME, Trainer, env, keep, room, stored
 
-MODEL, RANK, INT8, TOKENS = env("MODEL", "Qwen/Qwen3-14B-Base"), env("RANK", 16), env("INT8", 1), env("TOKENS", 4096)  # TOKENS: per copy of the model
-DEPTHS, PLACES = env("DEPTHS", 8), env("PLACES", 64)  # layers that the shifting part looks at, evenly spaced; its size
-PASSAGES, HOLD, SEED = env("PASSAGES", 1_500_000), env("HOLD", 2000), env("SEED", 7)  # most passages to read in stage 1; passages set aside for pacing
-LR1, LR2, MAX_H, IMITATE = env("LR1", 3e-4), env("LR2", 5e-5), env("MAX_H", 5.5), env("IMITATE", 1.0)  # IMITATE: weight of predicting the next word against picking the author
-TOKENS2, ONLY1, SMOKE = env("TOKENS2", max(512, TOKENS // COPIES)), env("ONLY1", 0), env("SMOKE", 0)
+RANK, INT8, TOKENS = env("RANK", 16), env("INT8", 1), env("TOKENS", 4096)  # TOKENS: per copy of the model
+TOKENS2 = env("TOKENS2", max(512, TOKENS // COPIES))  # the same for stage 2, where the data is small and needs small steps
+DEPTHS, PLACES, IMITATE = env("DEPTHS", 8), env("PLACES", 64), env("IMITATE", 1.0)  # layers that the shifting part looks at, evenly spaced; its size; weight of predicting the next word against picking the author
 C, SCALE = len(V.LABELS), 2.0
 LENGTHS, BLOCKS = (64, 96, 128, 160, 192, 224, 256, 320, 384), 16  # all lengths can be cut into BLOCKS parts: scores for the whole vocabulary are too large to be kept at once
 
@@ -81,84 +75,48 @@ def arrays(X, rows, slot, end, tokens=TOKENS):
     return {**b, "slot": slot[b["word"]].astype(np.int32)}
 
 
-def draw(pool, n, seed):
-    """n passages, balanced over the authors, drawn by the pool's own weights."""
-    rng, rows = np.random.default_rng(seed), []
-    for c in range(C): i = np.flatnonzero((pool.y == c) & pool.free); rows.append(rng.choice(i, n // C, replace=len(i) < n // C, p=pool.w[i] / pool.w[i].sum()))
-    return rng.permutation(np.concatenate(rows))
+class Engine:
+    def __init__(self, run, say, folder, common, habit, end):
+        say(jax.devices()); assert imitation.SMOKE or jax.default_backend() == "tpu", "no TPU in this session"
+        cfg, params = Q.load(folder, jnp.bfloat16, None, bool(INT8), Q.placement(MESH), head=True); params = ready(params, common); assert cfg["num_hidden_layers"] % DEPTHS == 0, "the layers cannot be cut into DEPTHS equal parts"
+        self.params, self.end, self.slot = params, end, np.full(len(params["head"]), -1); self.slot[common] = np.arange(len(common)); self.net = jax.device_put(init(jax.random.key(1), cfg, params, habit), SAME)
+        self.trainer = Trainer(run, say, params, lambda params, net, b, key: loss(cfg, params, net, b)); size = lambda t, f: sum(f(a) for a in jax.tree.leaves(t))
+        say(f"{size(self.net, lambda a: a.size) / 1e6:.1f} million trained weights, model GB {size(params, lambda a: a.nbytes) / 1e9:.1f}, {COPIES} copies over {MESH.size} chips")
 
+        @jax.jit
+        def answer(params, net, b):
+            lp = evidence(cfg, params, net, b); return jax.nn.log_softmax(verdict(net, lp)), (lp - lp.mean(-1, keepdims=True)).astype(jnp.float16)
+        self.answer = answer
 
-def main():
-    run, t0 = resumable.Run(), time.time(); say = lambda *a: print(f"[{time.time() - t0:6.0f}s]", *a, flush=True); path = lambda n: os.path.join(run.dir, n); tag = MODEL.split("/")[-1].lower() + "-imitator"
-    say(jax.devices()); assert SMOKE or jax.default_backend() == "tpu", "no TPU in this session"; os.makedirs(path("oof"), exist_ok=True)
-    folder = MODEL if os.path.isdir(MODEL) else snapshot_download(MODEL, allow_patterns=["*.json", "*.safetensors", "*.txt"], ignore_patterns=["consolidated*"]); say(MODEL, "ready")
-    tok = AutoTokenizer.from_pretrained(folder); end, cut = G.Layout(tok).end, lambda texts: G.tokenise(tok, texts, LENGTHS[-1] - 1); _, text, y, prompts = V.load(os.path.join(resumable.data("name-that-llm"), "train.csv")); fold, X = V.folds(prompts), cut(text)
-    if first := not run.is_done("stage1"):
-        pool = G.Pool(hold_rows=600 if SMOKE else HOLD); PX = cut(pool.text); hold = np.flatnonzero(~pool.free); say("pool in word pieces")
-        if not os.path.exists(path("words.npz")):
-            common, habit = G.habits(np.concatenate(PX), np.r_[0, np.cumsum([len(x) for x in PX])], pool.y, pool.w * pool.free); np.savez(path("words.npz"), common=common, habit=habit)
-    z = np.load(path("words.npz")); common = z["common"]; cfg, params = Q.load(folder, jnp.bfloat16, None, bool(INT8), Q.placement(MESH), head=True); params = ready(params, common)
-    assert cfg["num_hidden_layers"] % DEPTHS == 0, "the layers cannot be cut into DEPTHS equal parts"; slot = np.full(len(params["head"]), -1); slot[common] = np.arange(len(common))
-    net = jax.device_put(init(jax.random.key(1), cfg, params, z["habit"]), SAME); trainer = Trainer(run, say, params, lambda params, net, b, key: loss(cfg, params, net, b))
-    say(f"{sum(a.size for a in jax.tree.leaves(net)) / 1e6:.1f} million trained weights, model GB {sum(a.nbytes for a in jax.tree.leaves(params)) / 1e9:.1f}, {COPIES} copies over {MESH.size} chips")
+    def plan(self, X, rows, seed, small=False):
+        t = TOKENS2 if small else TOKENS; return [np.concatenate(m[0]) for m in G.steps([[np.array([i]) for i in rows]], lambda s: fixed(1 + len(X[s[0]])), t, 1, np.random.default_rng(seed), room(t))]
 
-    @jax.jit
-    def answer(params, net, b):
-        lp = evidence(cfg, params, net, b); return jax.nn.log_softmax(verdict(net, lp)), (lp - lp.mean(-1, keepdims=True)).astype(jnp.float16)
+    def fit(self, X, y, plan, lr, small=False, probe=None, each=None, **k):
+        def make(step):
+            r = plan[step]; b = arrays(X, r, self.slot, self.end, TOKENS2 if small else TOKENS); n = len(b["ids"]); author, weight = np.zeros(n, np.int32), np.zeros(n, np.float32); author[:len(r)], weight[:len(r)] = y[r], 1
+            return {**b, "author": author, "weight": weight}
 
-    def steps(X, rows, seed, tokens):
-        return [np.concatenate(m[0]) for m in G.steps([[np.array([i]) for i in rows]], lambda s: fixed(1 + len(X[s[0]])), tokens, 1, np.random.default_rng(seed), room(tokens))]
+        def now(f):
+            def g(net): self.net = net; return f()
+            return g
+        self.net = self.trainer.fit(self.net, len(plan), make, lr, probe=probe and now(probe), each=each and (each[0], now(each[1])), **k)
 
-    def predict(net, X, rows, words=None):
-        """Log-probabilities of the authors. words: also collect how much better each author explains each word than the average author."""
+    def predict(self, X, rows, words=None):
         out, wait = np.full((len(X), C), np.nan, np.float32), []
 
         def take():
             r, (p, w) = wait.pop(0); out[r] = np.asarray(p)[:len(r)]
-            if words is not None: w = np.asarray(w); words.update({int(i): w[k, :len(X[i])] for k, i in enumerate(r)})
-        for r in steps(X, rows, 0, TOKENS):
-            wait.append((r, answer(params, net, jax.device_put(arrays(X, r, slot, end), PARTS))))
+            if words is not None: w = np.asarray(w); words.update({int(i): w[k, :len(X[i])].copy() for k, i in enumerate(r)})
+        for r in self.plan(X, rows, 0):
+            wait.append((r, self.answer(self.params, self.net, jax.device_put(arrays(X, r, self.slot, self.end), PARTS))))
             if len(wait) > 20: take()
         while wait: take()
         return out
 
-    def feed(X, y, plan, tokens):
-        def make(step):
-            r = plan[step]; b = arrays(X, r, slot, end, tokens); author, weight = np.zeros(len(b["ids"]), np.int32), np.zeros(len(b["ids"]), np.float32); author[:len(r)], weight[:len(r)] = y[r], 1; return {**b, "author": author, "weight": weight}
-        return make
-
-    def results(kind, p, words):
-        r = V.report(y, p, prompts, fold); V.save_oof(path("oof"), f"{tag}_{kind}", p, r); say(kind, r)
-        np.savez_compressed(path(f"words_{kind}.npz"), words=np.concatenate([words[i] for i in range(len(y))]), start=np.r_[0, np.cumsum([len(x) for x in X])])
-
-    def second_stage(rows, seed, epochs, each=None):
-        if run.out_of_time(): run.pause({})
-        rows = rows[:200] if SMOKE else rows; plan = [steps(X, np.random.default_rng([seed, e]).permutation(rows), seed * 100 + e, TOKENS2) for e in range(epochs)]
-        ends = set(np.cumsum([len(e) for e in plan]).tolist()); plan = [s for e in plan for s in e]
-        return trainer.fit(stored(path("stage1.npz"), net), len(plan), feed(X, y, plan, TOKENS2), LR2, each=(ends, each) if each else None, seed=seed)
-
-    everything = np.arange(len(y))
-    if first:
-        rows = draw(pool, SMOKE or PASSAGES, SEED); plan = steps(PX, rows, 11, TOKENS); say(f"{len(rows)} passages, {len(np.unique(rows))} different ones, {len(plan)} steps")
-        net = trainer.fit(net, len(plan), feed(PX, pool.y, plan, TOKENS), LR1, resume=True, pace=Pace(len(plan), max_hours=MAX_H), probe=lambda n: V.bacc(pool.y[hold], predict(n, PX, hold)[hold].argmax(1)))
-        keep(path("stage1.npz"), net); words = {}; results("stage1", predict(net, X, everything, words), words); run.mark_done("stage1")
-    if ONLY1: run.finish(); return
-    if not os.path.exists(path("epochs2.txt")):  # one trial on prompts set aside from fold 0's training rows decides the epochs
-        inner = np.isin(prompts, sorted(set(prompts[fold != 0]))[::5]) & (fold != 0); te, sc = np.flatnonzero(inner), []
-        second_stage(np.flatnonzero(~inner & (fold != 0)), 99, 2 if SMOKE else 4, lambda n: sc.append(V.bacc(y[te], predict(n, X, te)[te].argmax(1))))
-        open(path("epochs2.txt"), "w").write(str(choose_epochs(sc))); say("score after each epoch:", np.round(sc, 4))
-    epochs2 = int(open(path("epochs2.txt")).read())
-    for k in range(V.N_FOLDS):
-        if not run.is_done(f"fold{k}"):
-            te, words = np.flatnonzero(fold == k), {}; p = predict(second_stage(np.flatnonzero(fold != k), 1 + k, epochs2), X, te, words)[te]
-            np.savez_compressed(path(f"fold{k}.npz"), p=p, words=np.concatenate([words[i] for i in te])); say(f"fold {k}", round(V.bacc(y[te], p.argmax(1)), 4)); run.mark_done(f"fold{k}")
-    p, words = np.zeros((len(y), C), np.float32), {}
-    for k in range(V.N_FOLDS):
-        z, te = np.load(path(f"fold{k}.npz")), np.flatnonzero(fold == k); p[te] = z["p"]; words.update(zip(te.tolist(), np.split(z["words"], np.cumsum([len(X[i]) for i in te])[:-1])))
-    results("both", p, words); print("gain from stage 2:", V.compare(y, p, np.load(path(f"oof/{tag}_stage1.npy")), prompts))
-    if not run.is_done("final"): keep(path("final.npz"), second_stage(everything, 9, epochs2)); run.mark_done("final")
-    run.finish()
+    def save(self, path): keep(path + ".npz", self.net)
+    def load(self, path): self.net = stored(path + ".npz", self.net)
+    def memory(self): return max((d.memory_stats() or {}).get("peak_bytes_in_use", 0) for d in jax.local_devices()) / 1e9
 
 
-if __name__ == "__main__":
-    main()
+def main():
+    imitation.main(Engine)

@@ -18,12 +18,15 @@ from torch.nn import functional as F
 from torch.utils.checkpoint import checkpoint
 from transformers import AutoModelForCausalLM
 
+import gpu
+import groups as G
 import validate as V
 from groups import habits
 from reader import Lora, TARGETS
 
 env = lambda k, d: type(d)(os.environ.get("NTL_" + k, d))
 PLACES, DEPTHS, CHUNK = env("PLACES", 64), env("DEPTHS", 8), env("CHUNK", 256)  # size of the part that shifts scores; layers it looks at; words worked on at a time
+TOKENS, CKPT, IMITATE = env("TOKENS", 2048), env("CKPT", 0), env("IMITATE", 1.0)  # word pieces per GPU and step; layers recomputed to save memory; weight of predicting the next word against picking the author
 C = len(V.LABELS)
 
 
@@ -42,7 +45,7 @@ def states(lm, ids, depths=()):
     def run(layer, x):
         y = layer(x, attention_mask=None, position_ids=pos, position_embeddings=turn); return y[0] if isinstance(y, tuple) else y
     for n, layer in enumerate(lm.layers, 1):
-        x = checkpoint(run, layer, x, use_reentrant=False, preserve_rng_state=False) if lm.training and env("CKPT", 0) else run(layer, x)
+        x = checkpoint(run, layer, x, use_reentrant=False, preserve_rng_state=False) if lm.training and n <= CKPT else run(layer, x)
         if n in depths: out.append(x)
     return out, lm.norm(x)
 
@@ -111,3 +114,47 @@ class Names(nn.Module):
 
     def verdict(self, lp, row, who):
         return torch.zeros(len(who), device=lp.device).index_add(0, row, lp) * 0.3 * (10 * self.heat).exp() + 10 * self.base[who]
+
+
+class Engine:
+    """Trains Shifts on all GPUs of the machine, see imitation.py."""
+
+    def __init__(self, run, say, folder, common, habit, end):
+        nets, self.end = [], end
+        for d in gpu.devices(): torch.manual_seed(1); nets.append(Shifts(folder, common, habit).to(d))
+        self.trainer, self.gpus = gpu.Trainer(run, say, nets), len(nets); say(f"{sum(p.numel() for p in self.trainer.learn[0]) / 1e6:.1f} million trained weights on {self.gpus} GPUs")
+
+    def plan(self, X, rows, seed, small=False):
+        return [[np.concatenate(b) for b in m] for m in G.steps([[np.array([i]) for i in rows]], lambda s: 1 + len(X[s[0]]), TOKENS // 2 if small else TOKENS, self.gpus, np.random.default_rng(seed))]
+
+    def batch(self, X, rows, g):
+        ids = np.full((len(rows), 1 + max(len(X[i]) for i in rows)), self.end, np.int64); mask = np.zeros(ids.shape, bool)
+        for r, i in enumerate(rows): ids[r, 1:len(X[i]) + 1] = X[i]; mask[r, 1:len(X[i]) + 1] = True
+        return [torch.from_numpy(a).to(self.trainer.devs[g]) for a in (ids, mask)]
+
+    def fit(self, X, y, plan, lr, small=False, seed=0, **k):
+        def losses(net, step, g):
+            for rows in plan[step][g::self.gpus]:
+                lp, row, _ = net(*self.batch(X, rows, g)); n = len(rows); t = torch.as_tensor(y[rows], device=lp.device); own = lp.gather(1, t[row][:, None])[:, 0]
+                write = torch.zeros(n, device=lp.device).index_add(0, row, own) / torch.bincount(row, minlength=n)  # mean per word
+                yield (F.cross_entropy(net.verdict(lp, row, n), t, reduction="sum") - IMITATE * write.sum()) / sum(map(len, plan[step]))
+        self.trainer.fit(len(plan), losses, lr, **k)
+
+    def predict(self, X, rows, words=None):
+        out, todo = np.full((len(X), C), np.nan, np.float32), [b for m in self.plan(X, rows, 0) for b in m]
+
+        @torch.no_grad()
+        def work(net, g):
+            for r in todo[g::self.gpus]:
+                lp, row, _ = net(*self.batch(X, r, g)); out[r] = net.verdict(lp, row, len(r)).log_softmax(1).cpu().numpy()
+                if words is not None: d = (lp - lp.mean(1, keepdim=True)).half().cpu().numpy(); words.update({int(i): w.copy() for i, w in zip(r, np.split(d, np.cumsum([len(X[i]) for i in r])[:-1]))})
+        self.trainer.everywhere(work); return out
+
+    def save(self, path): torch.save(self.trainer.get(), path + ".pt")
+    def load(self, path): self.trainer.put(torch.load(path + ".pt"))
+    def memory(self): return max((torch.cuda.max_memory_allocated(d) for d in self.trainer.devs if d.type == "cuda"), default=0) / 1e9
+
+
+def main():
+    import imitation
+    imitation.main(Engine)
