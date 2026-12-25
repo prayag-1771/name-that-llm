@@ -20,3 +20,4 @@ date,job,method,folds,cv_balanced_accuracy,public_lb,notes
 2026-12-25,trial,Qwen3-8B reader after 6354 pool passages,5 by prompt,0.4331,,"short speed trial, stage 1 only; alone 0.365, pairs 0.420, fours 0.442; groups by known prompt"
 2026-12-25,stack,three encoders mixed into the public e11b system,60 public draws,0.8110,,"public system alone 0.8108; no share between 5% and 40% gives a proven gain, so the encoders do not go into the final notebook"
 2026-12-25,c02-topic-match,new head on texts about the judged topics,5 by prompt,0.5497,,"ModernBERT stage 1 alone 0.5483; the same number of texts on other topics 0.5475; same against other topics -0.005 (90% range -0.014 to 0.004), so matching topics does not help"
+2026-12-25,stack,class adjustments on the public e11b system,60 public draws,0.8110,,"public system alone 0.8108; learned on other prompts +0.0001 (90% range -0.0007 to 0.0009); equal numbers per class -0.027 to -0.103; not used"

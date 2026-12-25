@@ -125,13 +125,15 @@ Many pool sources hold only one model of a sibling pair, so a judge could learn 
 
 ## Training on a TPU
 - Kaggle gives TPUs only to accounts that passed the identity check ([staff answer](https://www.kaggle.com/discussions/product-announcements/670573)). Without it the session silently starts on a CPU.
-- Which readers fit is worked out in advance by compiling one training step without weights (`jobs/t03-tpu-rehearsal/fit.py`). With packs of 4,096 tokens, all 40 layers of Qwen3-14B or Phi-4 need two chips per copy (about 11.7 of 16 GB each). All 40 layers of Mistral-24B need four (9.4 GB), and so do all 64 layers of Qwen2.5-32B (12.8 GB).
+- Which readers fit is worked out in advance by compiling one training step without weights (`jobs/t03-tpu-rehearsal/fit.py`). With packs of 4,096 tokens, all 40 layers of Qwen3-14B or Phi-4 need two chips per copy (about 11.7 of 16 GB each). All 40 layers of Mistral-24B need four (9.4 GB), and so do all 64 layers of Qwen2.5-32B (12.8 GB). With only the first 40 layers, Qwen2.5-32B takes 9.7 GB and Seed-OSS-36B 10.8 GB on four chips.
+- Three readers are ready to start: Phi-4 (`jobs/r05-reader-phi4-tpu`), Qwen2.5-32B (`jobs/r06-reader-qwen2.5-32b-tpu`) and Seed-OSS-36B (`jobs/r07-reader-seed-oss-36b-tpu`). The public cluster readers use neither of the last two.
 - The trainer uses all eight chips of a Kaggle TPU at once. On simulated chips, scores and gradients match the GPU reader, and a run that is stopped halfway ends with exactly the same weights as one without a break (`jobs/t02-reader-jax-check`, `jobs/t03-tpu-rehearsal`).
 
 ## What would help the strong public system most?
 Measured by giving the public system a perfect answer to one question at a time:
 - A perfect detector for one model is worth 0.039 for gemini-3.7-flash, 0.033 for gemini-3.8-flash, 0.027 for claude-fable-5, 0.023 for gpt-5.6-sol and 0.022 for gpt-5.6-terra. For qwen3.8-max it is worth only 0.010.
 - Reading passages with the real Qwen3.8-Max weights adds nothing to it: +0.0003, 90% range -0.0005 to 0.0010.
+- A different final decision does not help either. Class adjustments learned on other prompts change it by 0.0001 (90% range -0.0007 to 0.0009), and forcing all classes to be chosen equally often costs 0.027 to 0.103. The system is already well balanced.
 
 ## Best public notebooks, checked on 25 December 2026
 - [0.773](https://www.kaggle.com/code/omerfarukmerey/0-773-four-bi-cluster-readers-gemma-4-31b-nf4) by omerfarukmerey uses four large cluster readers. Two of its inputs are private.
