@@ -8,12 +8,15 @@ always learned on other prompts than the ones it is used on.
 Contributors knew the training prompts and wrote for them, but nobody knows the prompts of the hidden test. The honest
 number is therefore the one from sources that never aimed at the training prompts.
 """
+import multiprocessing as mp
 import os, re, time
+from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
 from scipy.optimize import minimize
-from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, HashingVectorizer, TfidfVectorizer
+from sklearn.preprocessing import normalize
 
 import groups as G
 import resumable
@@ -55,15 +58,16 @@ use = np.unique(np.concatenate([f[0].ravel() for f in found.values()])); texts =
 
 
 def alike(view):
-    cut, span = VIEWS[view]; v = TfidfVectorizer(tokenizer=cut, token_pattern=None, lowercase=False, ngram_range=span, min_df=2, sublinear_tf=True, dtype=np.float32); A = v.fit_transform(texts); B = v.transform(text); out = {}
+    """TF-IDF likeness of every passage and its closest pool passages. Phrases are counted by number instead of by name, because a dictionary of all phrases would not fit into memory."""
+    cut, span = VIEWS[view]; H = HashingVectorizer(tokenizer=cut, token_pattern=None, lowercase=False, ngram_range=span, n_features=2 ** 23, alternate_sign=False, norm=None, dtype=np.float32); A, B, out = H.transform(texts), H.transform(text), {}
+    n = np.bincount(A.indices, minlength=A.shape[1]); weight = np.where(n < 2, 0, np.log((1 + A.shape[0]) / (1 + n)) + 1).astype(np.float32)  # what only one pool passage says tells nothing
+    for M in (A, B): M.data = (1 + np.log(M.data)) * weight[M.indices]; normalize(M, copy=False)
     for name, (r, _) in found.items():
         i, j = np.repeat(np.arange(N), K), np.searchsorted(use, r.ravel()); out[name] = np.concatenate([np.asarray(B[i[a:a + 40000]].multiply(A[j[a:a + 40000]]).sum(1)).ravel() for a in range(0, len(i), 40000)]).reshape(N, K).astype(np.float32)
     return view, out
 
 
-# separate processes would each need a copy of the texts, so they are started as threads of the system by fork
-import multiprocessing as mp
-with mp.get_context("fork").Pool(4) as pool: likeness = dict(pool.map(alike, VIEWS))
+with ProcessPoolExecutor(4, mp.get_context("fork")) as pool: likeness = dict(pool.map(alike, VIEWS))  # fork: all four see the same texts without copying them
 say("likeness ready")
 
 
