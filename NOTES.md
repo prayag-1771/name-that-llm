@@ -330,6 +330,16 @@ From one [long thread](https://www.kaggle.com/competitions/name-that-llm/discuss
 
 What follows for me: whatever I add must be fast, and it must replace something or fit into the last hour. An imitator that reads each passage once fits that better than another reader.
 
+[prvsiyan's notebook](https://www.kaggle.com/code/prvsiyan/a-fable-of-unchosen-words) marks every choice as measured, documented or guessed (read on 26 December). Its author's numbers:
+
+- **The prompt groups matter.** Readers only, nothing else changed: 0.653 on the leaderboard with groups from embeddings, 0.696 with groups from shared words. In a whole pipeline with two cluster readers the word groups scored 0.760, 0.760 and 0.759, the embedding groups 0.767 and 0.748. The best public notebooks use the embedding groups. `jobs/c15-prompt-groups` now compares both public ways with my pair model.
+- **Some runs lose about 0.02 for a reason nobody has found.** One build scored 0.767, 0.748, 0.767 and 0.749, an earlier one 0.758 and 0.733. A finished run keeps its score, so at the end I should pick runs that went well and submit the best build more than once.
+- The reader team's weights and equal weights are the same on 3,008 fresh passages (0.668 and 0.667), and weights fitted on one half of the prompts lost on the other. So the published weights stay, although equal ones looked better in my own test.
+- **There is time.** For 4,000 passages: prompt groups 14 minutes, Phi-4 and Qwen3-14B 28, Mistral 24, Gemma 49, the 27B reader 66, DeBERTa and word statistics 20, GLM 73, Kimi 63, the rest 7. A pipeline with four cluster readers therefore takes about 5.7 hours, or 6.9 in a session that is 20% slower. That leaves room for one or two more large readers of my own.
+- On 3,240 passages from other setups only the GLM stage helped clearly (+0.041). The typography rule cost 0.007 there, because new Gemini texts contain long dashes; on the leaderboard it did not hurt. The other late stages were within the noise.
+
+The readers' own team describes its [test-like draws](https://www.kaggle.com/datasets/stupidxie/ntl-e11b-audit-oofs) in the same way as I use them: two to four answers per prompt. In its full-size simulation (4,000 passages) its careful grouping leaves 45% of the passages alone, although all of them have company. The system still loses only 0.002 to 0.007 by that.
+
 ## Is there more public data?
 - I compared 24 newer public sets with the [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) (version 23, 18 December). Nearly all of them are already in it. Only about 7,000 to 10,000 passages are new.
 - The pool marks its own doubtful rows. In version 23 no passage is left that could be Gemini 3.8 Flash under the name of 3.7, a mix-up that happened when one route silently switched models.
@@ -393,7 +403,7 @@ In a submission, the strong system could answer the test passages first, and my 
 | without Mistral | 0.8311 |
 | without Gemma | 0.8286 |
 
-- Equal weights look better by 0.005 on these texts. No leaderboard score confirms that yet, so it is a change to try, not a fact.
+- Equal weights look better by 0.005 on these texts. prvsiyan found no difference on 3,008 others, so I leave the published weights alone.
 - No reader can be left out for free, but the loss is small: 0.2 points without Mistral, 0.4 without Gemma. They mostly know the same things.
 - With more answers to the same prompt the mix gets better: 0.798 alone, 0.832 with two, 0.836 with three, 0.851 with four. The company is right in 98.9% of the cases, so nearly all errors are between siblings.
 
