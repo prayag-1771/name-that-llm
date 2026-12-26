@@ -1,6 +1,6 @@
 # Name That LLM
 
-[Competition page](https://www.kaggle.com/competitions/name-that-llm) · solo · **current step: 4, trying very different methods**
+[Competition page](https://www.kaggle.com/competitions/name-that-llm) · solo · **current step: 5, improving the best methods one change at a time**
 
 ## Problem
 Given a passage of 40 to 250 words, name the model that wrote it, out of 18 (OpenAI 5, Anthropic 5, Google 4, ZAI 2, Qwen 1, Moonshot AI 1).
@@ -233,6 +233,7 @@ Result, again 45 minutes on one T4 for each (public system 0.8108; the gain is a
 - The faster calculation reads a third more passages in the same time, and that alone helps.
 - Four pieces is the best imitator alone. Inside the system the designs are too close to tell apart: they differ by about 0.001, which is within the noise. I take it because it wins on both counts and costs no time.
 - A larger trained part and a higher learning rate do not help. The long training keeps the usual settings.
+- **Averaging does not help either.** The mean of all nine one-read imitators of both rounds adds 0.0056 to the public system (averaged over its 60 draws), and four pieces alone adds the same 0.0056. On top of my 4B reader both add about 0.002. Small imitators all know the same things, so more of them are not worth GPU hours. A stronger one may be.
 - `jobs/g03-imitator-qwen3-4b` trains with four pieces since 26 December, 08:08 IST. It has time for about ten times as many passages.
 
 The large version is ready for two GPUs and for a TPU (`jobs/g02-imitator-qwen3-14b-tpu`). Both follow the same training plan (`imitation.py`). Measured with real sizes: every word piece costs 130 KB of GPU memory per layer for Qwen3-1.7B and 216 KB for Qwen3-4B, so the 4B model has to compute most layers twice to fit on a T4.
