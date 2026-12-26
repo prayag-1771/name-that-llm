@@ -120,12 +120,11 @@ Two thirds of that system's errors are between models of the same family, mostly
 - [Classic imitators: letter and word statistics for 18 authors](https://www.kaggle.com/code/prayag1771/ntl-c09-ngram-imitators)
 - [Do published imitators know something the best public system does not?](https://www.kaggle.com/code/prayag1771/ntl-c08-class-lm) (hardly)
 - [Can a reader learn from the test passages themselves?](https://www.kaggle.com/code/prayag1771/ntl-p01-learn-from-test) (much better alone, but nothing new for the ensemble)
-
 - [Which way of imitating the authors works best?](https://www.kaggle.com/code/prayag1771/ntl-g01-imitation-pilot) The best design reads a passage once, shifts the scores of every next word for all 18 models at the same time, and must also find the author from every quarter of a passage. A small one adds +0.005 to the public system, while a reader trained for the same time adds nothing.
 
 Running: the large version of that imitator, Qwen3-4B on [two GPUs](jobs/g03-imitator-qwen3-4b), and a comparison of [training recipes for the reader](jobs/x01-recipes). Later: an imitator with Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu).
 
-Waiting for a machine: the Qwen3-14B reader ([jobs/r03-reader-qwen3-14b-tpu](jobs/r03-reader-qwen3-14b-tpu)) for a free Colab TPU, the recipe comparison ([jobs/x01-recipes](jobs/x01-recipes)) for a free GPU, and a [second session](jobs/r08-reader-qwen3-4b-more) for the Qwen3-4B reader, whose score was still rising when its time was up.
+Waiting for a machine: the Qwen3-14B reader ([jobs/r03-reader-qwen3-14b-tpu](jobs/r03-reader-qwen3-14b-tpu)) for a free Colab TPU.
 
 ## Running it
 
