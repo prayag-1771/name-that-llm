@@ -52,7 +52,7 @@ if not run.is_done("folds"):  # four passages of every prompt, read alone by all
 z = np.load(path("folds.npz")); names = np.unique(prompts); per = np.stack([[s[prompts[z["some"]] == p].mean() for p in names] for s in z["sure"]], 1); unseen, gap, first = per.argmin(1), np.sort(per, 1)[:, 1] - per.min(1), np.array([np.flatnonzero(prompts == p)[0] for p in names]); usual = np.empty(N, int)
 for k, (_, te) in enumerate(GroupKFold(5).split(np.zeros(N), y, prompts)): usual[te] = k
 same = float((unseen == usual[first]).mean()); say("prompts per fold, as found:", np.bincount(unseen, minlength=5).tolist(), "| how much surer the next version is: median", round(float(np.median(gap)), 3), "smallest", np.sort(gap)[:5].round(3).tolist(), "| same as GroupKFold(5):", round(same, 3), "| as my folds:", round(float((unseen == fold[first]).mean()), 3))
-held = usual if same > 0.9 else unseen[np.searchsorted(names, prompts)]  # a known split that explains nearly all prompts explains the rest too
+held = usual if same > 0.85 else unseen[np.searchsorted(names, prompts)]  # a known split that explains nearly all prompts explains the rest too
 
 if not run.is_done("train"):
     ready(); partners, out = {"alone": np.full(N, -1), "partner": np.full(N, -1), "another partner": np.full(N, -1)}, {}

@@ -480,6 +480,23 @@ In a submission, the strong system could answer the test passages first, and my 
 - Reading every group in four different orders and averaging is not worth the time: +0.0016 on one set, -0.0016 on the other.
 - It reads 38 to 40 passages per second on two T4s, so the hidden test takes about two minutes.
 
+## Does the public pair reader help? No, 27 December 2026
+`jobs/c13-pair-reader`: [generalsubhra's Qwen3-14B pair reader](https://huggingface.co/generalsubhra/name-that-llm-qwen3-14b-pair) sees a passage behind one other answer to the same prompt. Some public notebooks give it 40 to 45% of the vote. Alone it is right in 71% of the training passages (72% with two partners averaged).
+
+**The numbers in the log of that run are too good.** The model comes in five versions, and each passage must be read by the one that never saw its prompt. The author does not say which one that is, so the run took the least sure version for every prompt. For 135 of the 150 prompts this agrees with the usual split (`GroupKFold(5)`), for 15 it does not. On those 15 the pair reader is right in 89 to 90% of the passages, against 65 to 69% on the others. For my own reader they are no easier than the rest (64 to 69% against 60 to 69%). So the versions picked there had seen the prompts. The run was meant to use the usual split if it explains more than 90% of the prompts, and it explained exactly 90%. The check in the code is corrected, the run was not repeated.
+
+| Added to the public system | All prompts, as in the log (too good) | Without the 15 prompts | On top of my reader, without the 15 |
+|---|---|---|---|
+| Share 0.1 | +0.0037 (0.0016 to 0.0059) | +0.0016 (-0.0004 to 0.0036) | -0.0001 (-0.0016 to 0.0015) |
+| Share 0.2 | +0.0067 (0.0035 to 0.0102) | +0.0024 (-0.0007 to 0.0054) | -0.0017 (-0.0049 to 0.0015) |
+| Share 0.3 | +0.0065 (0.0018 to 0.0114) | -0.0002 (-0.0043 to 0.0038) | -0.0065 (-0.0107 to -0.0020) |
+| Share 0.45 | -0.0002 (-0.0075 to 0.0065) | -0.0094 (-0.0155 to -0.0031) | -0.0157 (-0.0212 to -0.0094) |
+| Only inside companies, 0.2 | +0.0058 (0.0034 to 0.0085) | +0.0030 (0.0006 to 0.0054) | +0.0003 (-0.0016 to 0.0023) |
+
+- Leaving out the 15 prompts is slightly unfair to the pair reader, because the unseen version was unusually sure there. The truth lies between the columns. Even the flattering numbers give only +0.0020 (0.0000 to 0.0041) on top of my reader, at a share of 0.1.
+- On the newer passages, which none of the readers has seen, it adds nothing at a share of 0.1 (0.8336 with and without it) and costs 0.004 to 0.012 at shares of 0.2 to 0.45. siemmebrahtu measured a loss too.
+- **It stays out of my notebook.** A share of 40 to 45%, as in some public notebooks, costs about a point.
+
 ## Ideas checked and dropped on 26 December 2026
 - **Length of the answers.** Every passage was asked for with its own length between 40 and 250 words, so its companions say nothing about it. Only gemini-3.8-flash writes a little shorter than the others (0.89 of the median of its prompt).
 - **New Gemini 3.7 and 3.8 texts.** [One participant](https://www.kaggle.com/competitions/name-that-llm/discussion/763835) found that the models served today write differently from those of the competition (long dashes in 10 to 16% of the texts, almost none in the competition). Going from 2,100 to 5,600 matched pairs moved the judge only from 0.665 to 0.679 and added nothing to a mix that already had 0.73. My own audit agrees: 240 passages of the competition teach more (0.658) than 3,000 new ones (0.618).
@@ -511,7 +528,7 @@ siemmebrahtu [tested the parts](https://www.kaggle.com/code/siemmebrahtu/0-775-f
 | Olmo-3.1-32B as fifth reader | +0.11 (-0.48 to 0.70) |
 | Pair reader with 40% of the vote | -0.67 (-1.59 to 0.19) |
 
-- The pair reader and the fifth reader are what posuto's series had added. In this test the first does not help and the second hardly does. `jobs/c13-pair-reader` still tests the pair reader on the competition's own passages.
+- The pair reader and the fifth reader are what posuto's series had added. In this test the first does not help and the second hardly does. My own test of the pair reader agrees (see above).
 - [aryanawasthiteykik](https://www.kaggle.com/code/aryanawasthiteykik/0-774-four-readers-tested-on-unseen-text) found the same picture on other passages: Phi-4 and Qwen3-14B carry the mix, Mistral adds nothing there and Gemma about 0.003.
 - [Alex Chilton](https://www.kaggle.com/code/alexchilton/name-that-llm-0-773-what-moved-the-board) lists 213 submissions with their scores. Of 61 steps up, 57 came from running a newer public notebook and 4 from own changes. Copies of one notebook mostly land within 0.005 of each other, and several got no score because they ran too long.
 - Runs over 9 hours are common: [one participant](https://www.kaggle.com/code/vyassenthilkumar/when-complete-has-no-score) lost 6 of 10 submissions that way, and siemmebrahtu's first unchanged copy did not finish either.

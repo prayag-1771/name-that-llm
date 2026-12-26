@@ -142,8 +142,9 @@ That published system is older than the best public notebooks of today. Their co
 - [Which way of imitating the authors works best?](https://www.kaggle.com/code/prayag1771/ntl-g01-imitation-pilot) The best design reads a passage once, shifts the scores of every next word for all 18 models at the same time, and must also find the author from every quarter of a passage. A small one adds 0.003 to 0.005 to the public system, while a reader trained for the same time adds nothing. Training the same design twice changes the gain by up to 0.0016, so most designs cannot be told apart.
 - [The large version of that imitator, Qwen3-4B on two GPUs](https://www.kaggle.com/code/prayag1771/ntl-g03-imitator-qwen3-4b) (much better alone, no more useful to the ensemble)
 - [Which answers share a prompt? Ways to decide, compared](https://www.kaggle.com/code/prayag1771/ntl-c15-prompt-groups), with [these embeddings](https://www.kaggle.com/code/prayag1771/ntl-c14-prompt-embeddings) (a pair model beats the public cut-off by 0.8 right answers per 100 passages)
+- [Does the public pair reader help a strong system?](https://www.kaggle.com/code/prayag1771/ntl-c13-pair-reader) (no. Its log looks better than the truth, because for 15 of 150 prompts it used a version of the model that had seen them. The corrected numbers are in [NOTES.md](NOTES.md))
 
-Running: whether a public [pair reader](jobs/c13-pair-reader) helps, and [all models on top of each other](jobs/c16-all-together). Not planned any more: an imitator with Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu), because the 4B one adds no more than the small one.
+Running: [all models on top of each other](jobs/c16-all-together). Not planned any more: an imitator with Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu), because the 4B one adds no more than the small one.
 
 Waiting for a machine: the Qwen3-14B reader ([jobs/r03-reader-qwen3-14b-tpu](jobs/r03-reader-qwen3-14b-tpu)) for a free Colab TPU.
 
