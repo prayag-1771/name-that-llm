@@ -1,6 +1,6 @@
 # Plan
 
-Solo. The competition closes on 14 January 2027. Everything runs on free machines: 30 GPU hours and, once my account is verified, 20 TPU hours per week on Kaggle, plus free Colab machines when there are any.
+Solo. The competition closes on 14 January 2027. Everything runs on free machines: 30 GPU hours and 20 TPU hours per week on Kaggle (my account passed the identity check on 26 December), plus free Colab machines when there are any.
 
 Approximate medal lines on 26 December: gold 0.813, silver 0.775, bronze 0.769. The best public notebooks score 0.775 and 0.776. (Until 26 December this plan said 0.792. That number came from a title and was not a score, see [NOTES.md](NOTES.md).) My aim for the next weeks is 0.785 to 0.79.
 
@@ -10,7 +10,7 @@ Approximate medal lines on 26 December: gold 0.813, silver 0.775, bronze 0.769. 
 |---|---|
 | 1. Understand the problem, data and metric | done, see [NOTES.md](NOTES.md) |
 | 2. Find the best existing solutions | done, checked again every day |
-| 3. Validation and a simple baseline from start to finish | done; the baseline waits for the identity check of my account |
+| 3. Validation and a simple baseline from start to finish | done; the baseline was submitted on 26 December |
 | 4. Try very different methods on the same folds | done: word statistics, encoders, readers, imitators, learning from the test passages. Readers and imitators win |
 | 5. Improve the best two or three, one change at a time | imitator: seven changes tested, no further training planned; reader: seven training recipes tested, none beats the base one; borrowed company for a passage does harm; **now**: finding out better which answers share a prompt |
 | 6. Tune settings | later |
@@ -31,8 +31,8 @@ A change is accepted only if the low end of its 90% range is above zero, measure
 8. **Does the public pair reader help?** (`c13`) The numbers I had taken for its scores were none, and another participant measured a loss. This run reads the training passages with it, out of fold, and decides whether it goes in.
 9. **The two large trainings.** The 4B imitator (`g03`) is **done**: much better alone than the small one, but it adds the same 0.005 to the public system, so it gets no second session. Next is the 4B reader (`r08`), which trains on with the best recipe. The reader learned from 345,000 passages so far, and every doubling added about 0.04. The short tests (`c13` to `c16`) come first, because they decide what goes into the submission. The reader's session therefore starts with the GPU hours left this week and continues when new ones arrive on 2 January.
 10. **All models on top of each other** (`c16`), as soon as `c13` is ready: my reader, my imitator, the pair reader if it helps, then the rule. This decides the weights in my submission notebook.
-11. **Large readers on a TPU** (`r05` Phi-4, `r06` Qwen2.5-32B, `r07` Seed-OSS-36B), as soon as the account is verified. They start by themselves.
-12. **Check runs of the two submission notebooks**: the best public pipeline, unchanged (`s01`), and the same with my reader mixed in (`s02`). It stops by itself before the 9-hour limit and keeps the answers of the last finished stage.
+11. **Large readers on a TPU** (`r05` Phi-4, `r06` Qwen2.5-32B, `r07` Seed-OSS-36B), one after the other. The account is verified since 26 December, so they start by themselves.
+12. **Check runs of the two submission notebooks** (`s01` runs before the long reader training, so that a strong submission is possible this week): the best public pipeline, unchanged (`s01`), and the same with my reader mixed in (`s02`). It stops by itself before the 9-hour limit and keeps the answers of the last finished stage.
 
 ## Decided
 
