@@ -171,7 +171,28 @@ Update, 25 December: yes, mine does. The Qwen3-4B reader adds 0.0063 to the publ
 | with as many as the size of its guessed group allows (what a submission can do) | +0.0057 |
 
 - In the test-like draws, 17% of the passages stand alone, 32% are in pairs, 29% in threes and 20% in fours. The public system is right for 79.0% of the single ones and 81.8% of those in fours. The same passage gains 0.021 when it is read in a group of four instead of alone (90% range 0.010 to 0.032).
-- So the open question is how to give every passage more company. `jobs/c11-borrowed-companions` fills the empty places with pool passages on the same topic.
+- About a third of that value is only a rule: all answers to one prompt come from different models. Applied to passages that are read alone, the rule lifts my reader (first stage) from 0.588 to 0.614 in fours. Reading them together gives 0.662.
+- **The same rule as a last step costs nothing and adds a little.** When the groups guessed by the public system are used at the very end to forbid two answers by one model, its published predictions gain 0.0011 (90% range 0.0003 to 0.0019), and about the same with my reader mixed in. That system already applies the rule at half strength.
+
+**Borrowed companions do harm** (`jobs/c11-borrowed-companions`). I filled the empty places of a group with public passages on the same topic, by other authors:
+
+| A passage is read | Right | In the public system, against now |
+|---|---|---|
+| alone | 0.588 | |
+| with three borrowed companions, sources that never aimed at the training prompts | 0.542 | -0.0018 for single passages, -0.0043 for singles and pairs |
+| the same, all sources (many wrote for these very prompts) | 0.567 | -0.0027 for singles and pairs |
+| with three borrowed companions on another topic | 0.521 | |
+| with three true companions | 0.662 | +0.0039 |
+
+- The reader has learned that its companions answer the same prompt. One that does not misleads it, and this costs about as much as a true companion brings.
+- So wrong prompt groups are as bad as missing ones. That makes the grouping step of the public notebooks worth a second look.
+
+## How good are the guessed prompt groups?
+The hidden test does not say which answers belong to one prompt. Every reader that sees companions depends on a guess.
+
+- The best public notebooks join answers whose Qwen3-Embedding-8B similarity is above 0.70. siemmebrahtu [tested this](https://www.kaggle.com/code/siemmebrahtu/name-that-llm-which-answers-share-a-prompt) on pretend tests with known prompts. It finds 94 to 97% of the true pairs, but only 77% (public pool), 82% (training set) and 98% (new prompts) of the pairs it joins are right.
+- A small model that decides pair by pair brings that to 96%, 97% and 99.6%. The share of answers whose whole group is right rises from 76 to 90%, from 80 to 93% and from 91 to 99%.
+- It reads all texts twice and took 26 minutes for 5,652 texts, which is too slow for a notebook that already needs most of the 9 hours. `jobs/c14-prompt-groups` looks for a faster way and measures what better groups are worth for the readers.
 
 ## Which training recipe for the reader?
 `jobs/x01-recipes` trained a Qwen3-1.7B reader for 45 minutes on one T4 with one change at a time. The gain is the change in the average log-probability of the right model, all ways of reading averaged. None of them is proven better than the base recipe.
