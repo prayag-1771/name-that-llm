@@ -1,0 +1,13 @@
+{
+ "slug": "ntl-c15-prompt-groups",
+ "competition": "name-that-llm",
+ "kernels": ["prayag1771/ntl-c14-prompt-embeddings"],
+ "gpu": false,
+ "internet": false,
+ "kaggle_hours": 2,
+ "places": ["kaggle"],
+ "notebook": true,
+ "public": true,
+ "files": ["name-that-llm/validate.py", "name-that-llm/groups.py", "name-that-llm/grouping.py", "name-that-llm/pairs.py"],
+ "about": "# Which answers share a prompt? Step 2: ways to decide\nPart of my work for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm).\n\nThe strongest readers see a passage next to other answers to the same prompt, but the hidden test does not say which answers those are. siemmebrahtu [showed](https://www.kaggle.com/code/siemmebrahtu/name-that-llm-which-answers-share-a-prompt) that a small model on pairs of texts finds them better than a cut-off on one similarity. This notebook tries variants of that idea on pretend tests of the same size as the real one, with the embeddings of [step 1](https://www.kaggle.com/code/prayag1771/ntl-c14-prompt-embeddings):\n\n- **Question 1:** which embeddings does the pair model need? Computing them is the slow part.\n- **Question 2:** which cut-off and which largest group are best?\n- **The measure:** what the groups are worth to a reader. Companions from the same prompt help it, wrong companions do harm, and [an earlier test](https://www.kaggle.com/code/prayag1771/ntl-c11-borrowed-companions) says how much.\n\nCode: https://github.com/prayag-1771/name-that-llm"
+}
