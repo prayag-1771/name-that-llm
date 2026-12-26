@@ -12,7 +12,7 @@
  "internet": true,
  "vram_gb": 14,
  "data_gb": 0.3,
- "kaggle_hours": 11.4,
+ "kaggle_hours": 9.3,
  "notebook": true,
  "public": true,
  "env": {
@@ -20,7 +20,8 @@
   "NTL_TOKENS": 2048,
   "NTL_CKPT": 0,
   "NTL_COMPILE": 1,
-  "NTL_MAX_H": 9.3,
+  "NTL_MAX_H": 8.0,
+  "NTL_EPOCHS2": 2,
   "NTL_START": "stage1.pt",
   "NTL_SEED": 27
  },
