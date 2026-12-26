@@ -1,12 +1,10 @@
 [
  {"job": "name-that-llm/jobs/g01-imitation-pilot", "from": "2026-12-26 05:31"},
- {"job": "name-that-llm/jobs/x01-recipes", "places": ["kaggle", "colab"], "from": "2026-12-26 05:31"},
+ {"job": "name-that-llm/jobs/x01-recipes", "places": ["kaggle"], "from": "2026-12-26 05:31"},
  {"job": "name-that-llm/jobs/g03-imitator-qwen3-4b", "from": "2026-12-26 11:30", "after": ["name-that-llm/jobs/g01-imitation-pilot"]},
- {"job": "name-that-llm/jobs/r08-reader-qwen3-4b-more", "from": "2026-12-26 12:30", "after": ["name-that-llm/jobs/x01-recipes"]},
+ {"job": "name-that-llm/jobs/r08-reader-qwen3-4b-more", "from": "2026-12-26 21:00", "after": ["name-that-llm/jobs/x01-recipes", "name-that-llm/jobs/g03-imitator-qwen3-4b"]},
  {"notebook": "name-that-llm/submissions/s01-public", "hours": 2, "file": "name-that-llm/verified.flag", "after": ["name-that-llm/jobs/g03-imitator-qwen3-4b", "name-that-llm/jobs/r08-reader-qwen3-4b-more"]},
  {"job": "name-that-llm/jobs/r05-reader-phi4-tpu", "file": "name-that-llm/verified.flag"},
  {"job": "name-that-llm/jobs/r06-reader-qwen2.5-32b-tpu", "file": "name-that-llm/verified.flag", "after": ["name-that-llm/jobs/r05-reader-phi4-tpu"]},
- {"job": "name-that-llm/jobs/r07-reader-seed-oss-36b-tpu", "file": "name-that-llm/verified.flag", "after": ["name-that-llm/jobs/r06-reader-qwen2.5-32b-tpu"]},
- {"job": "name-that-llm/jobs/x01-recipes", "places": ["colab"]},
- {"job": "name-that-llm/jobs/r03-reader-qwen3-14b-tpu"}
+ {"job": "name-that-llm/jobs/r07-reader-seed-oss-36b-tpu", "file": "name-that-llm/verified.flag", "after": ["name-that-llm/jobs/r06-reader-qwen2.5-32b-tpu"]}
 ]
