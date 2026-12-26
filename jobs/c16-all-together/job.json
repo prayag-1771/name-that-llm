@@ -1,0 +1,15 @@
+{
+ "slug": "ntl-c16-all-together",
+ "competition": "name-that-llm",
+ "datasets": ["aryanawasthiteykik/ntl-frozen-features", "stupidxie/ntl-e11b-audit-oofs"],
+ "kernels": ["prayag1771/ntl-g03-imitator-qwen3-4b", "prayag1771/ntl-r01-reader-qwen3-4b", "prayag1771/ntl-c12-unseen-texts", "prayag1771/ntl-c13-pair-reader"],
+ "gpu": true,
+ "internet": true,
+ "vram_gb": 14,
+ "kaggle_hours": 1,
+ "places": ["kaggle"],
+ "notebook": true,
+ "public": true,
+ "files": ["name-that-llm/validate.py", "name-that-llm/groups.py", "name-that-llm/grouping.py", "name-that-llm/packed.py", "name-that-llm/reader.py", "name-that-llm/imitator.py", "name-that-llm/predict.py", "name-that-llm/stack.py", "name-that-llm/pairs.py"],
+ "about": "# What does each model still add when the others are there?\nPart of my work for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm).\n\nA model can help a strong system and still be useless next to another new model. Here I put them on top of each other, one by one: [generalsubhra's public pair reader](https://huggingface.co/generalsubhra/name-that-llm-qwen3-14b-pair), [my Qwen3-4B reader](https://www.kaggle.com/code/prayag1771/ntl-r01-reader-qwen3-4b) and [my Qwen3-4B imitator](https://www.kaggle.com/code/prayag1771/ntl-g03-imitator-qwen3-4b). At the end comes a rule that costs nothing: the answers to one prompt all have different authors.\n\n- **Judge 1:** [published out-of-fold predictions](https://www.kaggle.com/datasets/stupidxie/ntl-e11b-audit-oofs) of a strong public system on 60 test-like draws. Every model here is out of fold too.\n- **Judge 2:** [6,486 newer passages](https://www.kaggle.com/datasets/aryanawasthiteykik/ntl-frozen-features) that the four large public readers have never seen.\n\nCode: https://github.com/prayag-1771/name-that-llm"
+}
