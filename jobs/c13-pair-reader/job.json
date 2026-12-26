@@ -1,0 +1,15 @@
+{
+ "slug": "ntl-c13-pair-reader",
+ "competition": "name-that-llm",
+ "datasets": ["emilianoneosephiroth/ntl-qwen3-14b-pair-adapters", "aryanawasthiteykik/ntl-frozen-features", "stupidxie/ntl-e11b-audit-oofs"],
+ "kernels": ["prayag1771/ntl-r01-reader-qwen3-4b"],
+ "gpu": true,
+ "internet": true,
+ "vram_gb": 28,
+ "kaggle_hours": 1.2,
+ "places": ["kaggle"],
+ "notebook": true,
+ "public": true,
+ "files": ["name-that-llm/validate.py", "name-that-llm/groups.py", "name-that-llm/reader.py", "name-that-llm/split.py", "name-that-llm/stack.py"],
+ "about": "# What does the public pair reader know that others do not?\nA test for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm). [generalsubhra's Qwen3-14B pair reader](https://huggingface.co/generalsubhra/name-that-llm-qwen3-14b-pair) sees a passage behind one other answer to the same prompt. In the best public notebooks it gets 45% of the vote and lifts them by about 0.01.\n\n- **Question 1:** what does it add to [published out-of-fold predictions](https://www.kaggle.com/datasets/stupidxie/ntl-e11b-audit-oofs) of a strong system without it, and at which share?\n- **Question 2:** does [my own Qwen3-4B reader](https://www.kaggle.com/code/prayag1771/ntl-r01-reader-qwen3-4b) still help next to it?\n- **Question 3:** what does it add to four large readers on [passages that are newer than they are](https://www.kaggle.com/datasets/aryanawasthiteykik/ntl-frozen-features)?\n\nEvery training passage is read by the one of the five versions that never saw its prompt. The adapters come from [this Kaggle copy](https://www.kaggle.com/datasets/emilianoneosephiroth/ntl-qwen3-14b-pair-adapters) (Apache 2.0). Code: https://github.com/prayag-1771/name-that-llm"
+}
