@@ -344,6 +344,23 @@ In a submission, the strong system could answer the test passages first, and my 
 ## Another public training set, checked on 26 December 2026
 [ntl-v116-pair-data](https://www.kaggle.com/datasets/jnliang/ntl-v116-pair-data) holds 48,586 training passages. Only 2,564 of them are new to me, and 2,249 of those are by four GPT models. That is half a percent of the pool, so I leave them out. `x01` shows whether extra data helps at all. Its evaluation file holds 7,169 passages, 4,369 of them new.
 
+## A second judge: passages the large readers have never seen
+[ntl-frozen-features](https://www.kaggle.com/datasets/aryanawasthiteykik/ntl-frozen-features) by aryanawasthiteykik holds 6,486 public passages that are newer than the four large cluster readers, with the readers' predictions for each. Only 12 of the 18 models occur. As its author advises, I always choose among those 12, because otherwise a mix can win just by never naming the other six. Until now I could judge the large readers only by the leaderboard.
+
+| The four readers mixed with | Balanced accuracy among the 12 |
+|---|---|
+| the weights of most public notebooks, up to 0.787 | 0.8276 |
+| **equal weights**, as in the 0.790 notebook | **0.8326** |
+| the fitted weights of the 0.789 notebook | 0.8327 |
+| phi-4 and Qwen3-14B only | 0.8247 |
+| without Mistral | 0.8311 |
+| without Gemma | 0.8286 |
+
+- Equal weights hold up on new texts, so the step from 0.787 to 0.790 on the leaderboard was not only luck.
+- No reader can be left out for free, but the loss is small: 0.2 points without Mistral, 0.4 without Gemma. They mostly know the same things.
+- With more answers to the same prompt the mix gets better: 0.798 alone, 0.832 with two, 0.836 with three, 0.851 with four. The company is right in 98.9% of the cases, so nearly all errors are between siblings.
+- `jobs/c12-unseen-texts` reads the same passages with my own reader. It shows what my reader adds to the large ones, which the leaderboard could only tell me after many submissions.
+
 ## Best public notebooks, checked on 26 December 2026
 Overnight the best public score rose from 0.785 to 0.792. All steps are by posuto, each builds on the one before, and the scores are taken from the titles:
 
