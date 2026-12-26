@@ -1,5 +1,5 @@
 # My own models, mixed into the blend one after the other. One that fails, takes too long or would start too late is left out.
-# build_submission.py puts this stage behind the pair reader of the public notebook and fills in OWN. The names in capitals that are not defined here come from there.
+# build_submission.py puts this stage behind the first blend of the public notebook and fills in OWN. The names in capitals that are not defined here come from there.
 import glob, json, os, subprocess, sys, time
 from pathlib import Path
 

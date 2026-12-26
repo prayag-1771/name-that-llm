@@ -3,12 +3,12 @@
     python build_submission.py submissions/s02-own-reader.json
 
 The public notebook is not part of this repository. Download it first:
-    kaggle kernels pull posuto/ntllm-0792-verified775-pair-five-w4eq-sol -p research/nb/ntllm-0792-verified775-pair-five-w4eq-sol -m
+    kaggle kernels pull siemmebrahtu/0-775-four-group-readers-what-helped-what-didn-t -p research/nb/0-775-four-group-readers-what-helped-what-didn-t -m
 Its credits stay in the notebook. It works in stages and saves its answers after each one. If a run takes longer than 8 hours and 40 minutes, it goes
 back to the last finished stage, because Kaggle gives no score to a run of more than 9 hours. My models are one more stage (own_stage.py). Every change
 is checked: if the public notebook is not as expected, nothing is built.
 """
-import ast, base64, glob, hashlib, json, lzma, os, re, sys
+import glob, hashlib, json, os, sys
 
 CODE = ("validate.py", "groups.py", "grouping.py", "stack.py", "reader.py", "gpu.py", "imitator.py", "packed.py", "predict.py", "split.py", "pairs.py", "regroup.py", "../pipeline/pacing.py", "../pipeline/resumable.py")
 
@@ -20,7 +20,7 @@ shutil.copytree(os.path.dirname(_found[0]), "own", dirs_exist_ok=True)
 for _name, _stamp in %r.items():
     assert hashlib.sha256(" ".join(open("own/" + _name, encoding="utf-8").read().split()).encode()).hexdigest()[:12] == _stamp, f"another version of {_name}"
 '''
-AFTER = "if not FAST_COMMIT and _pair_ok: _ntl_checkpoint('01_pair')\n"  # my stage follows here; the notebook goes back to the checkpoint whose name comes last
+AFTER = "if not FAST_COMMIT: _ntl_checkpoint('01_base')\n"  # my stage follows here; the notebook goes back to the checkpoint whose name comes last
 STAGE = "\nexec(compile(Path('ntl_stage_own.py').read_text(encoding='utf8'),'ntl_stage_own.py','exec'),globals())\nif not FAST_COMMIT: _ntl_checkpoint('01_with_own')\n"
 
 COMMAND = '''
@@ -59,16 +59,11 @@ def build(path):
         assert len(hit) == 1 and hit[0]["source"].count(old) == 1, f"expected exactly once in the public notebook: {old[:80]!r}"
         hit[0]["source"] = hit[0]["source"].replace(old, new); return cells.index(hit[0])
 
-    def change_packed(name, old, new):
-        """The same for a program that the public notebook stores in packed form: a cell behind it changes the unpacked file."""
-        hit = [c for c in cells if c["cell_type"] == "code" and f'open("{name}", "w"' in c["source"] and "b85decode" in c["source"]]; assert len(hit) == 1, name
-        text = lzma.decompress(base64.b85decode(re.search(r'b85decode\("([^"]+)"\)', hit[0]["source"]).group(1))).decode(); assert text.count(old) == 1, f"expected exactly once in {name}: {old[:80]!r}"; ast.parse(text.split("\n", 1)[1].replace(old, new))
-        assert '"""' not in new; cells.insert(cells.index(hit[0]) + 1, code(f"# My change to {name}: prompt groups from my pair model, see regroup.py in ntl-code.\n_new = r\"\"\"{new}\"\"\"\n_text = open({name!r}, encoding='utf-8').read(); assert _text.count({old!r}) == 1\nopen({name!r}, 'w', encoding='utf-8').write(_text.replace({old!r}, _new))"))
     readers = spec.get("readers", [])
     if readers:
         own = json.dumps({"readers": readers, "latest_start_h": spec.get("latest_start_h", 6.5), "most_minutes": spec.get("most_minutes", 45), "groups": spec.get("groups", "")})
         text = open("own_stage.py", encoding="utf-8").read(); assert text.count('"@OWN@"') == 1
-        if spec.get("groups"): change_packed("infer.py", "if a.group_embed_base:\n", GROUPS.replace("@FROM@", spec["groups"]).lstrip("\n")); text = text.replace("\n\ndef own_mix(", COMMAND.replace("@FROM@", spec["groups"]) + "\n\ndef own_mix(", 1)
+        if spec.get("groups"): change("if a.group_embed_base:\n", GROUPS.replace("@FROM@", spec["groups"]).lstrip("\n")); text = text.replace("\n\ndef own_mix(", COMMAND.replace("@FROM@", spec["groups"]) + "\n\ndef own_mix(", 1)
         worker = change(AFTER, AFTER + STAGE)
         cells[worker:worker] = [code(FILES % {os.path.basename(f): stamp(open(f, encoding="utf-8").read()) for f in CODE}), code("%%writefile ntl_stage_own.py\n" + text.replace('"@OWN@"', repr(own)))]
         if spec.get("short_check"):  # the public readers were checked in the run of the unchanged notebook; loading them takes most of the time
