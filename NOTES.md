@@ -344,6 +344,19 @@ In a submission, the strong system could answer the test passages first, and my 
 ## Another public training set, checked on 26 December 2026
 [ntl-v116-pair-data](https://www.kaggle.com/datasets/jnliang/ntl-v116-pair-data) holds 48,586 training passages. Only 2,564 of them are new to me, and 2,249 of those are by four GPT models. That is half a percent of the pool, so I leave them out. `x01` shows whether extra data helps at all. Its evaluation file holds 7,169 passages, 4,369 of them new.
 
+## Best public notebooks, checked on 26 December 2026
+Overnight the best public score rose from 0.785 to 0.792. All steps are by posuto, each builds on the one before, and the scores are taken from the titles:
+
+| Notebook | What is new | Score |
+|---|---|---|
+| [0787](https://www.kaggle.com/code/posuto/ntllm-0787-verified775-pair-five-safe) | the 0.785 notebook with Olmo-3.1-32B as fifth cluster reader, pair reader at 0.45, a time limit for the pair reader | 0.787 |
+| [0790](https://www.kaggle.com/code/posuto/ntllm-0790-verified775-pair-five-w4eq) | the other four cluster readers get equal weights | 0.790 |
+| [0792](https://www.kaggle.com/code/posuto/ntllm-0792-verified775-pair-five-w4eq-sol) | a small rule at the end: GPT-5.6 Luna becomes Sol when it is close | 0.792 |
+
+- My two submission notebooks now build on the last one. Equal weights are also the choice I would trust most without a test of my own.
+- I tried the Luna rule on the published out-of-fold predictions. It changes one passage in ten draws and is worth +0.0002, so its 0.002 on the leaderboard is luck. It does no harm and stays.
+- The fifth reader costs time. My own stage therefore starts only if less than 6.5 hours have passed. My 4B models read all test passages in a few minutes each, a 32B reader needs much longer. The first scored run will show whether everything fits.
+
 ## Best public notebooks, checked on 25 December 2026
 - [0.773](https://www.kaggle.com/code/omerfarukmerey/0-773-four-bi-cluster-readers-gemma-4-31b-nf4) by omerfarukmerey uses four large cluster readers. Two of its inputs are private.
 - [ntllm 0780](https://www.kaggle.com/code/posuto/ntllm-0780-five-bicl-pair-merged) by posuto uses public copies of those two inputs, adds a Qwen3-14B pair reader, and reads with a fifth cluster model, Olmo-3.1-32B. All its inputs are public. The score is taken from its title; I have not run it yet.
@@ -352,7 +365,7 @@ In a submission, the strong system could answer the test passages first, and my 
 - Its 4-bit Olmo comes from [another notebook](https://www.kaggle.com/code/zehaozhao/ntl-prequant-olmo). `jobs/q01-olmo-nf4` makes the same copy on a free CPU, as a backup.
 
 - [ntllm 0784](https://www.kaggle.com/code/posuto/ntllm-0784-huanansu-five-pair-maxk6-ps45) appeared in the afternoon. It is the 0.781 notebook with one weight changed (pair reader 0.45 instead of 0.40), and the unchanged one has also scored 0.783. So the difference is luck, and both are equally good starting points.
-- [ntllm 0785](https://www.kaggle.com/code/posuto/ntllm-0785-verified775-pair) appeared in the evening. It adds the pair reader to [a 0.775 notebook](https://www.kaggle.com/code/siemmebrahtu/blend-siemina-ntl-07-public) with four cluster readers, without Olmo. With one large reader less it scores the same, within luck, so the time that Olmo takes is better spent on my own models. After 8 hours 40 minutes it stops by itself and goes back to the last finished stage. This will be the base of my final notebook.
+- [ntllm 0785](https://www.kaggle.com/code/posuto/ntllm-0785-verified775-pair) appeared in the evening. It adds the pair reader to [a 0.775 notebook](https://www.kaggle.com/code/siemmebrahtu/blend-siemina-ntl-07-public) with four cluster readers, without Olmo. With one large reader less it scores the same, within luck. After 8 hours 40 minutes it stops by itself and goes back to the last finished stage.
 - Runs over 9 hours get no score, and such pipelines do run over: [one participant](https://www.kaggle.com/code/vyassenthilkumar/when-complete-has-no-score) lost 6 of 10 submissions that way. The late stages here (GLM, Kimi, ATLAS) have no time limit of their own, but each keeps the checked answers if it fails. The 0.785 notebook solves this: it saves the answers after every stage and stops in time.
 
 ## Leaderboard on 25 December 2026

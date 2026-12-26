@@ -3,7 +3,7 @@
     python build_submission.py submissions/s02-own-reader.json
 
 The public notebook is not part of this repository. Download it first:
-    kaggle kernels pull posuto/ntllm-0785-verified775-pair -p research/nb/ntllm-0785-verified775-pair -m
+    kaggle kernels pull posuto/ntllm-0792-verified775-pair-five-w4eq-sol -p research/nb/ntllm-0792-verified775-pair-five-w4eq-sol -m
 Its credits stay in the notebook. It works in stages and saves its answers after each one. If a run takes longer than 8 hours and 40 minutes, it goes
 back to the last finished stage, because Kaggle gives no score to a run of more than 9 hours. My models are one more stage (own_stage.py). Every change
 is checked: if the public notebook is not as expected, nothing is built.
@@ -20,7 +20,7 @@ shutil.copytree(os.path.dirname(_found[0]), "own", dirs_exist_ok=True)
 for _name, _stamp in %r.items():
     assert hashlib.sha256(" ".join(open("own/" + _name, encoding="utf-8").read().split()).encode()).hexdigest()[:12] == _stamp, f"another version of {_name}"
 '''
-AFTER = "if not FAST_COMMIT: _ntl_checkpoint('01_pair')\n"  # my stage follows here; the notebook goes back to the checkpoint whose name comes last
+AFTER = "if not FAST_COMMIT and _pair_ok: _ntl_checkpoint('01_pair')\n"  # my stage follows here; the notebook goes back to the checkpoint whose name comes last
 STAGE = "\nexec(compile(Path('ntl_stage_own.py').read_text(encoding='utf8'),'ntl_stage_own.py','exec'),globals())\nif not FAST_COMMIT: _ntl_checkpoint('01_with_own')\n"
 
 

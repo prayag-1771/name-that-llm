@@ -32,7 +32,7 @@ A change is accepted only if the low end of its 90% range is above zero, measure
 
 - Published imitators, word statistics and my encoders add too little to the strong system. They stay out.
 - Learning from guessed test passages makes a reader much better alone but tells the system nothing new. It stays out, unless there is time left at the end.
-- The final notebook builds on the public one with four large readers and a pair reader (0.785). It has one large reader less than the version before, so my own models get that time.
+- The final notebook builds on the best public one, now with five large readers and a pair reader (0.792). My own models follow after the pair reader, and only if less than 6.5 hours have passed.
 - A run longer than 9 hours gets no score. The notebook saves its answers after every stage, stops after 8 hours and 40 minutes, and keeps the last finished stage.
 
 ## At the end

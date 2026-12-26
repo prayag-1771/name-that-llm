@@ -1,7 +1,7 @@
 {
  "slug": "ntl-s01-public",
- "public_notebook": "research/nb/ntllm-0785-verified775-pair",
+ "public_notebook": "research/nb/ntllm-0792-verified775-pair-five-w4eq-sol",
  "private": true,
  "readers": [],
- "about": "# Safety net: a public pipeline, unchanged\nA private copy of [ntllm 0785 verified775 pair](https://www.kaggle.com/code/posuto/ntllm-0785-verified775-pair) by posuto, to check that it runs on my account. All credit belongs to posuto and to the authors named in the cells below. It stops by itself after 8 hours and 40 minutes and goes back to its last finished stage, because Kaggle gives no score to a run longer than 9 hours."
+ "about": "# Safety net: a public pipeline, unchanged\nA private copy of [ntllm 0792 verified775 pair five w4eq sol](https://www.kaggle.com/code/posuto/ntllm-0792-verified775-pair-five-w4eq-sol) by posuto, to check that it runs on my account. All credit belongs to posuto and to the authors named in the cells below. It stops by itself after 8 hours and 40 minutes and goes back to its last finished stage, because Kaggle gives no score to a run longer than 9 hours."
 }
