@@ -48,7 +48,7 @@ def prepare(folder):
     tok, p = AutoTokenizer.from_pretrained(folder), G.read_pool(); yp, w = p["model"].map(V.LABELS.index).to_numpy(), p["w"].clip(0.05, 5).to_numpy(float); flat = lambda X: (np.concatenate(X), np.r_[0, np.cumsum([len(x) for x in X])])
     g = pd.factorize(p["prompt_canon"])[0]; full = np.where(np.bincount(g)[g] <= 60, np.bincount(np.unique(g * C + yp) // C, minlength=g.max() + 1)[g], 0); plan, plan_start = flat(G.Pool().plan(40_000, 7))  # full: how many models answered the prompt of a passage
     ids, start = flat(G.tokenise(tok, p["text"])); test, test_start = flat(G.tokenise(tok, text)); common, habit = imitator.habits(ids, start, yp, w); names, name_start = flat([np.array(tok(f"Model: {m}\n", add_special_tokens=False)["input_ids"]) for m in V.LABELS])
-    os.makedirs(DATA, exist_ok=True); np.savez(f"{DATA}/data.npz", seen=np.unique(ids), ids=ids, start=start, y=yp, w=w, test=test, test_start=test_start, common=common, habit=habit, names=names, name_start=name_start, full=full, plan=plan, plan_start=plan_start, gap=tok("\n\n---\n\n", add_special_tokens=False)["input_ids"]); say(len(yp), "pool passages,", len(ids), "word pieces")
+    os.makedirs(DATA, exist_ok=True); np.savez(f"{DATA}/data.npz", seen=np.unique(ids), ids=ids, start=start, y=yp, w=w, test=test, test_start=test_start, common=common, habit=habit, names=names, name_start=name_start, full=full, plan=plan, plan_start=plan_start, gap=tok("\n\n---\n\n", add_special_tokens=False)["input_ids"]); say(len(yp), "pool passages,", len(ids), "word pieces,", int((full >= 12).sum()), "passages answer a prompt that at least 12 models answered")
 
 
 def batches(rows, size, reads, rng):
