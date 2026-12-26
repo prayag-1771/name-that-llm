@@ -3,8 +3,10 @@
  "public_notebook": "research/nb/0-775-four-group-readers-what-helped-what-didn-t",
  "private": true,
  "kernels": [
-  "prayag1771/ntl-r01-reader-qwen3-4b"
+  "prayag1771/ntl-r01-reader-qwen3-4b",
+  "prayag1771/ntl-c15-prompt-groups"
  ],
+ "groups": "ntl-c15-prompt-groups",
  "readers": [
   {
    "name": "r01-qwen3-4b",
@@ -18,5 +20,5 @@
   }
  ],
  "short_check": true,
- "about": "# A public pipeline with my own reader mixed in\nBuilt on [0.775 | Four Group Readers: What Helped, What Didn't](https://www.kaggle.com/code/siemmebrahtu/0-775-four-group-readers-what-helped-what-didn-t) by siemmebrahtu. All credit for that pipeline belongs to siemmebrahtu and to the authors named in the cells below.\n\n**What I add:** a [Qwen3-4B reader](https://www.kaggle.com/code/prayag1771/ntl-r01-reader-qwen3-4b) that I trained myself on public passages. It sees up to four answers of one guessed prompt group side by side. It is mixed into the blend of the public readers: 20% over all 18 models, plus a weight of 0.2 between models of one company. Two tests support it. On [published out-of-fold predictions](https://www.kaggle.com/datasets/stupidxie/ntl-e11b-audit-oofs) of a similar system my reader added 0.006. Next to the four large readers of this pipeline, on [public passages that none of them has seen](https://www.kaggle.com/datasets/aryanawasthiteykik/ntl-frozen-features), it added 0.006 to 0.008.\n\n**Time:** Kaggle gives no score to a run longer than 9 hours. The public pipeline saves its answers after every stage, stops by itself after 8 hours and 40 minutes, and then goes back to the last finished stage. My model is one more stage of this kind.\n\nCode: https://github.com/prayag-1771/name-that-llm"
+ "about": "# A public pipeline with my own reader mixed in\nBuilt on [0.775 | Four Group Readers: What Helped, What Didn't](https://www.kaggle.com/code/siemmebrahtu/0-775-four-group-readers-what-helped-what-didn-t) by siemmebrahtu. All credit for that pipeline belongs to siemmebrahtu and to the authors named in the cells below.\n\n**What I add:** a [Qwen3-4B reader](https://www.kaggle.com/code/prayag1771/ntl-r01-reader-qwen3-4b) that I trained myself on public passages. It sees up to four answers of one guessed prompt group side by side. It is mixed into the blend of the public readers: 20% over all 18 models, plus a weight of 0.2 between models of one company. Two tests support it. On [published out-of-fold predictions](https://www.kaggle.com/datasets/stupidxie/ntl-e11b-audit-oofs) of a similar system my reader added 0.006. Next to the four large readers of this pipeline, on [public passages that none of them has seen](https://www.kaggle.com/datasets/aryanawasthiteykik/ntl-frozen-features), it added 0.006 to 0.008.\n\n**Better groups:** the hidden test does not say which answers belong to one prompt. The public pipeline joins passages above one similarity. My [pair model](https://www.kaggle.com/code/prayag1771/ntl-c15-prompt-groups) judges every likely pair instead. On pretend tests with known prompts the whole group is right for 87 to 95% of the passages instead of 65 to 86%. All readers of the pipeline use these groups. If my step fails, the public way runs as before.\n\n**Time:** Kaggle gives no score to a run longer than 9 hours. The public pipeline saves its answers after every stage, stops by itself after 8 hours and 40 minutes, and then goes back to the last finished stage. My model is one more stage of this kind.\n\nCode: https://github.com/prayag-1771/name-that-llm"
 }

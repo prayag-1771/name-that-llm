@@ -209,7 +209,27 @@ A trial of `c15` with two small, fast embedding models instead of the 8B one (fo
 | Best single cut-off (bge-small) | 3.84 | 0.89 | 0.49 | 0.53 |
 
 - A pair model beats every single cut-off by about one point, and it does so with word counts alone, without any neural network. How the groups are built from the pairs hardly matters.
-- The whole step takes six minutes on a free CPU. How it does with the 8B embeddings is the next measurement.
+- The whole step takes six minutes on a free CPU.
+
+**The same comparison with the 8B model of the public notebooks** (`c14`, `c15`), read as published ("plain") and with the prompt adapter by stupidxie's team ("adapter"). The last two columns are newer prompts, which my pair model was not trained on:
+
+| Way to decide | Worth to a reader | Joined pairs that are right (pool) | Whole group right (pool) | Joined pairs that are right (newer) | Whole group right (newer) |
+|---|---|---|---|---|---|
+| Perfect groups | 5.74 | 1.00 | 1.00 | 1.00 | 1.00 |
+| Pair model, everything | 5.29 | 0.93 | 0.87 | 0.96 | 0.92 |
+| **Pair model: words, adapter, form of the text** | **5.28** | 0.93 | 0.87 | 0.96 | 0.92 |
+| Pair model, words and adapter | 5.25 | 0.92 | 0.86 | 0.96 | 0.91 |
+| Adapter, best single cut-off | 5.05 | 0.80 | 0.81 | 0.89 | 0.87 |
+| Pair model, words and plain | 5.02 | 0.87 | 0.79 | 0.93 | 0.87 |
+| Pair model, words only | 4.87 | 0.89 | 0.76 | 0.93 | 0.84 |
+| Plain at 0.70, as in the best public notebooks | 4.45 | 0.57 | 0.65 | 0.76 | 0.78 |
+| Shared words at 0.15, the older public way | 4.08 | 0.49 | 0.58 | 0.74 | 0.68 |
+
+- **My way is worth 0.83 more right answers per 100 passages to a reader** than the public one, and the gain is nearly the same in all four pretend tests. About two thirds of the gap to perfect groups is closed.
+- The public cut at 0.70 finds nearly all true pairs (95 to 97%) but joins too much: only 57% of its pairs from the pool and 76% of those from newer prompts are right. The adapter alone repairs half of that, the pair model the rest.
+- One embedding is enough: reading every text twice adds 0.01. So my step costs no more time than the public one it replaces.
+- This is the gain for a reader that sees groups, not for a whole system. In the older public system even perfect groups were worth only 0.004. The new notebooks lean on four such readers, so there it may be more. Only a submission can tell.
+- Shared words did worse than embeddings here, against prvsiyan's leaderboard result (see below). The hidden test may contain other kinds of prompts than my pretend tests.
 
 ## Which training recipe for the reader?
 `jobs/x01-recipes` trained a Qwen3-1.7B reader for 45 minutes on one T4 with one change at a time. The gain is the change in the average log-probability of the right model, all ways of reading averaged. None of them is proven better than the base recipe.
