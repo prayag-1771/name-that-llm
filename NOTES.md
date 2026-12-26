@@ -103,6 +103,8 @@ Measured on the published out-of-fold predictions of a [strong public system](ht
 
 - A direct test says the same (`jobs/c02-topic-match`). New texts on exactly the topics being judged were compared with equally many on other topics, on top of the first ModernBERT stage: -0.005, 90% range -0.014 to 0.004. Neither kind beats that model alone. Searching the pool for the hidden test's topics is therefore not worth the time.
 
+- **Laying a passage next to known answers does not help either** (`jobs/c10-known-answers`). Asked the same thing twice, a model often picks the same examples and phrases. So I compared every passage with its 400 closest pool passages (topic, words, phrases, style, opening), and a head learned on other prompts how much a likeness says about the author. It finds the author in 22% of the cases, against 10% with answers to another prompt. The public system gains nothing from it: +0.0000 with weights chosen on the other half of the prompts. With sources that never aimed at the training prompts it finds 11%, which is no better than answers to another prompt.
+
 ## Which public data can be trusted?
 A judge trained on competition data only was run on every pool source (`jobs/c05-source-audit`), and a judge trained on each source alone was run on the competition data. Scores per source are in `jobs/c05-source-audit/source_scores.csv`.
 - Twice as many passages of a sibling pair is worth about +0.2 in log-odds. The amount matters more than the source: most large sources teach equally well.
@@ -158,6 +160,35 @@ Measured by giving the public system a perfect answer to one question at a time:
 
 ## Would another reader help?
 Update, 25 December: yes, mine does. The Qwen3-4B reader adds 0.0063 to the public system (90% range 0.0037 to 0.0091) when its versions before and after fine-tuning are averaged and get 15% of the vote, plus a weight of 0.2 between models of one company. Weights chosen on one half of the prompts give the same gain on the other half. The version that never saw competition data helps as much as the fine-tuned one, although it scores lower alone: it makes other mistakes than the public readers. The 8B reader adds 0.002, and nothing on top of the 4B one. The findings below are from the published readers.
+
+**What my reader adds comes from the companions of a passage** (26 December, `stack.py`, the 4B reader before and after fine-tuning averaged, mixed in at its best weights):
+
+| Every passage is read | Added to the public system |
+|---|---|
+| alone | +0.0012 |
+| with one true companion | +0.0059 |
+| with three true companions | **+0.0102** |
+| with as many as the size of its guessed group allows (what a submission can do) | +0.0057 |
+
+- In the test-like draws, 17% of the passages stand alone, 32% are in pairs, 29% in threes and 20% in fours. The public system is right for 79.0% of the single ones and 81.8% of those in fours. The same passage gains 0.021 when it is read in a group of four instead of alone (90% range 0.010 to 0.032).
+- So the open question is how to give every passage more company. `jobs/c11-borrowed-companions` fills the empty places with pool passages on the same topic.
+
+## Which training recipe for the reader?
+`jobs/x01-recipes` trained a Qwen3-1.7B reader for 45 minutes on one T4 with one change at a time. The gain is the change in the average log-probability of the right model, all ways of reading averaged. None of them is proven better than the base recipe.
+
+| Recipe | Alone | Pairs | Fours | Gain against base (90% range) |
+|---|---|---|---|---|
+| Base | 0.513 | 0.544 | 0.572 | |
+| Only prompts that at least 12 of the 18 models answered | 0.507 | 0.538 | 0.580 | +0.011 (-0.009 to 0.033) |
+| Random parts of the passages | 0.512 | 0.530 | 0.569 | +0.008 (-0.012 to 0.027) |
+| Other passages, same recipe (shows the size of luck) | 0.517 | 0.532 | 0.562 | -0.007 (-0.027 to 0.013) |
+| Extra public data (`jobs/e06-extra-data`) | 0.492 | 0.526 | 0.556 | -0.009 (-0.028 to 0.011) |
+| LoRA rank 64 instead of 16 | 0.502 | 0.521 | 0.556 | -0.033 (-0.049 to -0.016) |
+| Twice the learning rate | 0.499 | 0.525 | 0.557 | -0.042 (-0.057 to -0.028) |
+| Only siblings as rivals | 0.217 | 0.233 | 0.249 | -1.287 |
+
+- The base recipe stays. Changes to the recipe are worth less than luck, so the way forward is more training or more context, not better settings.
+- Complete prompts lead only when passages are read in fours. They also make the training groups larger, because every prompt has enough answers.
 
 siddhantrajhans published the honest out-of-fold predictions of seven readers ([code and predictions](https://www.kaggle.com/datasets/siddhantrajhans/name-that-llm-pipeline-code), Apache 2.0). Mixed into the public system (0.8108) they show what a further reader of each kind is worth:
 

@@ -2,7 +2,7 @@
 
 My solution for the Kaggle competition [Name That LLM](https://www.kaggle.com/competitions/name-that-llm): given a passage of 40 to 250 words, say which of 18 language models wrote it. The metric is balanced accuracy, and random guessing scores 0.056. The competition closes on 14 January 2027.
 
-**Status:** my Qwen3-4B reader is the first of my models that improves a strong public system (+0.006, see below), and a submission notebook with it is built. A small imitator of my own, a second kind of model, adds +0.005 after only 45 minutes of training. The best of six designs now trains at a larger size for a full session. For the reader, I still compare training recipes on a small model. Larger readers (Phi-4, Qwen2.5-32B, Seed-OSS-36B) are ready for a Kaggle TPU. Nothing has been submitted yet, because Kaggle still checks my identity.
+**Status:** my Qwen3-4B reader is the first of my models that improves a strong public system (+0.006, see below), and a submission notebook with it is built. A small imitator of my own, a second kind of model, adds +0.005 after only 45 minutes of training. The best of six designs now trains at a larger size for a full session. For the reader, eight training recipes came out about equal. What it adds comes from the other answers to the same prompt that it sees next to a passage, so I now test how to give every passage more company. Larger readers (Phi-4, Qwen2.5-32B, Seed-OSS-36B) are ready for a Kaggle TPU. Nothing has been submitted yet, because Kaggle still checks my identity.
 
 ## Results
 
@@ -119,10 +119,12 @@ Two thirds of that system's errors are between models of the same family, mostly
 - [Olmo-3.1-32B in 4 bits, made on a free CPU](https://www.kaggle.com/code/prayag1771/ntl-q01-olmo-nf4) (a backup input for the public pipeline)
 - [Classic imitators: letter and word statistics for 18 authors](https://www.kaggle.com/code/prayag1771/ntl-c09-ngram-imitators)
 - [Do published imitators know something the best public system does not?](https://www.kaggle.com/code/prayag1771/ntl-c08-class-lm) (hardly)
+- [Does a model repeat itself?](https://www.kaggle.com/code/prayag1771/ntl-c10-known-answers) Passages next to known answers on the same topic (nothing new for the ensemble)
+- [Which training recipe suits the reader?](https://www.kaggle.com/code/prayag1771/ntl-x01-recipes) (eight recipes, none proven better than the first one)
 - [Can a reader learn from the test passages themselves?](https://www.kaggle.com/code/prayag1771/ntl-p01-learn-from-test) (much better alone, but nothing new for the ensemble)
 - [Which way of imitating the authors works best?](https://www.kaggle.com/code/prayag1771/ntl-g01-imitation-pilot) The best design reads a passage once, shifts the scores of every next word for all 18 models at the same time, and must also find the author from every quarter of a passage. A small one adds +0.005 to the public system, while a reader trained for the same time adds nothing.
 
-Running: the large version of that imitator, Qwen3-4B on [two GPUs](jobs/g03-imitator-qwen3-4b), and a comparison of [training recipes for the reader](jobs/x01-recipes). Later: an imitator with Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu).
+Running: the large version of that imitator, Qwen3-4B on [two GPUs](jobs/g03-imitator-qwen3-4b), and a test that lends single passages [companions from the public pool](jobs/c11-borrowed-companions). Later: an imitator with Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu).
 
 Waiting for a machine: the Qwen3-14B reader ([jobs/r03-reader-qwen3-14b-tpu](jobs/r03-reader-qwen3-14b-tpu)) for a free Colab TPU.
 
