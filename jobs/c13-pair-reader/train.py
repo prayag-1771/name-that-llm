@@ -1,8 +1,8 @@
-"""What does the public pair reader know that others do not, and does my own reader still help next to it?
+"""Does the public pair reader help a strong system, and does my own reader still help next to it?
 
-generalsubhra's Qwen3-14B pair reader sees a passage behind one other answer to the same prompt. In the best public
-notebooks it gets 45% of the vote and lifts them by about 0.01, although it was never part of the system whose offline
-predictions I use as a judge. Here it reads
+generalsubhra's Qwen3-14B pair reader sees a passage behind one other answer to the same prompt. Some public notebooks
+give it 40 to 45% of the vote, and siemmebrahtu measured a small loss with it on new passages. It was never part of the
+system whose offline predictions I use as a judge. Here it reads
 
 1. the competition's passages, each with the one of its five versions that never saw the prompt, so that the judge can
    weigh it;
