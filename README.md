@@ -2,7 +2,7 @@
 
 My solution for the Kaggle competition [Name That LLM](https://www.kaggle.com/competitions/name-that-llm): given a passage of 40 to 250 words, say which of 18 language models wrote it. The metric is balanced accuracy, and random guessing scores 0.056. The competition closes on 14 January 2027.
 
-**Status:** my Qwen3-4B reader is the first of my models that improves a strong public system (+0.006, see below), and a submission notebook with it is built. A small imitator of my own, a second kind of model, adds +0.005 after only 45 minutes of training. The best of six designs now trains at a larger size for a full session. For the reader, eight training recipes came out about equal. What it adds comes from the other answers to the same prompt that it sees next to a passage, so I now test how to give every passage more company. Larger readers (Phi-4, Qwen2.5-32B, Seed-OSS-36B) are ready for a Kaggle TPU. Nothing has been submitted yet, because Kaggle still checks my identity.
+**Status:** my Qwen3-4B reader is the first of my models that improves a strong public system (+0.006, see below), and a submission notebook with it is built. A small imitator of my own, a second kind of model, adds +0.005 after only 45 minutes of training. The best of six designs now trains at a larger size for a full session. For the reader, eight training recipes came out about equal. What it adds comes from the other answers to the same prompt that it sees next to a passage. The hidden test does not say which answers belong together, so I am now building a better way to find them. Larger readers (Phi-4, Qwen2.5-32B, Seed-OSS-36B) are ready for a Kaggle TPU. Nothing has been submitted yet, because Kaggle still checks my identity.
 
 ## Results
 
@@ -80,7 +80,10 @@ Two thirds of that system's errors are between models of the same family, mostly
 | [imitator_jax.py](imitator_jax.py) | The one-read imitator for a TPU |
 | [imitation.py](imitation.py) | Trains the one-read imitator on GPUs or a TPU: public pool, then competition data, once per fold |
 | [gpu.py](gpu.py), [tpu.py](tpu.py) | Training loops for several GPUs and for all chips of a TPU, with pacing and checkpoints |
-| [grouping.py](grouping.py) | Guesses which test passages share a prompt |
+| [grouping.py](grouping.py) | Guesses which test passages share a prompt, by one similarity and a cut-off |
+| [pairs.py](pairs.py) | The same with a small model that judges pairs of passages, and the rule that the answers to one prompt all have different authors |
+| [split.py](split.py) | Runs one large frozen model on two GPUs as a pipeline |
+| [regroup.py](regroup.py) | Finds the answers to one prompt inside a submission notebook |
 | [predict.py](predict.py) | Runs trained readers and imitators on new passages, offline |
 | [packed.py](packed.py) | Runs large models trained on a TPU on GPUs, with the frozen weights in 8 bits |
 | [stack.py](stack.py) | Measures what a model adds to a strong public system: mixed over all 18 models, and only between models of one company |
@@ -125,7 +128,7 @@ Two thirds of that system's errors are between models of the same family, mostly
 - [Can a reader learn from the test passages themselves?](https://www.kaggle.com/code/prayag1771/ntl-p01-learn-from-test) (much better alone, but nothing new for the ensemble)
 - [Which way of imitating the authors works best?](https://www.kaggle.com/code/prayag1771/ntl-g01-imitation-pilot) The best design reads a passage once, shifts the scores of every next word for all 18 models at the same time, and must also find the author from every quarter of a passage. A small one adds +0.005 to the public system, while a reader trained for the same time adds nothing.
 
-Running: the large version of that imitator, Qwen3-4B on [two GPUs](jobs/g03-imitator-qwen3-4b), and a test on [passages the large public readers have never seen](jobs/c12-unseen-texts). Later: an imitator with Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu).
+Running: the large version of that imitator, Qwen3-4B on [two GPUs](jobs/g03-imitator-qwen3-4b), and a test on [passages the large public readers have never seen](jobs/c12-unseen-texts). Next: which answers share a prompt ([embeddings](jobs/c14-prompt-embeddings), then [ways to decide](jobs/c15-prompt-groups)), what the public [pair reader](jobs/c13-pair-reader) knows, and [all models on top of each other](jobs/c16-all-together). Later: an imitator with Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu).
 
 Waiting for a machine: the Qwen3-14B reader ([jobs/r03-reader-qwen3-14b-tpu](jobs/r03-reader-qwen3-14b-tpu)) for a free Colab TPU.
 
