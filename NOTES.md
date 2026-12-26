@@ -42,6 +42,7 @@ Public results, read on 25 December 2026. None of these are my own measurements.
 - More training passages helped more than anything else at small scale.
 - Readers that see several answers to one prompt together gave the largest recent gains.
 - Most errors pick the wrong model from the right family. Gemini 3.7 Flash against 3.8 Flash is close to a coin flip.
+- My first submission (`b01`, 26 December) scored 0.342, my folds by prompt had said 0.352. For this simple model the two agree.
 - Identical code has scored up to 0.012 apart, so gains below about 0.01 on one submission prove little.
 - Offline scores of the public systems are 0.035 to 0.055 above their leaderboard scores. Two authors blame pool texts written for the training prompts, and one found that the loss is almost all between sibling models of the same company.
 - Many people added a member that helped offline and lost on the leaderboard. Removing parts behaved the same in both places. An offline test on a weaker system than the one being submitted is not good enough.

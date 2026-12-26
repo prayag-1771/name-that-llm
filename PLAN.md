@@ -10,7 +10,7 @@ Approximate medal lines on 26 December: gold 0.813, silver 0.775, bronze 0.769. 
 |---|---|
 | 1. Understand the problem, data and metric | done, see [NOTES.md](NOTES.md) |
 | 2. Find the best existing solutions | done, checked again every day |
-| 3. Validation and a simple baseline from start to finish | done; the baseline was submitted on 26 December |
+| 3. Validation and a simple baseline from start to finish | done; the baseline scored 0.342 on the public leaderboard (own test: 0.352) |
 | 4. Try very different methods on the same folds | done: word statistics, encoders, readers, imitators, learning from the test passages. Readers and imitators win |
 | 5. Improve the best two or three, one change at a time | imitator: seven changes tested, no further training planned; reader: seven training recipes tested, none beats the base one; borrowed company for a passage does harm; **now**: finding out better which answers share a prompt |
 | 6. Tune settings | later |
