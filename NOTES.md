@@ -299,10 +299,30 @@ Result, again 45 minutes on one T4 for each (public system 0.8108; the gain is a
 | LoRA rank 64 | 21,335 | -0.977 | +0.0048 |
 
 - The faster calculation reads a third more passages in the same time, and that alone helps.
-- Four pieces is the best imitator alone. Inside the system the designs are too close to tell apart: they differ by about 0.001, which is within the noise. I take it because it wins on both counts and costs no time.
+- Four pieces is the best imitator alone. Inside the system the designs are too close to tell apart: they differ by about 0.001, which is within the noise (see the repeat below). I take it because it is the best judge alone and costs no time.
 - A larger trained part and a higher learning rate do not help. The long training keeps the usual settings.
 - **Averaging does not help either.** The mean of all nine one-read imitators of both rounds adds 0.0056 to the public system (averaged over its 60 draws), and four pieces alone adds the same 0.0056. On top of my 4B reader both add about 0.002. Small imitators all know the same things, so more of them are not worth GPU hours. A stronger one may be.
 - `jobs/g03-imitator-qwen3-4b` trained with four pieces for a full session on 26 December, see below.
+
+**The last two designs, and a repeat.** All six one-read designs of the table were trained a second time, together with two new ones. The recipe was the same, only the speed of the machine differed a little.
+
+| Design | Average log-probability | Added to the system | The first time |
+|---|---|---|---|
+| One read, faster | -0.982 | +0.0040 | +0.0045 |
+| Four pieces | -0.951 | +0.0033 | +0.0049 |
+| Siblings only | -0.967 | +0.0047 | +0.0036 |
+| Sharpness | -0.964 | +0.0052 | +0.0041 |
+| Learning rate twice as high | -1.002 | +0.0041 | +0.0047 |
+| LoRA rank 64 | -0.969 | +0.0052 | +0.0048 |
+| New: four pieces, only prompts that at least 12 models answered | -0.947 | +0.0048 | |
+| New: four pieces, up to four answers to a prompt read in a row, alone | -0.953 | +0.0048 | |
+| The same model, reads as many answers together as the group has | | **+0.0058** | |
+
+- **Training the same design again changes its gain by up to 0.0016**, and by 0.0009 on average. My 90% ranges resample the prompts, so they do not contain this kind of luck. The order of the first table was luck: four pieces went from first to last. It is again the best of the six as a judge alone.
+- **Reading in a row** is the first design that beats plain four pieces directly: +0.0026 (0.0006 to 0.0046) in the public system. As a judge alone it improves from -0.953 to -0.868 with three other answers before the passage.
+- **My reader already brings most of that.** On top of my reader before fine-tuning, reading in a row adds +0.0033 (0.0011 to 0.0056) and plain four pieces +0.0017. The difference of 0.0016 is not proven and no larger than the luck of one training. On top of both versions of my reader averaged, the difference is 0.0004.
+- It also reads 8 times slower (2.9 passages per second instead of 23, mostly because every passage is read alone, in pairs and in fours), and the test used true groups, while the hidden test only has guessed ones. So there is no long training for it. If GPU hours are left at the end, this is the design to train.
+- Complete prompts are not proven better.
 
 **The large imitator** (Qwen3-4B, one session on two T4 GPUs, about 200,000 passages, nearly nine times as many as the small one). Alone it scores 0.566 from the public pool and 0.587 after fine-tuning on the competition data (+0.020, 90% range 0.011 to 0.030). To compare it fairly with the small one, both get the same small head, learned on other prompts:
 
@@ -311,7 +331,7 @@ Result, again 45 minutes on one T4 for each (public system 0.8108; the gain is a
 | Qwen3-1.7B, 45 minutes on one GPU | 0.681 | 0.605 | 0.557 | +0.0049 (0.0025 to 0.0073) | +0.0017 (-0.0001 to 0.0034) |
 | Qwen3-4B, before and after fine-tuning averaged | 0.754 | 0.635 | 0.651 | +0.0049 (0.0022 to 0.0075) | +0.0021 (0.0003 to 0.0039) |
 
-The first three columns say how often the right model is found when the company is known. The gains are at weight 0.3 inside companies, on top of my reader at 0.2.
+The first three columns say how often the right model is found when the company is known. The gains are at weight 0.3 inside companies, on top of my reader at 0.2. The small one is the four-pieces model of the first training.
 
 - **Much better alone, the same inside the system.** The direct difference between the two is -0.0001 (-0.0025 to 0.0023). What the large one knows more, the system knows already. A second session for it (`jobs/g04-imitator-qwen3-4b-more`) is therefore not worth its GPU hours.
 - Without the extra head it does nearly as well: +0.0047 (0.0015 to 0.0078) at weight 0.3. So the submission does not need the head.

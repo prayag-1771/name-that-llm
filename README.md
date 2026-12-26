@@ -2,7 +2,7 @@
 
 My solution for the Kaggle competition [Name That LLM](https://www.kaggle.com/competitions/name-that-llm): given a passage of 40 to 250 words, say which of 18 language models wrote it. The metric is balanced accuracy, and random guessing scores 0.056. The competition closes on 14 January 2027.
 
-**Status:** my Qwen3-4B reader improves a strong public system by 0.006, and it also adds 0.006 to 0.008 to the four large readers of the best public notebooks (0.775 and 0.776 on the leaderboard), on passages that none of them has seen. A submission notebook with it is built. A small imitator of my own, a second kind of model, adds +0.005 after only 45 minutes of training. A larger one, trained for a full session, is much better alone but adds the same. Together, my reader and my imitator add 0.007. For the reader, eight training recipes came out about equal. What it adds comes from the other answers to the same prompt that it sees next to a passage. The hidden test does not say which answers belong together, so I am now building a better way to find them. Larger readers (Phi-4, Qwen2.5-32B, Seed-OSS-36B) are ready for a Kaggle TPU. Nothing has been submitted yet, because Kaggle still checks my identity.
+**Status:** my Qwen3-4B reader improves a strong public system by 0.006, and it also adds 0.006 to 0.008 to the four large readers of the best public notebooks (0.775 and 0.776 on the leaderboard), on passages that none of them has seen. A submission notebook with it is built. A small imitator of my own, a second kind of model, adds 0.003 to 0.005 after only 45 minutes of training. A larger one, trained for a full session, is much better alone but adds no more than that. Together, my reader and my imitator add 0.007. For the reader, eight training recipes came out about equal. What it adds comes from the other answers to the same prompt that it sees next to a passage. The hidden test does not say which answers belong together, so I am now building a better way to find them. Larger readers (Phi-4, Qwen2.5-32B, Seed-OSS-36B) are ready for a Kaggle TPU. Nothing has been submitted yet, because Kaggle still checks my identity.
 
 ## Results
 
@@ -55,7 +55,8 @@ A model can score well alone and still add nothing to a strong ensemble. stupidx
 | My Qwen3-8B reader | 0.813 | yes, +0.002 (90% range 0.001 to 0.003) |
 | My Qwen3-4B reader, before and after fine-tuning averaged | **0.817** | yes, +0.006 (90% range 0.004 to 0.009) |
 | Published models that imitate the Claude, Gemini and GPT models, by [yurimizuki99](https://www.kaggle.com/datasets/yurimizuki99/ntl-claude-classlm-4b) and [sanpier](https://www.kaggle.com/datasets/sanpier/ntl-classlm-gpt4) | 0.813 | yes, +0.002, but too little to be worth the time |
-| My own small imitator, Qwen3-1.7B after 45 minutes on one GPU. It learns how all 18 models would continue a text | 0.816 | yes, +0.005 (best of six designs) |
+| My own small imitator, Qwen3-1.7B after 45 minutes on one GPU. It learns how all 18 models would continue a text | 0.815 to 0.816 | yes, +0.003 and +0.005 (trained twice) |
+| The same, but it reads the other answers to the prompt first | 0.816 | yes, +0.006, but most of it is known to my reader already |
 | The same design with Qwen3-4B, a full session on two GPUs | 0.816 | yes, +0.005, no more than the small one |
 | Seven published readers by [siddhantrajhans](https://www.kaggle.com/datasets/siddhantrajhans/name-that-llm-pipeline-code), one at a time | 0.810 to 0.814 | only the best one, a two-stage 27B reader |
 
@@ -138,9 +139,10 @@ That published system is older than the best public notebooks of today. Their co
 - [Can a passage borrow companions?](https://www.kaggle.com/code/prayag1771/ntl-c11-borrowed-companions) (no: public passages on the same topic mislead the reader)
 - [Can a reader learn from the test passages themselves?](https://www.kaggle.com/code/prayag1771/ntl-p01-learn-from-test) (much better alone, but nothing new for the ensemble)
 - [What does my reader add to the four large public ones?](https://www.kaggle.com/code/prayag1771/ntl-c12-unseen-texts) (0.006 to 0.008 on passages that none of them has seen)
-- [Which way of imitating the authors works best?](https://www.kaggle.com/code/prayag1771/ntl-g01-imitation-pilot) The best design reads a passage once, shifts the scores of every next word for all 18 models at the same time, and must also find the author from every quarter of a passage. A small one adds +0.005 to the public system, while a reader trained for the same time adds nothing.
+- [Which way of imitating the authors works best?](https://www.kaggle.com/code/prayag1771/ntl-g01-imitation-pilot) The best design reads a passage once, shifts the scores of every next word for all 18 models at the same time, and must also find the author from every quarter of a passage. A small one adds 0.003 to 0.005 to the public system, while a reader trained for the same time adds nothing. Training the same design twice changes the gain by up to 0.0016, so most designs cannot be told apart.
+- [The large version of that imitator, Qwen3-4B on two GPUs](https://www.kaggle.com/code/prayag1771/ntl-g03-imitator-qwen3-4b) (much better alone, no more useful to the ensemble)
 
-Running: the large version of that imitator, Qwen3-4B on [two GPUs](jobs/g03-imitator-qwen3-4b). Next: which answers share a prompt ([embeddings](jobs/c14-prompt-embeddings), then [ways to decide](jobs/c15-prompt-groups)), whether a public [pair reader](jobs/c13-pair-reader) helps, and [all models on top of each other](jobs/c16-all-together). Later: an imitator with Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu).
+Running: which answers share a prompt ([embeddings](jobs/c14-prompt-embeddings), then [ways to decide](jobs/c15-prompt-groups)), whether a public [pair reader](jobs/c13-pair-reader) helps, and [all models on top of each other](jobs/c16-all-together). Not planned any more: an imitator with Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu), because the 4B one adds no more than the small one.
 
 Waiting for a machine: the Qwen3-14B reader ([jobs/r03-reader-qwen3-14b-tpu](jobs/r03-reader-qwen3-14b-tpu)) for a free Colab TPU.
 
