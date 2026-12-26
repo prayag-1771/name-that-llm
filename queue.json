@@ -6,7 +6,7 @@
  {"job": "name-that-llm/jobs/c15-prompt-groups", "places": ["kaggle"], "after": ["name-that-llm/jobs/c14-prompt-embeddings"]},
  {"job": "name-that-llm/jobs/c13-pair-reader", "places": ["kaggle"], "after": ["name-that-llm/jobs/g01-imitation-pilot", "name-that-llm/jobs/c14-prompt-embeddings"]},
  {"job": "name-that-llm/jobs/c16-all-together", "places": ["kaggle"], "after": ["name-that-llm/jobs/g03-imitator-qwen3-4b", "name-that-llm/jobs/c13-pair-reader"]},
- {"job": "name-that-llm/jobs/r08-reader-qwen3-4b-more", "from": "2026-12-26 21:00", "after": ["name-that-llm/jobs/x01-recipes", "name-that-llm/jobs/g03-imitator-qwen3-4b"]},
+ {"job": "name-that-llm/jobs/r08-reader-qwen3-4b-more", "places": ["kaggle", "colab"], "from": "2026-12-26 21:00", "after": ["name-that-llm/jobs/x01-recipes", "name-that-llm/jobs/g03-imitator-qwen3-4b"]},
  {"notebook": "name-that-llm/submissions/s01-public", "hours": 2, "file": "name-that-llm/verified.flag", "after": ["name-that-llm/jobs/g03-imitator-qwen3-4b", "name-that-llm/jobs/r08-reader-qwen3-4b-more"]},
  {"job": "name-that-llm/jobs/r05-reader-phi4-tpu", "file": "name-that-llm/verified.flag"},
  {"job": "name-that-llm/jobs/r06-reader-qwen2.5-32b-tpu", "file": "name-that-llm/verified.flag", "after": ["name-that-llm/jobs/r05-reader-phi4-tpu"]},
