@@ -53,8 +53,9 @@ class Study:
         return H
 
     def fuse(self, judges, share):
+        """judges: pairs of names and log-probabilities. Instead of one table, a judge may have one for every size of a group, see stack.Public.expand()."""
         out = self.P.lp.copy()
-        for F, H in judges: m = np.logaddexp.reduce(out[:, F], 1, keepdims=True); out[:, F] = m + norm(out[:, F] - m + share * H[self.P.row])
+        for F, H in judges: m = np.logaddexp.reduce(out[:, F], 1, keepdims=True); out[:, F] = m + norm(out[:, F] - m + share * self.P.expand(H))
         return out
 
     def line(self, name, judges):
