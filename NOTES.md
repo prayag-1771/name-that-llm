@@ -37,7 +37,7 @@ Public results, read on 25 December 2026. None of these are my own measurements.
 | ModernBERT with public extra data | 0.55 on the leaderboard |
 | 14B LoRA readers with public extra data | 0.62 to 0.65 |
 | 27B LoRA reader with public extra data | 0.67 on the leaderboard |
-| Large public ensembles | 0.75 to 0.773 on the leaderboard |
+| Large public ensembles | 0.75 to 0.776 on the leaderboard |
 
 - More training passages helped more than anything else at small scale.
 - Readers that see several answers to one prompt together gave the largest recent gains.
@@ -386,47 +386,75 @@ In a submission, the strong system could answer the test passages first, and my 
 
 | The four readers mixed with | Balanced accuracy among the 12 |
 |---|---|
-| the weights of most public notebooks, up to 0.787 | 0.8276 |
-| **equal weights**, as in the 0.790 notebook | **0.8326** |
-| the fitted weights of the 0.789 notebook | 0.8327 |
+| the weights of the best public notebooks | 0.8276 |
+| **equal weights** | **0.8326** |
+| weights that posuto fitted | 0.8327 |
 | phi-4 and Qwen3-14B only | 0.8247 |
 | without Mistral | 0.8311 |
 | without Gemma | 0.8286 |
 
-- Equal weights hold up on new texts, so the step from 0.787 to 0.790 on the leaderboard was not only luck.
+- Equal weights look better by 0.005 on these texts. No leaderboard score confirms that yet, so it is a change to try, not a fact.
 - No reader can be left out for free, but the loss is small: 0.2 points without Mistral, 0.4 without Gemma. They mostly know the same things.
 - With more answers to the same prompt the mix gets better: 0.798 alone, 0.832 with two, 0.836 with three, 0.851 with four. The company is right in 98.9% of the cases, so nearly all errors are between siblings.
-- `jobs/c12-unseen-texts` reads the same passages with my own reader. It shows what my reader adds to the large ones, which the leaderboard could only tell me after many submissions.
+
+**My 4B reader adds to all four of them** (`jobs/c12-unseen-texts`). It read the same passages, and I mixed it into the four large readers with equal weights. My reader learned from the pool, and 4,058 of these passages are in the pool, so the 2,428 others are the fair test:
+
+| Change against the four large readers | Not in the pool (they reach 0.8290) | In the pool (0.8361) |
+|---|---|---|
+| Before fine-tuning, share 0.15 | +0.0056 (-0.0001 to 0.0120) | +0.0027 (-0.0018 to 0.0077) |
+| **Before fine-tuning, share 0.25** | **+0.0080 (0.0013 to 0.0153)** | +0.0052 (-0.0002 to 0.0107) |
+| Before fine-tuning, share 0.35 | +0.0072 (-0.0001 to 0.0149) | +0.0074 (0.0016 to 0.0132) |
+| The same at share 0.25, every passage read alone | +0.0000 (-0.0058 to 0.0067) | +0.0047 (-0.0006 to 0.0097) |
+| After fine-tuning on the competition data, share 0.25 | -0.0021 (-0.0086 to 0.0055) | +0.0019 (-0.0036 to 0.0069) |
+| Both versions averaged, share 0.25 | +0.0031 (-0.0030 to 0.0103) | +0.0016 (-0.0039 to 0.0071) |
+
+(90% ranges; every share comes with a weight of 0.2 inside companies)
+
+- The version before fine-tuning is the one to use. On the competition's own passages both versions add the same, and here the fine-tuned one is clearly weaker. These passages do not sound like the competition's, which may explain part of that.
+- Alone my reader is right in 78.4% of the new passages when it reads them in groups, and in 72.0% when it reads them one by one. Gemma, with 31 billion parameters, reaches 79.4%. Again the companions make the difference.
+- Reading every group in four different orders and averaging is not worth the time: +0.0016 on one set, -0.0016 on the other.
+- It reads 38 to 40 passages per second on two T4s, so the hidden test takes about two minutes.
 
 ## Ideas checked and dropped on 26 December 2026
 - **Length of the answers.** Every passage was asked for with its own length between 40 and 250 words, so its companions say nothing about it. Only gemini-3.8-flash writes a little shorter than the others (0.89 of the median of its prompt).
 - **New Gemini 3.7 and 3.8 texts.** [One participant](https://www.kaggle.com/competitions/name-that-llm/discussion/763835) found that the models served today write differently from those of the competition (long dashes in 10 to 16% of the texts, almost none in the competition). Going from 2,100 to 5,600 matched pairs moved the judge only from 0.665 to 0.679 and added nothing to a mix that already had 0.73. My own audit agrees: 240 passages of the competition teach more (0.658) than 3,000 new ones (0.618).
 - **Newer small base models** (Ministral 3, SmolLM3, Granite 4.1, Qwen3.5, Gemma 4). A second reader of the same size adds nothing on top of my 4B one, whatever its base model.
 
-## Best public notebooks, checked on 26 December 2026
-Overnight the best public score rose from 0.785 to 0.792. All steps are by posuto, each builds on the one before, and the scores are taken from the titles:
+## Best public notebooks, corrected on 26 December 2026
+**Correction.** Until today these notes gave scores of 0.780 to 0.792 for a series of notebooks by posuto. That was my mistake: I had taken the numbers from their titles, and they only count upwards. One of them, "0793 lightning 0.776 exact", is a copy of a 0.776 notebook, and its author's best score on the leaderboard is 0.768. So nothing on the leaderboard supports what that series adds: a pair reader, a fifth cluster reader (Olmo-3.1-32B), and a rule that turns GPT-5.6 Luna into Sol. From now on a public score counts only if the leaderboard shows it.
 
-| Notebook | What is new | Score |
+The best public notebooks by that measure:
+
+| Notebook | Author's best score on the leaderboard | What it is |
 |---|---|---|
-| [0787](https://www.kaggle.com/code/posuto/ntllm-0787-verified775-pair-five-safe) | the 0.785 notebook with Olmo-3.1-32B as fifth cluster reader, pair reader at 0.45, a time limit for the pair reader | 0.787 |
-| [0790](https://www.kaggle.com/code/posuto/ntllm-0790-verified775-pair-five-w4eq) | the other four cluster readers get equal weights | 0.790 |
-| [0792](https://www.kaggle.com/code/posuto/ntllm-0792-verified775-pair-five-w4eq-sol) | a small rule at the end: GPT-5.6 Luna becomes Sol when it is close | 0.792 |
+| [0.776, Bi-Cluster, Gemma-4, Qwen3.8-27B, Kimi](https://www.kaggle.com/code/lightningv08/0-776-bi-cluster-gemma-4-qwen3-8-27b-kimi) by lightningv08 | 0.776 | four large cluster readers, then the usual late stages |
+| [0.775, Four Group Readers](https://www.kaggle.com/code/siemmebrahtu/0-775-four-group-readers-what-helped-what-didn-t) by siemmebrahtu | 0.775 | nearly the same programs; stops after 8 hours 40 minutes and keeps the last finished stage |
 
-- My two submission notebooks now build on the last one. Equal weights are also the choice I would trust most without a test of my own.
-- I tried the Luna rule on the published out-of-fold predictions. It changes one passage in ten draws and is worth +0.0002, so its 0.002 on the leaderboard is luck. It does no harm and stays.
+- About 450 teams share a score of 0.775 or 0.776, so many people run copies of these two. A difference of 0.001 is one or two passages.
+- **My submission notebooks now build on siemmebrahtu's.** It has the same stages as the one I used before, all its inputs are public, and it protects itself against the 9-hour limit.
 - The notebook already holds a weak form of the rule that answers to one prompt have different authors. That step, by romantamrazov, may change at most 2.5% of the answers. My own rule will therefore add less there than in my offline test.
-- The fifth reader costs time. My own stage therefore starts only if less than 6.5 hours have passed. My 4B models read all test passages in a few minutes each, a 32B reader needs much longer. The first scored run will show whether everything fits.
+- My own stage starts only if less than 6.5 hours have passed. My 4B models read all test passages in a few minutes each. The first scored run will show whether everything fits.
 
-## Best public notebooks, checked on 25 December 2026
-- [0.773](https://www.kaggle.com/code/omerfarukmerey/0-773-four-bi-cluster-readers-gemma-4-31b-nf4) by omerfarukmerey uses four large cluster readers. Two of its inputs are private.
-- [ntllm 0780](https://www.kaggle.com/code/posuto/ntllm-0780-five-bicl-pair-merged) by posuto uses public copies of those two inputs, adds a Qwen3-14B pair reader, and reads with a fifth cluster model, Olmo-3.1-32B. All its inputs are public. The score is taken from its title; I have not run it yet.
-- [ntllm 0781](https://www.kaggle.com/code/posuto/ntllm-0781-five-bicl-maxk6-pair-merged), from the same day, differs in one line: its cluster readers see six answers at a time instead of four. My safety net now uses this version.
-- Reading six answers at a time instead of four changes little: [0.770](https://www.kaggle.com/code/artkoo/0-770-bi-cluster-readers-improved-groups-of-6) against 0.769 for the same three readers.
-- Its 4-bit Olmo comes from [another notebook](https://www.kaggle.com/code/zehaozhao/ntl-prequant-olmo). `jobs/q01-olmo-nf4` makes the same copy on a free CPU, as a backup.
+siemmebrahtu [tested the parts](https://www.kaggle.com/code/siemmebrahtu/0-775-four-group-readers-what-helped-what-didn-t) on 2,700 new passages. These are that author's numbers, in points of balanced accuracy with 95% ranges:
 
-- [ntllm 0784](https://www.kaggle.com/code/posuto/ntllm-0784-huanansu-five-pair-maxk6-ps45) appeared in the afternoon. It is the 0.781 notebook with one weight changed (pair reader 0.45 instead of 0.40), and the unchanged one has also scored 0.783. So the difference is luck, and both are equally good starting points.
-- [ntllm 0785](https://www.kaggle.com/code/posuto/ntllm-0785-verified775-pair) appeared in the evening. It adds the pair reader to [a 0.775 notebook](https://www.kaggle.com/code/siemmebrahtu/blend-siemina-ntl-07-public) with four cluster readers, without Olmo. With one large reader less it scores the same, within luck. After 8 hours 40 minutes it stops by itself and goes back to the last finished stage.
-- Runs over 9 hours get no score, and such pipelines do run over: [one participant](https://www.kaggle.com/code/vyassenthilkumar/when-complete-has-no-score) lost 6 of 10 submissions that way. The late stages here (GLM, Kimi, ATLAS) have no time limit of their own, but each keeps the checked answers if it fails. The 0.785 notebook solves this: it saves the answers after every stage and stops in time.
+| Change | Gain |
+|---|---|
+| Six answers at a time instead of four | +1.44 (0.56 to 2.37) |
+| Mistral-24B as third reader | +1.12 (0.00 to 2.22) |
+| Gemma-4 31B as fourth reader | +0.67 (-0.15 to 1.44) |
+| Sibling step at the end | +0.15 (0.04 to 0.30) |
+| Olmo-3.1-32B as fifth reader | +0.11 (-0.48 to 0.70) |
+| Pair reader with 40% of the vote | -0.67 (-1.59 to 0.19) |
+
+- The pair reader and the fifth reader are what posuto's series had added. In this test the first does not help and the second hardly does. `jobs/c13-pair-reader` still tests the pair reader on the competition's own passages.
+- [aryanawasthiteykik](https://www.kaggle.com/code/aryanawasthiteykik/0-774-four-readers-tested-on-unseen-text) found the same picture on other passages: Phi-4 and Qwen3-14B carry the mix, Mistral adds nothing there and Gemma about 0.003.
+- [Alex Chilton](https://www.kaggle.com/code/alexchilton/name-that-llm-0-773-what-moved-the-board) lists 213 submissions with their scores. Of 61 steps up, 57 came from running a newer public notebook and 4 from own changes. Copies of one notebook mostly land within 0.005 of each other, and several got no score because they ran too long.
+- Runs over 9 hours are common: [one participant](https://www.kaggle.com/code/vyassenthilkumar/when-complete-has-no-score) lost 6 of 10 submissions that way, and siemmebrahtu's first unchanged copy did not finish either.
+- Reading six answers at a time instead of four changes little on the leaderboard: [0.770](https://www.kaggle.com/code/artkoo/0-770-bi-cluster-readers-improved-groups-of-6) against 0.769 for the same three readers.
+- `jobs/q01-olmo-nf4` made a 4-bit copy of Olmo as a backup. It is not needed any more.
+
+## Leaderboard on 26 December 2026
+At 11:10 IST: 11,567 teams. First place 0.866, tenth 0.838, 32nd (about the last gold medal) 0.813, 100th 0.782, 200th 0.776, 574th (about the last silver medal) 0.775, 1,148th (about the last bronze medal) 0.769. The silver line is where the copies of the best public notebooks are, so every thousandth above it counts: 0.785 would be around place 90.
 
 ## Leaderboard on 25 December 2026
 At 20:15 IST: 11,484 teams. First place 0.857, tenth 0.836, 32nd (about the last gold medal) 0.806, 100th 0.781, 568th (about the last silver medal) 0.771, 1,137th (about the last bronze medal) 0.768. In the morning:

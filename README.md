@@ -2,7 +2,7 @@
 
 My solution for the Kaggle competition [Name That LLM](https://www.kaggle.com/competitions/name-that-llm): given a passage of 40 to 250 words, say which of 18 language models wrote it. The metric is balanced accuracy, and random guessing scores 0.056. The competition closes on 14 January 2027.
 
-**Status:** my Qwen3-4B reader is the first of my models that improves a strong public system (+0.006, see below), and a submission notebook with it is built. A small imitator of my own, a second kind of model, adds +0.005 after only 45 minutes of training. The best of six designs now trains at a larger size for a full session. For the reader, eight training recipes came out about equal. What it adds comes from the other answers to the same prompt that it sees next to a passage. The hidden test does not say which answers belong together, so I am now building a better way to find them. Larger readers (Phi-4, Qwen2.5-32B, Seed-OSS-36B) are ready for a Kaggle TPU. Nothing has been submitted yet, because Kaggle still checks my identity.
+**Status:** my Qwen3-4B reader improves a strong public system by 0.006, and it also adds 0.006 to 0.008 to the four large readers of the best public notebooks (0.775 and 0.776 on the leaderboard), on passages that none of them has seen. A submission notebook with it is built. A small imitator of my own, a second kind of model, adds +0.005 after only 45 minutes of training. The best of six designs now trains at a larger size for a full session. For the reader, eight training recipes came out about equal. What it adds comes from the other answers to the same prompt that it sees next to a passage. The hidden test does not say which answers belong together, so I am now building a better way to find them. Larger readers (Phi-4, Qwen2.5-32B, Seed-OSS-36B) are ready for a Kaggle TPU. Nothing has been submitted yet, because Kaggle still checks my identity.
 
 ## Results
 
@@ -57,6 +57,14 @@ A model can score well alone and still add nothing to a strong ensemble. stupidx
 | Seven published readers by [siddhantrajhans](https://www.kaggle.com/datasets/siddhantrajhans/name-that-llm-pipeline-code), one at a time | 0.810 to 0.814 | only the best one, a two-stage 27B reader |
 
 Two thirds of that system's errors are between models of the same family, mostly Gemini 3.7 and 3.8 Flash, and the three GPT-5.6 models. The public pool is weakest for the same Gemini pair. [NOTES.md](NOTES.md) lists which sources teach these differences well. Correcting for sources that hold only one of two sibling models does not help: over 33 pairs it makes a simple judge slightly worse. Replacing the pool's own passage weights does not help either.
+
+That published system is older than the best public notebooks of today. Their core is four large readers (Phi-4, Qwen3-14B, Mistral-24B, Gemma-4 31B) by stupidxie's team, and for those I use a second test: 2,428 [public passages](https://www.kaggle.com/datasets/aryanawasthiteykik/ntl-frozen-features) by 12 of the 18 models that neither they nor my reader have seen. The four together are right for 82.9% of them, always choosing among the 12.
+
+| Added to the four large readers, with 25% of the vote | Result | 90% range of the gain |
+|---|---|---|
+| **My Qwen3-4B reader before fine-tuning, reads groups of answers** | **0.837** | +0.001 to +0.015 |
+| The same reader, every passage alone | 0.829 | -0.006 to +0.007 |
+| My reader after fine-tuning on the competition data | 0.827 | -0.009 to +0.006 |
 
 ## How models are compared
 
@@ -126,9 +134,10 @@ Two thirds of that system's errors are between models of the same family, mostly
 - [Which training recipe suits the reader?](https://www.kaggle.com/code/prayag1771/ntl-x01-recipes) (eight recipes, none proven better than the first one)
 - [Can a passage borrow companions?](https://www.kaggle.com/code/prayag1771/ntl-c11-borrowed-companions) (no: public passages on the same topic mislead the reader)
 - [Can a reader learn from the test passages themselves?](https://www.kaggle.com/code/prayag1771/ntl-p01-learn-from-test) (much better alone, but nothing new for the ensemble)
+- [What does my reader add to the four large public ones?](https://www.kaggle.com/code/prayag1771/ntl-c12-unseen-texts) (0.006 to 0.008 on passages that none of them has seen)
 - [Which way of imitating the authors works best?](https://www.kaggle.com/code/prayag1771/ntl-g01-imitation-pilot) The best design reads a passage once, shifts the scores of every next word for all 18 models at the same time, and must also find the author from every quarter of a passage. A small one adds +0.005 to the public system, while a reader trained for the same time adds nothing.
 
-Running: the large version of that imitator, Qwen3-4B on [two GPUs](jobs/g03-imitator-qwen3-4b), and a test on [passages the large public readers have never seen](jobs/c12-unseen-texts). Next: which answers share a prompt ([embeddings](jobs/c14-prompt-embeddings), then [ways to decide](jobs/c15-prompt-groups)), what the public [pair reader](jobs/c13-pair-reader) knows, and [all models on top of each other](jobs/c16-all-together). Later: an imitator with Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu).
+Running: the large version of that imitator, Qwen3-4B on [two GPUs](jobs/g03-imitator-qwen3-4b). Next: which answers share a prompt ([embeddings](jobs/c14-prompt-embeddings), then [ways to decide](jobs/c15-prompt-groups)), whether a public [pair reader](jobs/c13-pair-reader) helps, and [all models on top of each other](jobs/c16-all-together). Later: an imitator with Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu).
 
 Waiting for a machine: the Qwen3-14B reader ([jobs/r03-reader-qwen3-14b-tpu](jobs/r03-reader-qwen3-14b-tpu)) for a free Colab TPU.
 

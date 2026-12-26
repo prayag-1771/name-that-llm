@@ -2,7 +2,7 @@
 
 Solo. The competition closes on 14 January 2027. Everything runs on free machines: 30 GPU hours and, once my account is verified, 20 TPU hours per week on Kaggle, plus free Colab machines when there are any.
 
-Approximate medal lines on 25 December: gold 0.806, silver 0.771, bronze 0.768. The best public notebook scores 0.792 (26 December).
+Approximate medal lines on 26 December: gold 0.813, silver 0.775, bronze 0.769. The best public notebooks score 0.775 and 0.776. (Until 26 December this plan said 0.792. That number came from a title and was not a score, see [NOTES.md](NOTES.md).) My aim for the next weeks is 0.785 to 0.79.
 
 ## The steps, and where this stands
 
@@ -25,12 +25,12 @@ A change is accepted only if the low end of its 90% range is above zero, measure
 2. **Which imitator is best? Done** (`g01`). One read for all authors works, and the best of six designs also has to find the author from every quarter of a passage. After 45 minutes on one GPU it adds 0.005 to the public system. A higher learning rate and a larger trained part do not help.
 3. **Which training recipe is best for the reader? Done** (`x01`). Eight short trainings of a small reader: none of the changes is proven better than the usual recipe. A larger trained part and a higher learning rate are worse.
 4. **Can every passage get more company? Done: no** (`c11`). What my reader adds to the public system comes from the other answers it sees next to a passage: 0.001 when it reads a passage alone, 0.010 with three true companions. Public passages on the same topic do not work as companions, they mislead the reader. So wrong groups cost about as much as true companions bring.
-5. **What does my reader add to the large public ones?** (`c12`) They have never seen the 6,486 passages of this test, so it is a fair judge without a submission.
+5. **What does my reader add to the large public ones? Done** (`c12`). On passages that none of them has seen it adds 0.006 to 0.008 to the four large readers, before fine-tuning and read in groups. The fine-tuned version adds nothing there.
 6. **The next round for the imitator** (`g01`): complete prompts only, and passages of one prompt read in a row.
 7. **Which answers share a prompt?** `c14` computes two embeddings of passages with known prompts, `c15` compares ways to decide on a free CPU. The best one goes into my submission notebook, with the public way as a fallback. At the end comes a free rule: all answers to one prompt have different authors (+0.001 on the public system).
-8. **What does the public pair reader know?** (`c13`) The best public notebooks give it 45% of the vote, but the offline judge does not contain it. This run reads the training passages with it, out of fold, and shows whether my reader still helps next to it.
+8. **Does the public pair reader help?** (`c13`) The numbers I had taken for its scores were none, and another participant measured a loss. This run reads the training passages with it, out of fold, and decides whether it goes in.
 9. **The two large trainings:** a 4B imitator (`g03`) with the best design, running since 26 December, and the 4B reader (`r08`), which trains on with the best recipe. The reader learned from 345,000 passages so far, and every doubling added about 0.04.
-10. **All models on top of each other** (`c16`), as soon as the imitator is ready: pair reader, my reader, my imitator, then the rule. This decides the weights in my submission notebook.
+10. **All models on top of each other** (`c16`), as soon as the imitator is ready: my reader, my imitator, the pair reader if it helps, then the rule. This decides the weights in my submission notebook, also those of the four large readers.
 11. **Large readers on a TPU** (`r05` Phi-4, `r06` Qwen2.5-32B, `r07` Seed-OSS-36B), as soon as the account is verified. They start by themselves.
 12. **Check runs of the two submission notebooks**: the best public pipeline, unchanged (`s01`), and the same with my reader mixed in (`s02`). It stops by itself before the 9-hour limit and keeps the answers of the last finished stage.
 
@@ -38,7 +38,7 @@ A change is accepted only if the low end of its 90% range is above zero, measure
 
 - Published imitators, word statistics and my encoders add too little to the strong system. They stay out.
 - Learning from guessed test passages makes a reader much better alone but tells the system nothing new. It stays out, unless there is time left at the end.
-- The final notebook builds on the best public one, now with five large readers and a pair reader (0.792). My own models follow after the pair reader, and only if less than 6.5 hours have passed.
+- The final notebook builds on [siemmebrahtu's](https://www.kaggle.com/code/siemmebrahtu/0-775-four-group-readers-what-helped-what-didn-t), with four large readers (0.775). My own models follow after its first blend, and only if less than 6.5 hours have passed.
 - A run longer than 9 hours gets no score. The notebook saves its answers after every stage, stops after 8 hours and 40 minutes, and keeps the last finished stage.
 
 ## At the end
