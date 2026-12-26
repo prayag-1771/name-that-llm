@@ -1,0 +1,15 @@
+{
+ "slug": "ntl-c11-borrowed-companions",
+ "competition": "name-that-llm",
+ "datasets": ["crtproduction/name-that-llm-open-pool", "stupidxie/ntl-e11b-audit-oofs"],
+ "kernels": ["prayag1771/ntl-e01-pool-audit", "prayag1771/ntl-r01-reader-qwen3-4b"],
+ "gpu": true,
+ "internet": true,
+ "vram_gb": 14,
+ "kaggle_hours": 1,
+ "places": ["kaggle"],
+ "notebook": true,
+ "public": true,
+ "files": ["name-that-llm/validate.py", "name-that-llm/groups.py", "name-that-llm/grouping.py", "name-that-llm/packed.py", "name-that-llm/reader.py", "name-that-llm/predict.py", "name-that-llm/stack.py"],
+ "about": "# Can a passage borrow companions from the public pool?\nA test for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm). [My reader](https://www.kaggle.com/code/prayag1771/ntl-r01-reader-qwen3-4b) sees up to four answers to one prompt side by side. Read alone, a passage gains nothing over a strong public system. Read in fours, it gains the most. But many test passages have only one or two companions, or none. This notebook fills the empty places with passages on the same topic from the public [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) by crtproduction.\n\n- **Honest number:** contributors knew the training prompts and wrote for them, but nobody knows the prompts of the hidden test. So the companions come from sources that never aimed at the training prompts.\n- **Different authors:** answers in one group always have different authors. The companions therefore come from other companies than the one the public system believes in.\n- **Control:** companions on another topic.\n- **Judged on:** what it adds to the [published predictions](https://www.kaggle.com/datasets/stupidxie/ntl-e11b-audit-oofs) of a strong public system by stupidxie's team.\n\nCode: https://github.com/prayag-1771/name-that-llm"
+}
