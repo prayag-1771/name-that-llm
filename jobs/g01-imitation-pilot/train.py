@@ -153,6 +153,8 @@ def train():
         out["rows " + name] = W[name]
         for tag in ("", " k2", " k4"):
             if "words " + name + tag in out: a = out.pop("words " + name + tag).astype(float); out["sum " + name + tag] = np.nansum(a, 2); out["features " + name + tag] = np.array([study.token_features(p[:, np.isfinite(p[0])]) for p in a])
+    if kind == "shifts":  # predict.py can read other passages with these two files
+        torch.save({k: p.detach().cpu() for k, p in net.named_parameters() if p.requires_grad}, env("OUT", "out.npz")[:-4] + ".pt"); np.savez(os.path.join(os.path.dirname(env("OUT", "out.npz")), "words.npz"), common=z["common"], habit=z["habit"], seen=z["seen"])
     np.savez_compressed(env("OUT", "out.npz"), **out); say(DESIGN, f"finished: {step} steps, {seen} passages")
 
 

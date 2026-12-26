@@ -1,0 +1,15 @@
+{
+ "slug": "ntl-c12-unseen-texts",
+ "competition": "name-that-llm",
+ "datasets": ["crtproduction/name-that-llm-open-pool", "aryanawasthiteykik/ntl-frozen-features"],
+ "kernels": ["prayag1771/ntl-r01-reader-qwen3-4b"],
+ "gpu": true,
+ "internet": true,
+ "vram_gb": 14,
+ "kaggle_hours": 1,
+ "places": ["kaggle"],
+ "notebook": true,
+ "public": true,
+ "files": ["name-that-llm/validate.py", "name-that-llm/groups.py", "name-that-llm/grouping.py", "name-that-llm/packed.py", "name-that-llm/reader.py", "name-that-llm/predict.py", "name-that-llm/stack.py"],
+ "about": "# What does my reader add to four large public readers on unseen texts?\nA test for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm). aryanawasthiteykik published what the four large cluster readers of the best public notebooks say about [6,486 passages that are newer than those readers](https://www.kaggle.com/datasets/aryanawasthiteykik/ntl-frozen-features) (passages by [kirderf](https://www.kaggle.com/datasets/kirderf/ntl-proxy-gens)). There the four are right for 0.777 of the passages, close to their leaderboard score. So this is a more honest judge than the usual offline tests.\n\n- **Question 1:** does [my Qwen3-4B reader](https://www.kaggle.com/code/prayag1771/ntl-r01-reader-qwen3-4b) add something there?\n- **Question 2:** does it help to read the same group of answers in four different orders and to average?\n- **Fair choice:** only 12 of the 18 models occur in these passages, so the choice is always among the 12. Otherwise a mix looks better just by naming the other six less often ([aryanawasthiteykik's finding](https://www.kaggle.com/code/aryanawasthiteykik/name-that-llm-a-0-024-gain-that-was-fake)).\n- **Fair passages:** passages that are also in the [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool), where my reader learned, are counted separately.\n\nCode: https://github.com/prayag-1771/name-that-llm"
+}
