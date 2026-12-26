@@ -2,7 +2,7 @@
 
 GPUs and TPUs differ only in how they calculate. That part is an Engine, see imitator.py for GPUs and imitator_jax.py for TPUs.
 """
-import os, tempfile, time
+import os, shutil, tempfile, time
 import numpy as np
 from huggingface_hub import snapshot_download
 from transformers import AutoTokenizer
@@ -16,6 +16,7 @@ env = lambda k, d: type(d)(os.environ.get("NTL_" + k, d))
 MODEL, PASSAGES, HOLD, SEED = env("MODEL", "Qwen/Qwen3-4B-Base"), env("PASSAGES", 1_500_000), env("HOLD", 2000), env("SEED", 7)  # most passages to read in stage 1; passages set aside for pacing
 LR1, LR2, MAX_H = env("LR1", 2e-4), env("LR2", 5e-5), env("MAX_H", 5.5)
 ONLY1, SMOKE = env("ONLY1", 0), env("SMOKE", 0)  # 1: stop after stage 1; a few passages only, to test the whole path
+START, EPOCHS2 = env("START", ""), env("EPOCHS2", 0)  # stage-1 weights of an earlier run to go on from; epochs of stage 2 (0: one trial decides)
 INSIDE = env("INSIDE", 0)  # 1: only models of the same company are rivals, so companies with a single model are left out of stage 1
 C = len(V.LABELS)
 
@@ -35,6 +36,7 @@ def main(Engine):
     tok = AutoTokenizer.from_pretrained(folder); cut = lambda texts: G.tokenise(tok, texts, G.LONGEST); _, text, y, prompts = V.load(os.path.join(resumable.data("name-that-llm"), "train.csv")); fold, X, everything = V.folds(prompts), cut(text), np.arange(len(y))
     if first := not run.is_done("stage1"):
         pool = G.Pool(hold_rows=600 if SMOKE else HOLD); PX = cut(pool.text); hold = np.flatnonzero(~pool.free); say("pool in word pieces")
+        if START and not os.path.exists(path("words.npz")): shutil.copy(os.path.join(os.path.dirname(G.find(START)), "words.npz"), path("words.npz"))  # the weights belong to these words
         if not os.path.exists(path("words.npz")):
             ids = np.concatenate(PX); common, habit = G.habits(ids, np.r_[0, np.cumsum([len(x) for x in PX])], pool.y, pool.w * pool.free); np.savez(path("words.npz"), common=common, habit=habit, seen=np.unique(ids))
     e = Engine(run, say, folder, np.load(path("words.npz")), G.Layout(tok).end)
@@ -51,15 +53,16 @@ def main(Engine):
     if first:
         if not run.state.get("ckpt"):  # the largest batches first: if the memory is too small, that should show now
             start = os.path.join(tempfile.mkdtemp(), "start"); e.save(start); t = time.time(); e.rehearse(X, y, LR1); e.predict(X, everything[:64]); say(f"the largest batches took {time.time() - t:.0f} s, peak memory GB {e.memory():.1f}"); e.load(start)
+            if START: e.load(os.path.splitext(G.find(START))[0]); say("going on from", G.find(START))
         rows = draw(pool, SMOKE or PASSAGES, SEED); plan = e.plan(PX, rows, 11); say(f"{len(rows)} passages, {len(np.unique(rows))} different ones, {len(plan)} steps")
         e.fit(PX, pool.y, plan, LR1, resume=True, pace=Pace(len(plan), max_hours=MAX_H), probe=lambda: V.bacc(pool.y[hold], e.predict(PX, hold)[hold].argmax(1)))
         e.save(path("stage1")); words = {}; results("stage1", e.predict(X, everything, words), words); run.mark_done("stage1")
     if ONLY1: run.finish(); return
-    if not os.path.exists(path("epochs2.txt")):  # one trial on prompts set aside from fold 0's training rows decides the epochs
+    if not EPOCHS2 and not os.path.exists(path("epochs2.txt")):  # one trial on prompts set aside from fold 0's training rows decides the epochs
         inner = np.isin(prompts, sorted(set(prompts[fold != 0]))[::5]) & (fold != 0); te, sc = np.flatnonzero(inner), []
         second_stage(np.flatnonzero(~inner & (fold != 0)), 99, 2 if SMOKE else 4, lambda: sc.append(V.bacc(y[te], e.predict(X, te)[te].argmax(1))))
         open(path("epochs2.txt"), "w").write(str(choose_epochs(sc))); say("score after each epoch:", np.round(sc, 4))
-    epochs2 = int(open(path("epochs2.txt")).read())
+    epochs2 = EPOCHS2 or int(open(path("epochs2.txt")).read())
     for k in range(V.N_FOLDS):
         if not run.is_done(f"fold{k}"):
             te, words = np.flatnonzero(fold == k), {}; second_stage(np.flatnonzero(fold != k), 1 + k, epochs2); p = e.predict(X, te, words)[te]

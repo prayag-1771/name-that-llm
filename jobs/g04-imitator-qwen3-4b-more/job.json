@@ -1,0 +1,38 @@
+{
+ "slug": "ntl-g04-imitator-qwen3-4b-more",
+ "competition": "name-that-llm",
+ "datasets": [
+  "crtproduction/name-that-llm-open-pool"
+ ],
+ "kernels": [
+  "prayag1771/ntl-e01-pool-audit",
+  "prayag1771/ntl-g03-imitator-qwen3-4b"
+ ],
+ "gpu": true,
+ "internet": true,
+ "vram_gb": 14,
+ "data_gb": 0.3,
+ "kaggle_hours": 9.3,
+ "notebook": true,
+ "public": true,
+ "env": {
+  "NTL_MODEL": "Qwen/Qwen3-4B-Base",
+  "NTL_DEPTHS": 9,
+  "NTL_TOKENS": 512,
+  "NTL_PIECES": 4,
+  "NTL_CKPT": 0,
+  "NTL_SEED": 68,
+  "NTL_MAX_H": 7.6,
+  "NTL_START": "stage1.pt",
+  "NTL_EPOCHS2": 2
+ },
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/reader.py",
+  "name-that-llm/gpu.py",
+  "name-that-llm/imitation.py",
+  "name-that-llm/imitator.py"
+ ],
+ "about": "# An imitator of 18 authors, trained for a second session\nPart of my work for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm).\n\nMy [first large imitator](https://www.kaggle.com/code/prayag1771/ntl-g03-imitator-qwen3-4b) reads a passage once and says how likely it is under each of 18 authors. Its training stopped because its time was up. This run starts from its weights and shows it other passages of the public pool for another session. Everything else stays the same.\n\n- **What is trained:** small LoRA layers on all 36 layers of Qwen3-4B-Base, and a part that shifts the scores of the 16,384 most common words for every author. The original weights stay frozen.\n- **Stage 1** learns from the public Open Pool, without any row about the topic of a training prompt. **Stage 2** fine-tunes on the competition data, once per fold. Folds are split by prompt.\n- **Question:** how much does an imitator still gain from reading more?\n\nData: [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) by crtproduction. Overlap check: [pool audit](https://www.kaggle.com/code/prayag1771/ntl-e01-pool-audit). Imitating the authors with a language model is a known idea in this competition, for example [sanpier's GPT model](https://www.kaggle.com/datasets/sanpier/ntl-classlm-gpt4); the one-read design and the code are my own. Code: https://github.com/prayag-1771/name-that-llm"
+}

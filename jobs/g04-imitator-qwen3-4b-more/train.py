@@ -1,0 +1,3 @@
+import imitator
+
+imitator.main()
