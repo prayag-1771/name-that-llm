@@ -2,7 +2,7 @@
 
 My solution for the Kaggle competition [Name That LLM](https://www.kaggle.com/competitions/name-that-llm): given a passage of 40 to 250 words, say which of 18 language models wrote it. The metric is balanced accuracy, and random guessing scores 0.056. The competition closes on 14 January 2027.
 
-**Status:** my Qwen3-4B reader is the first of my models that improves a strong public system (+0.006, see below), and a submission notebook with it is built. A small imitator of my own, a second kind of model, adds +0.004 after only 45 minutes of training. Now I compare variations of both on small models. The best of each then trains for a full session. Larger readers (Phi-4, Qwen2.5-32B, Seed-OSS-36B) are ready for a Kaggle TPU. Nothing has been submitted yet, because Kaggle still checks my identity.
+**Status:** my Qwen3-4B reader is the first of my models that improves a strong public system (+0.006, see below), and a submission notebook with it is built. A small imitator of my own, a second kind of model, adds +0.005 after only 45 minutes of training. The best of six designs now trains at a larger size for a full session. For the reader, I still compare training recipes on a small model. Larger readers (Phi-4, Qwen2.5-32B, Seed-OSS-36B) are ready for a Kaggle TPU. Nothing has been submitted yet, because Kaggle still checks my identity.
 
 ## Results
 
@@ -53,7 +53,7 @@ A model can score well alone and still add nothing to a strong ensemble. stupidx
 | My Qwen3-8B reader | 0.813 | yes, +0.002 (90% range 0.001 to 0.003) |
 | My Qwen3-4B reader, before and after fine-tuning averaged | **0.817** | yes, +0.006 (90% range 0.004 to 0.009) |
 | Published models that imitate the Claude, Gemini and GPT models, by [yurimizuki99](https://www.kaggle.com/datasets/yurimizuki99/ntl-claude-classlm-4b) and [sanpier](https://www.kaggle.com/datasets/sanpier/ntl-classlm-gpt4) | 0.813 | yes, +0.002, but too little to be worth the time |
-| My own small imitator, Qwen3-1.7B after 45 minutes on one GPU. It learns how all 18 models would continue a text | 0.815 | yes, +0.004 (90% range 0.001 to 0.006) |
+| My own small imitator, Qwen3-1.7B after 45 minutes on one GPU. It learns how all 18 models would continue a text | 0.816 | yes, +0.005 (best of six designs) |
 | Seven published readers by [siddhantrajhans](https://www.kaggle.com/datasets/siddhantrajhans/name-that-llm-pipeline-code), one at a time | 0.810 to 0.814 | only the best one, a two-stage 27B reader |
 
 Two thirds of that system's errors are between models of the same family, mostly Gemini 3.7 and 3.8 Flash, and the three GPT-5.6 models. The public pool is weakest for the same Gemini pair. [NOTES.md](NOTES.md) lists which sources teach these differences well. Correcting for sources that hold only one of two sibling models does not help: over 33 pairs it makes a simple judge slightly worse. Replacing the pool's own passage weights does not help either.
@@ -121,7 +121,9 @@ Two thirds of that system's errors are between models of the same family, mostly
 - [Do published imitators know something the best public system does not?](https://www.kaggle.com/code/prayag1771/ntl-c08-class-lm) (hardly)
 - [Can a reader learn from the test passages themselves?](https://www.kaggle.com/code/prayag1771/ntl-p01-learn-from-test) (much better alone, but nothing new for the ensemble)
 
-Running: a comparison of [ways to train an imitator of my own](jobs/g01-imitation-pilot). The best design so far reads a passage once and shifts the scores of every next word for all 18 models at the same time. A small one adds +0.004 to the public system, while a reader trained for the same time adds nothing. The large version comes next: Qwen3-4B on [two GPUs](jobs/g03-imitator-qwen3-4b), later Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu).
+- [Which way of imitating the authors works best?](https://www.kaggle.com/code/prayag1771/ntl-g01-imitation-pilot) The best design reads a passage once, shifts the scores of every next word for all 18 models at the same time, and must also find the author from every quarter of a passage. A small one adds +0.005 to the public system, while a reader trained for the same time adds nothing.
+
+Running: the large version of that imitator, Qwen3-4B on [two GPUs](jobs/g03-imitator-qwen3-4b), and a comparison of [training recipes for the reader](jobs/x01-recipes). Later: an imitator with Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu).
 
 Waiting for a machine: the Qwen3-14B reader ([jobs/r03-reader-qwen3-14b-tpu](jobs/r03-reader-qwen3-14b-tpu)) for a free Colab TPU, the recipe comparison ([jobs/x01-recipes](jobs/x01-recipes)) for a free GPU, and a [second session](jobs/r08-reader-qwen3-4b-more) for the Qwen3-4B reader, whose score was still rising when its time was up.
 

@@ -218,6 +218,23 @@ The next round (`jobs/g01-imitation-pilot` again) first makes the calculation fa
 
 Two more runs change only the training: twice the learning rate, and a larger trained part (LoRA rank 64 instead of 16). Every passage is read only once and the scores still rise at the end, so what counts is how fast a model learns.
 
+Result, again 45 minutes on one T4 for each (public system 0.8108; the gain is at weight 0.3 inside companies, and the low end of its 90% range is above zero for all of them):
+
+| Design | Passages | Average log-probability of the right model | Added to the public system |
+|---|---|---|---|
+| One read, first version | 16,408 | -0.986 | +0.0039 |
+| One read, faster | 22,001 | -0.968 | +0.0045 |
+| **Four pieces** | 23,341 | **-0.945** | **+0.0049** |
+| Siblings only | 23,505 | -0.977 | +0.0036 |
+| Sharpness | 21,410 | -0.970 | +0.0041 |
+| Learning rate twice as high | 23,308 | -1.008 | +0.0047 |
+| LoRA rank 64 | 21,335 | -0.977 | +0.0048 |
+
+- The faster calculation reads a third more passages in the same time, and that alone helps.
+- Four pieces is the best imitator alone. Inside the system the designs are too close to tell apart: they differ by about 0.001, which is within the noise. I take it because it wins on both counts and costs no time.
+- A larger trained part and a higher learning rate do not help. The long training keeps the usual settings.
+- `jobs/g03-imitator-qwen3-4b` trains with four pieces since 26 December, 08:08 IST. It has time for about ten times as many passages.
+
 The large version is ready for two GPUs and for a TPU (`jobs/g02-imitator-qwen3-14b-tpu`). Both follow the same training plan (`imitation.py`). Measured with real sizes: every word piece costs 130 KB of GPU memory per layer for Qwen3-1.7B and 216 KB for Qwen3-4B, so the 4B model has to compute most layers twice to fit on a T4.
 
 ## Imitation without a neural network
