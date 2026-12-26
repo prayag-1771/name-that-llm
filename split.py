@@ -105,6 +105,12 @@ class Split:
         assert np.isfinite(out).all(); return out
 
 
+def closed(tok, texts):
+    """Word pieces of texts for Qwen3-Embedding. Each ends with the end token, whose state describes the text."""
+    end = tok("hello")["input_ids"][-1]; end = end if end != tok("hello", add_special_tokens=False)["input_ids"][-1] else tok.eos_token_id
+    return [x if x and x[-1] == end else x + [end] for x in tok(texts)["input_ids"]]
+
+
 def last(seqs):
     """For read(): the state of the last word piece, scaled to length one. This is how Qwen3-Embedding describes a text."""
     return lambda x, rows: F.normalize(x[torch.arange(len(rows), device=x.device), torch.as_tensor([len(seqs[i]) - 1 for i in rows], device=x.device)].float(), dim=-1)

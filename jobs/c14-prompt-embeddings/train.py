@@ -40,8 +40,8 @@ if not run.is_done("texts"):
     d = pd.concat([train, p, q])[["source", "key", "model", "text"]].reset_index(drop=True); d["key"] = d["source"] + " " + d["key"].astype(str); d.to_parquet(path("texts.parquet")); say({s: (len(x), x["key"].nunique()) for s, x in d.groupby("source")}, "passages and prompts"); run.mark_done("texts")
 d = pd.read_parquet(path("texts.parquet"))
 
-m = split.Split(MODEL, devs=devs); end = m.tok("hello")["input_ids"][-1]; end = end if end != m.tok("hello", add_special_tokens=False)["input_ids"][-1] else m.tok.eos_token_id; seqs = [x if x and x[-1] == end else x + [end] for x in m.tok(d["text"].tolist())["input_ids"]]
-say("model ready,", sum(map(len, seqs)), "word pieces; a text ends with", m.tok.convert_ids_to_tokens(end))
+m = split.Split(MODEL, devs=devs); seqs = split.closed(m.tok, d["text"].tolist())
+say("model ready,", sum(map(len, seqs)), "word pieces; a text ends with", m.tok.convert_ids_to_tokens(seqs[0][-1]))
 if not run.is_done("plain"): e = m.read(seqs, split.last(seqs), TOKENS); np.save(path("plain.npy"), e.astype(np.float16)); say("read as published"); run.mark_done("plain")
 if not run.is_done("adapter"):
     f = G.find("prompt_emb_q8_soup50/**/adapter_model.safetensors"); how = json.load(open(os.path.join(os.path.dirname(f), "adapter_config.json"))); print({k: how.get(k) for k in ("r", "lora_alpha", "target_modules", "use_rslora", "task_type")})
