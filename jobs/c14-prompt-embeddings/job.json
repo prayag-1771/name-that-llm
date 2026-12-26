@@ -1,0 +1,15 @@
+{
+ "slug": "ntl-c14-prompt-embeddings",
+ "competition": "name-that-llm",
+ "datasets": ["crtproduction/name-that-llm-open-pool", "aryanawasthiteykik/ntl-frozen-features", "stupidxie/ntl-v24-assets"],
+ "kernels": ["prayag1771/ntl-e01-pool-audit"],
+ "gpu": true,
+ "internet": true,
+ "vram_gb": 28,
+ "kaggle_hours": 1,
+ "places": ["kaggle"],
+ "notebook": true,
+ "public": true,
+ "files": ["name-that-llm/validate.py", "name-that-llm/groups.py", "name-that-llm/grouping.py", "name-that-llm/reader.py", "name-that-llm/split.py"],
+ "about": "# Which answers share a prompt? Step 1: embeddings\nPart of my work for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm).\n\nThe strongest readers see a passage next to other answers to the same prompt. The hidden test does not say which answers belong together, so they have to be found first. The public notebooks join answers whose Qwen3-Embedding-8B similarity is above 0.70. siemmebrahtu [showed](https://www.kaggle.com/code/siemmebrahtu/name-that-llm-which-answers-share-a-prompt) that this joins many answers to different prompts, and that a small model on pairs does better.\n\nThis notebook only computes the embeddings of passages with known prompts, once with the published model and once with [stupidxie's prompt adapter](https://www.kaggle.com/datasets/stupidxie/ntl-v24-assets). The model runs on two T4 as a pipeline: while the second GPU finishes one batch, the first one starts the next. Trying out ways to group happens in a later notebook on a free CPU.\n\nData: [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) by crtproduction and newer passages from [ntl-frozen-features](https://www.kaggle.com/datasets/aryanawasthiteykik/ntl-frozen-features) by aryanawasthiteykik. Code: https://github.com/prayag-1771/name-that-llm"
+}

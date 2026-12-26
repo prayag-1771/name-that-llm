@@ -192,7 +192,7 @@ The hidden test does not say which answers belong to one prompt. Every reader th
 
 - The best public notebooks join answers whose Qwen3-Embedding-8B similarity is above 0.70. siemmebrahtu [tested this](https://www.kaggle.com/code/siemmebrahtu/name-that-llm-which-answers-share-a-prompt) on pretend tests with known prompts. It finds 94 to 97% of the true pairs, but only 77% (public pool), 82% (training set) and 98% (new prompts) of the pairs it joins are right.
 - A small model that decides pair by pair brings that to 96%, 97% and 99.6%. The share of answers whose whole group is right rises from 76 to 90%, from 80 to 93% and from 91 to 99%.
-- It reads all texts twice and took 26 minutes for 5,652 texts, which is too slow for a notebook that already needs most of the 9 hours. `jobs/c14-prompt-groups` looks for a faster way and measures what better groups are worth for the readers.
+- It reads all texts twice and took 26 minutes for 5,652 texts, which is too slow for a notebook that already needs most of the 9 hours. `split.py` runs that 8B model on both GPUs at once, `jobs/c14-prompt-embeddings` computes the embeddings with it, and `jobs/c15-prompt-groups` compares ways to decide on a free CPU.
 
 ## Which training recipe for the reader?
 `jobs/x01-recipes` trained a Qwen3-1.7B reader for 45 minutes on one T4 with one change at a time. The gain is the change in the average log-probability of the right model, all ways of reading averaged. None of them is proven better than the base recipe.
