@@ -173,6 +173,7 @@ Update, 25 December: yes, mine does. The Qwen3-4B reader adds 0.0063 to the publ
 - In the test-like draws, 17% of the passages stand alone, 32% are in pairs, 29% in threes and 20% in fours. The public system is right for 79.0% of the single ones and 81.8% of those in fours. The same passage gains 0.021 when it is read in a group of four instead of alone (90% range 0.010 to 0.032).
 - About a third of that value is only a rule: all answers to one prompt come from different models. Applied to passages that are read alone, the rule lifts my reader (first stage) from 0.588 to 0.614 in fours. Reading them together gives 0.662.
 - **The same rule as a last step costs nothing and adds a little.** When the groups guessed by the public system are used at the very end to forbid two answers by one model, its published predictions gain 0.0011 (90% range 0.0003 to 0.0019), and about the same with my reader mixed in. That system already applies the rule at half strength.
+- `pairs.distinct` applies the rule in another way (belief propagation): the passages of a group tell each other which authors they have probably taken. The gain is +0.0012 (90% range 0.0005 to 0.0019), and 99.98% of the answers are the same as with the exact calculation. It takes two seconds and can also use pairs that are only probably from one prompt, in proportion.
 
 **Borrowed companions do harm** (`jobs/c11-borrowed-companions`). I filled the empty places of a group with public passages on the same topic, by other authors:
 
@@ -193,6 +194,21 @@ The hidden test does not say which answers belong to one prompt. Every reader th
 - The best public notebooks join answers whose Qwen3-Embedding-8B similarity is above 0.70. siemmebrahtu [tested this](https://www.kaggle.com/code/siemmebrahtu/name-that-llm-which-answers-share-a-prompt) on pretend tests with known prompts. It finds 94 to 97% of the true pairs, but only 77% (public pool), 82% (training set) and 98% (new prompts) of the pairs it joins are right.
 - A small model that decides pair by pair brings that to 96%, 97% and 99.6%. The share of answers whose whole group is right rises from 76 to 90%, from 80 to 93% and from 91 to 99%.
 - It reads all texts twice and took 26 minutes for 5,652 texts, which is too slow for a notebook that already needs most of the 9 hours. `split.py` runs that 8B model on both GPUs at once, `jobs/c14-prompt-embeddings` computes the embeddings with it, and `jobs/c15-prompt-groups` compares ways to decide on a free CPU.
+
+A trial of `c15` with two small, fast embedding models instead of the 8B one (four pretend tests of 4,000 passages each, trained on prompts that do not occur in them). "Worth" says how many more passages out of 100 a reader gets right with these groups than when it reads every passage alone:
+
+| Way to decide | Worth to a reader | True pairs found (pool) | Joined pairs that are right (pool) | Whole group right (pool) |
+|---|---|---|---|---|
+| Perfect groups | 5.74 | 1.00 | 1.00 | 1.00 |
+| **Pair model, words and both embeddings** | **5.01** | 0.91 | 0.90 | 0.79 |
+| Pair model, words and one embedding | 4.97 | 0.90 | 0.90 | 0.78 |
+| Pair model, words only | 4.89 | 0.89 | 0.89 | 0.76 |
+| Pair model, one embedding only | 4.68 | 0.85 | 0.87 | 0.72 |
+| Best single cut-off (all-MiniLM-L6-v2) | 4.05 | 0.89 | 0.52 | 0.57 |
+| Best single cut-off (bge-small) | 3.84 | 0.89 | 0.49 | 0.53 |
+
+- A pair model beats every single cut-off by about one point, and it does so with word counts alone, without any neural network. How the groups are built from the pairs hardly matters.
+- The whole step takes six minutes on a free CPU. How it does with the 8B embeddings is the next measurement.
 
 ## Which training recipe for the reader?
 `jobs/x01-recipes` trained a Qwen3-1.7B reader for 45 minutes on one T4 with one change at a time. The gain is the change in the average log-probability of the right model, all ways of reading averaged. None of them is proven better than the base recipe.
@@ -382,6 +398,11 @@ In a submission, the strong system could answer the test passages first, and my 
 - With more answers to the same prompt the mix gets better: 0.798 alone, 0.832 with two, 0.836 with three, 0.851 with four. The company is right in 98.9% of the cases, so nearly all errors are between siblings.
 - `jobs/c12-unseen-texts` reads the same passages with my own reader. It shows what my reader adds to the large ones, which the leaderboard could only tell me after many submissions.
 
+## Ideas checked and dropped on 26 December 2026
+- **Length of the answers.** Every passage was asked for with its own length between 40 and 250 words, so its companions say nothing about it. Only gemini-3.8-flash writes a little shorter than the others (0.89 of the median of its prompt).
+- **New Gemini 3.7 and 3.8 texts.** [One participant](https://www.kaggle.com/competitions/name-that-llm/discussion/763835) found that the models served today write differently from those of the competition (long dashes in 10 to 16% of the texts, almost none in the competition). Going from 2,100 to 5,600 matched pairs moved the judge only from 0.665 to 0.679 and added nothing to a mix that already had 0.73. My own audit agrees: 240 passages of the competition teach more (0.658) than 3,000 new ones (0.618).
+- **Newer small base models** (Ministral 3, SmolLM3, Granite 4.1, Qwen3.5, Gemma 4). A second reader of the same size adds nothing on top of my 4B one, whatever its base model.
+
 ## Best public notebooks, checked on 26 December 2026
 Overnight the best public score rose from 0.785 to 0.792. All steps are by posuto, each builds on the one before, and the scores are taken from the titles:
 
@@ -393,6 +414,7 @@ Overnight the best public score rose from 0.785 to 0.792. All steps are by posut
 
 - My two submission notebooks now build on the last one. Equal weights are also the choice I would trust most without a test of my own.
 - I tried the Luna rule on the published out-of-fold predictions. It changes one passage in ten draws and is worth +0.0002, so its 0.002 on the leaderboard is luck. It does no harm and stays.
+- The notebook already holds a weak form of the rule that answers to one prompt have different authors. That step, by romantamrazov, may change at most 2.5% of the answers. My own rule will therefore add less there than in my offline test.
 - The fifth reader costs time. My own stage therefore starts only if less than 6.5 hours have passed. My 4B models read all test passages in a few minutes each, a 32B reader needs much longer. The first scored run will show whether everything fits.
 
 ## Best public notebooks, checked on 25 December 2026
