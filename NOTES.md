@@ -302,7 +302,21 @@ Result, again 45 minutes on one T4 for each (public system 0.8108; the gain is a
 - Four pieces is the best imitator alone. Inside the system the designs are too close to tell apart: they differ by about 0.001, which is within the noise. I take it because it wins on both counts and costs no time.
 - A larger trained part and a higher learning rate do not help. The long training keeps the usual settings.
 - **Averaging does not help either.** The mean of all nine one-read imitators of both rounds adds 0.0056 to the public system (averaged over its 60 draws), and four pieces alone adds the same 0.0056. On top of my 4B reader both add about 0.002. Small imitators all know the same things, so more of them are not worth GPU hours. A stronger one may be.
-- `jobs/g03-imitator-qwen3-4b` trains with four pieces since 26 December, 08:08 IST. It has time for about ten times as many passages.
+- `jobs/g03-imitator-qwen3-4b` trained with four pieces for a full session on 26 December, see below.
+
+**The large imitator** (Qwen3-4B, one session on two T4 GPUs, about 200,000 passages, nearly nine times as many as the small one). Alone it scores 0.566 from the public pool and 0.587 after fine-tuning on the competition data (+0.020, 90% range 0.011 to 0.030). To compare it fairly with the small one, both get the same small head, learned on other prompts:
+
+| | Claude | Gemini | GPT | Added to the public system | On top of my reader before fine-tuning |
+|---|---|---|---|---|---|
+| Qwen3-1.7B, 45 minutes on one GPU | 0.681 | 0.605 | 0.557 | +0.0049 (0.0025 to 0.0073) | +0.0017 (-0.0001 to 0.0034) |
+| Qwen3-4B, before and after fine-tuning averaged | 0.754 | 0.635 | 0.651 | +0.0049 (0.0022 to 0.0075) | +0.0021 (0.0003 to 0.0039) |
+
+The first three columns say how often the right model is found when the company is known. The gains are at weight 0.3 inside companies, on top of my reader at 0.2.
+
+- **Much better alone, the same inside the system.** The direct difference between the two is -0.0001 (-0.0025 to 0.0023). What the large one knows more, the system knows already. A second session for it (`jobs/g04-imitator-qwen3-4b-more`) is therefore not worth its GPU hours.
+- Without the extra head it does nearly as well: +0.0047 (0.0015 to 0.0078) at weight 0.3. So the submission does not need the head.
+- My reader before fine-tuning and this imitator (after fine-tuning, weight 0.2) add 0.0071 together (0.0035 to 0.0111). The imitator's own part of that is 0.0030 (0.0009 to 0.0052).
+- I tried several weights on the same passages, so the best numbers are a little too good. `jobs/c16-all-together` repeats the test on passages that no model has seen, and that decides whether the imitator goes into the submission.
 
 The large version is ready for two GPUs and for a TPU (`jobs/g02-imitator-qwen3-14b-tpu`). Both follow the same training plan (`imitation.py`). Measured with real sizes: every word piece costs 130 KB of GPU memory per layer for Qwen3-1.7B and 216 KB for Qwen3-4B, so the 4B model has to compute most layers twice to fit on a T4.
 

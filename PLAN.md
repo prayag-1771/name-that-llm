@@ -14,7 +14,7 @@ Approximate medal lines on 26 December: gold 0.813, silver 0.775, bronze 0.769. 
 | 4. Try very different methods on the same folds | done: word statistics, encoders, readers, imitators, learning from the test passages. Readers and imitators win |
 | 5. Improve the best two or three, one change at a time | imitator: five changes tested, two more to come; reader: seven training recipes tested, none beats the base one; borrowed company for a passage does harm; **now**: finding out better which answers share a prompt |
 | 6. Tune settings | later |
-| 7. Train the final models at full size | a 4B imitator and a second training session for the 4B reader, then readers of 14B to 36B on a TPU |
+| 7. Train the final models at full size | 4B imitator done; next a second training session for the 4B reader, then readers of 14B to 36B on a TPU |
 | 8. Mix, leave out what does not help, submit | the notebook with my first reader is built |
 
 A change is accepted only if the low end of its 90% range is above zero, measured by resampling whole prompts. What counts is what a model adds to a strong public system, not its score alone.
@@ -29,8 +29,8 @@ A change is accepted only if the low end of its 90% range is above zero, measure
 6. **The next round for the imitator** (`g01`): complete prompts only, and passages of one prompt read in a row.
 7. **Which answers share a prompt?** `c14` computes two embeddings of passages with known prompts, `c15` compares ways to decide on a free CPU, also both public ones. On the leaderboard, readers alone moved from 0.653 to 0.696 by better groups (measured by prvsiyan). The best way goes into my submission notebook, with the public way as a fallback. At the end comes a free rule: all answers to one prompt have different authors (+0.001 on the public system).
 8. **Does the public pair reader help?** (`c13`) The numbers I had taken for its scores were none, and another participant measured a loss. This run reads the training passages with it, out of fold, and decides whether it goes in.
-9. **The two large trainings:** a 4B imitator (`g03`) with the best design, running since 26 December, and the 4B reader (`r08`), which trains on with the best recipe. The reader learned from 345,000 passages so far, and every doubling added about 0.04. The short tests (`c13` to `c16`) come first, because they decide what goes into the submission. The reader's session therefore starts with the GPU hours left this week and continues when new ones arrive on 2 January.
-10. **All models on top of each other** (`c16`), as soon as the imitator is ready: my reader, my imitator, the pair reader if it helps, then the rule. This decides the weights in my submission notebook.
+9. **The two large trainings.** The 4B imitator (`g03`) is **done**: much better alone than the small one, but it adds the same 0.005 to the public system, so it gets no second session. Next is the 4B reader (`r08`), which trains on with the best recipe. The reader learned from 345,000 passages so far, and every doubling added about 0.04. The short tests (`c13` to `c16`) come first, because they decide what goes into the submission. The reader's session therefore starts with the GPU hours left this week and continues when new ones arrive on 2 January.
+10. **All models on top of each other** (`c16`), as soon as `c13` is ready: my reader, my imitator, the pair reader if it helps, then the rule. This decides the weights in my submission notebook.
 11. **Large readers on a TPU** (`r05` Phi-4, `r06` Qwen2.5-32B, `r07` Seed-OSS-36B), as soon as the account is verified. They start by themselves.
 12. **Check runs of the two submission notebooks**: the best public pipeline, unchanged (`s01`), and the same with my reader mixed in (`s02`). It stops by itself before the 9-hour limit and keeps the answers of the last finished stage.
 

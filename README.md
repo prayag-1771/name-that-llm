@@ -2,7 +2,7 @@
 
 My solution for the Kaggle competition [Name That LLM](https://www.kaggle.com/competitions/name-that-llm): given a passage of 40 to 250 words, say which of 18 language models wrote it. The metric is balanced accuracy, and random guessing scores 0.056. The competition closes on 14 January 2027.
 
-**Status:** my Qwen3-4B reader improves a strong public system by 0.006, and it also adds 0.006 to 0.008 to the four large readers of the best public notebooks (0.775 and 0.776 on the leaderboard), on passages that none of them has seen. A submission notebook with it is built. A small imitator of my own, a second kind of model, adds +0.005 after only 45 minutes of training. The best of six designs now trains at a larger size for a full session. For the reader, eight training recipes came out about equal. What it adds comes from the other answers to the same prompt that it sees next to a passage. The hidden test does not say which answers belong together, so I am now building a better way to find them. Larger readers (Phi-4, Qwen2.5-32B, Seed-OSS-36B) are ready for a Kaggle TPU. Nothing has been submitted yet, because Kaggle still checks my identity.
+**Status:** my Qwen3-4B reader improves a strong public system by 0.006, and it also adds 0.006 to 0.008 to the four large readers of the best public notebooks (0.775 and 0.776 on the leaderboard), on passages that none of them has seen. A submission notebook with it is built. A small imitator of my own, a second kind of model, adds +0.005 after only 45 minutes of training. A larger one, trained for a full session, is much better alone but adds the same. Together, my reader and my imitator add 0.007. For the reader, eight training recipes came out about equal. What it adds comes from the other answers to the same prompt that it sees next to a passage. The hidden test does not say which answers belong together, so I am now building a better way to find them. Larger readers (Phi-4, Qwen2.5-32B, Seed-OSS-36B) are ready for a Kaggle TPU. Nothing has been submitted yet, because Kaggle still checks my identity.
 
 ## Results
 
@@ -20,6 +20,8 @@ My solution for the Kaggle competition [Name That LLM](https://www.kaggle.com/co
 | ModernBERT-base, trained longer on more pool data | 0.550 | – |
 | ModernBERT and DeBERTa averaged | 0.578 | – |
 | All three encoders averaged | 0.590 | – |
+| Qwen3-4B imitator, public pool only | 0.566 | – |
+| Qwen3-4B imitator, then fine-tuned on competition data | 0.587 | – |
 | Qwen3-8B reader, public pool only | 0.641 | – |
 | Qwen3-8B reader, then fine-tuned on competition data | 0.667 | – |
 | Qwen3-4B reader, public pool only | 0.651 | – |
@@ -54,6 +56,7 @@ A model can score well alone and still add nothing to a strong ensemble. stupidx
 | My Qwen3-4B reader, before and after fine-tuning averaged | **0.817** | yes, +0.006 (90% range 0.004 to 0.009) |
 | Published models that imitate the Claude, Gemini and GPT models, by [yurimizuki99](https://www.kaggle.com/datasets/yurimizuki99/ntl-claude-classlm-4b) and [sanpier](https://www.kaggle.com/datasets/sanpier/ntl-classlm-gpt4) | 0.813 | yes, +0.002, but too little to be worth the time |
 | My own small imitator, Qwen3-1.7B after 45 minutes on one GPU. It learns how all 18 models would continue a text | 0.816 | yes, +0.005 (best of six designs) |
+| The same design with Qwen3-4B, a full session on two GPUs | 0.816 | yes, +0.005, no more than the small one |
 | Seven published readers by [siddhantrajhans](https://www.kaggle.com/datasets/siddhantrajhans/name-that-llm-pipeline-code), one at a time | 0.810 to 0.814 | only the best one, a two-stage 27B reader |
 
 Two thirds of that system's errors are between models of the same family, mostly Gemini 3.7 and 3.8 Flash, and the three GPT-5.6 models. The public pool is weakest for the same Gemini pair. [NOTES.md](NOTES.md) lists which sources teach these differences well. Correcting for sources that hold only one of two sibling models does not help: over 33 pairs it makes a simple judge slightly worse. Replacing the pool's own passage weights does not help either.
