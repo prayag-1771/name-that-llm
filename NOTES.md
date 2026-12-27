@@ -544,6 +544,20 @@ What it changes in the public system together with my imitator, against the mix 
 - The first session stays in the submission notebook. Of twelve other weights for the second one, a single one was better with a range above zero (+0.0020 for both sessions with share 0.1). One in twelve is what luck gives.
 - **The second judge agrees** (`jobs/c18-second-session`). On the 2,428 newer passages that nobody has learned from, the mix with the second session instead of the first has 0.8378 instead of 0.8346: +0.0032, but the range (-0.0026 to 0.0087) includes zero. Both sessions averaged: -0.0001 (-0.0037 to 0.0035). The fine-tuned version of the second session is no better there either. The first session stays.
 
+## Does a contrastive loss help the reader? Not in the system, 28 December 2026
+`jobs/x03-contrastive`: besides the usual loss, passages by the same author should lie close together inside the model and all others far away. Three versions of the 1.7B reader, 45 minutes each on one T4, against the base recipe of `jobs/x01-recipes`:
+
+| Recipe | Alone | Pairs | Fours | Gain in log-probability (90% range) |
+|---|---|---|---|---|
+| Base | 0.513 | 0.544 | 0.572 | |
+| Contrast 0.2 | 0.518 | 0.532 | 0.562 | +0.008 (-0.004 to 0.019) |
+| Contrast 0.2, only between siblings | 0.513 | 0.530 | 0.569 | +0.001 (-0.009 to 0.011) |
+| Contrast 0.5 | 0.517 | 0.543 | 0.570 | **+0.016 (0.005 to 0.027)** |
+
+- On paper contrast 0.5 passes the bar I had set before the run: a range above zero, and more than the 0.007 that other passages alone change. But it was the best of three tries, and it does not find more right answers, it is only a little less sure of its wrong ones.
+- Inside the public system it is worth the same as the base recipe: +0.0009 (-0.0009 to 0.0027), -0.0001 (-0.0012 to 0.0009) and +0.0010 (-0.0004 to 0.0023) for three pairs of weights.
+- So it does not get a training of its own, which would cost 9 GPU hours. If a reader is trained again for another reason, the loss may go in with 0.5.
+
 ## Can the models be put together in a better way? Not proven, 27 December 2026
 `jobs/c17-final-judge`. My mix has a few round weights (reader 0.2 / 0.2, imitator 0 / 0.2). It adds +0.0067 (0.0027 to 0.0107) to the older public system. Four other ways, each taught on some prompts and judged on others:
 
