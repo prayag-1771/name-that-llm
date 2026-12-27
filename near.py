@@ -9,11 +9,11 @@ stage is waiting for the drive itself.
 
 A stage asks near(path) and gets the local copy if it is complete, otherwise the path it asked for. Nothing depends on the copies.
 """
-import glob, os, shutil, subprocess, sys, threading, time
+import glob, os, re, shutil, subprocess, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 
 PLACE, BLOCK, READERS, SPARE = os.environ.get("NTL_NEAR", "/kaggle/temp/near"), 16 << 20, 6, 80e9  # SPARE: bytes that always stay free on the local disk
-MOST = float(os.environ.get("NTL_NEAR_MOST", 300e9))  # bytes that may lie on the local disk at the same time
+MOST = float(os.environ.get("NTL_NEAR_MOST", 45e9))  # bytes that may lie on the local disk at the same time
 name = lambda path: os.path.join(PLACE, os.path.realpath(path).strip("/").replace("/", "~").replace("\\", "~").replace(":", ""))
 
 
@@ -27,13 +27,35 @@ def near(path):
     return path
 
 
-def take(path):
-    """Opens a file for reading, if possible the local copy. The copy loses its name at once, so its space is free again as soon as the stage closes it."""
-    p = near(path); f = os.open(p, os.O_RDONLY | getattr(os, "O_BINARY", 0))
-    if p != os.fspath(path):
-        try: open(p + ".used", "w").close(); os.remove(p)
-        except OSError: pass  # Windows keeps open files
-    return f
+def drop(path):
+    """The stage has finished with this file: its copy goes away, never the original."""
+    try: mine = name(path); open(mine + ".used", "w").close(); os.remove(mine)
+    except OSError: pass
+
+
+class Open(int):
+    """The number of an open file. The file is closed when nobody holds this number any more, so never in the middle of a read."""
+    def __del__(self, close=os.close): close(self)
+
+
+def take(path, fds, keep=3):
+    """Opens a file for a stage that reads one file after the other. fds: its open files, never closed by hand. All but the last few are given up, and their copies make room."""
+    if not fds:  # a new stage begins: copies for skipped stages are of no use any more
+        model = os.path.basename(name(os.sep.join(os.path.realpath(path).split(os.sep)[:6])))
+        for f in os.listdir(PLACE) if os.path.isdir(PLACE) else ():
+            if not f.startswith(model) and not f.endswith((".used", ".part")) and os.path.isfile(os.path.join(PLACE, f)): os.remove(os.path.join(PLACE, f))
+    for p in list(fds)[:max(0, len(fds) + 1 - keep)]: fds.pop(p); drop(p)
+    return Open(os.open(near(path), os.O_RDONLY | getattr(os, "O_BINARY", 0)))
+
+
+def give(path, to):
+    """Hands a finished copy over under a new name, without copying it once more. Returns False if there is none."""
+    try:
+        mine = near(path)
+        if mine == os.fspath(path): return False
+        if os.path.exists(to): os.remove(to)
+        os.rename(mine, to); open(mine + ".used", "w").close(); return True
+    except OSError: return False
 
 
 def folder(path):
@@ -50,9 +72,18 @@ def busy(least=40):
     r = subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=20); return max(int(v) for v in r.stdout.split()) >= least
 
 
+def needed(pattern):
+    """The large files behind a pattern, in the order of the numbers in their names: layer 2 comes before layer 10."""
+    return sorted((f for f in glob.glob(pattern, recursive=True) if os.path.getsize(f) > 100e6), key=lambda f: [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", os.path.basename(f))])
+
+
 def held():
-    """Bytes in the copies that no stage has taken yet."""
-    return sum(os.path.getsize(os.path.join(PLACE, f)) for f in os.listdir(PLACE) if os.path.isfile(os.path.join(PLACE, f)) and not f.endswith(".used"))
+    """Bytes in all copies, finished or not. A stage may remove one of them at any moment."""
+    total = 0
+    for f in os.listdir(PLACE):
+        try: total += os.path.getsize(os.path.join(PLACE, f)) if not os.path.isdir(os.path.join(PLACE, f)) else 0
+        except OSError: pass
+    return total
 
 
 def copy(path, go):
@@ -95,6 +126,7 @@ def main(paths, busy=busy, every=3):
             while held() + os.path.getsize(p) > MOST:  # wait until a stage has used some of the copies
                 time.sleep(every)
                 if time.time() - t0 > 9 * 3600: return
+            if os.path.exists(name(p) + ".used"): continue
             if copy(p, go): total += os.path.getsize(p)
             if time.time() - shown > 600: shown = time.time(); say(f"{total / 1e9:.0f} GB copied, file {k + 1} of {len(paths)}")
     except Exception as x: say("stopped:", repr(x)[:200])
@@ -102,4 +134,4 @@ def main(paths, busy=busy, every=3):
 
 
 if __name__ == "__main__":
-    getattr(os, "nice", lambda n: 0)(10); main([f for p in sys.argv[1:] for f in sorted(glob.glob(p, recursive=True)) if os.path.getsize(f) > 100e6])
+    getattr(os, "nice", lambda n: 0)(10); main([f for p in sys.argv[1:] for f in needed(p)])

@@ -45,7 +45,6 @@
   "/kaggle/input/models/qwen-lm/qwen-3/transformers/14b-base/1/*.safetensors",
   "/kaggle/input/datasets/chesteryuan/mistral-small-24b-base-2501-nf4/*.safetensors",
   "/kaggle/input/models/naotaka1128/ntl-gemma4-31b-text-nf4/*/default/1/*.safetensors",
-  "/kaggle/input/datasets/jinghengwu/ntl-flash-iq3xxs-segs/**/*.gguf",
   "/kaggle/input/models/rameshln/ntl-glm53-int4-store/pytorch/*/1/*.safetensors",
   "/kaggle/input/models/andy2709/kimi-k3-int3-t4/pytorch/*/*/*.safetensors"
  ]
