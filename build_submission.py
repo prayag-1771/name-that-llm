@@ -2,6 +2,8 @@
 
     python build_submission.py submissions/s02-own-reader.json
 
+While a scored run still uses ntl-code, that notebook must not be run again. A second argument then names a folder with the published version of my code.
+
 The public notebook is not part of this repository. Download it first:
     kaggle kernels pull siemmebrahtu/0-775-four-group-readers-what-helped-what-didn-t -p research/nb/0-775-four-group-readers-what-helped-what-didn-t -m
 Its credits stay in the notebook. It works in stages and saves its answers after each one. If a run takes longer than 8 hours and 40 minutes, it goes
@@ -48,14 +50,59 @@ if a.group_embed_base:
 '''
 
 
-def build(path):
+START = '''
+if not FAST_COMMIT:  # copies the files of the next stages to the local disk while the GPUs are busy, see near.py; ends together with this program
+    try: subprocess.Popen([sys.executable, "-u", "/kaggle/working/near.py", *@PATTERNS@], stdin=subprocess.DEVNULL)
+    except Exception as _e: print("no copies in advance:", repr(_e)[:200], flush=True)
+else:  # short check: are the copies complete, and does a stage get them?
+    import glob, threading
+    sys.path.append("/kaggle/working"); import near as _near
+    _files = [f for p in @PATTERNS@ for f in sorted(glob.glob(p, recursive=True)) if os.path.getsize(f) > 100e6]; _some = sorted(_files, key=os.path.getsize)[:3]
+    print("copies in advance:", len(_files), "files,", round(sum(map(os.path.getsize, _files)) / 1e9), "GB; the GPUs are", "busy" if _near.busy() else "idle", flush=True); _t = time.time(); _near.main(_some, busy=lambda: True)
+    _sha = lambda p: hashlib.sha256(open(p, "rb").read()).hexdigest(); _got = [_near.near(f) for f in _some]
+    print("copies check:", round(sum(map(os.path.getsize, _some)) / 1e9, 2), "GB in", round(time.time() - _t), "s; local:", [g != f for f, g in zip(_some, _got)], "same content:", [_sha(f) == _sha(g) for f, g in zip(_some, _got)], flush=True)
+    shutil.rmtree(_near.PLACE, ignore_errors=True)
+'''
+NEAR = "sys.path.append('/kaggle/working'); from near import near, folder, take"
+
+
+def faster(change, cells, code, patterns, kimi_end):
+    """The same results in less time on a machine with a slow input drive, and no lost stages when Kimi would take too long."""
+    here = change("_ntl_checkpoint('00_cpu')\n", "_ntl_checkpoint('00_cpu')\n" + START.replace("@PATTERNS@", repr(patterns)), "stage_worker.py")
+    cells.insert(here, code("%%writefile near.py\n" + open("near.py", encoding="utf-8").read()))
+    for f in ("glm_reader.py", "kimi_reader.py"):
+        change("                self.fds[p] = os.open(p, os.O_RDONLY)\n", f"                import sys; {NEAR}\n                self.fds[p] = take(p)\n", f)
+    change("                (d / b).symlink_to(p)\n", f"                {NEAR}\n                (d / b).symlink_to(near(p))\n", "ntl_stage_35.py")
+    change("        fi, fo = os.open(a, os.O_RDONLY), os.open(b, os.O_WRONLY)\n", f"        import sys; {NEAR}\n        fi, fo = os.open(near(a), os.O_RDONLY), os.open(b, os.O_WRONLY)\n", "bicl_reader.py")
+    change('            model = load_model(spec["path"], log)\n', f'            import sys; {NEAR}\n            model = load_model(folder(spec["path"]), log)\n', "bicl_reader.py")
+    # Kimi has no time limit of its own. If it cannot be ready in time, it stops at once, and the four quick stages after it still run.
+    change("            st.attn(i, Wd[st.dev], chunked)\n", """            if st is sts[0] and i >= 8 and os.environ.get("NTL_KIMI_END") and time.time() + (time.time() - t_start) / i * (L - i) > float(os.environ["NTL_KIMI_END"]) + 300:
+                raise TimeoutError(f"Kimi would not be ready in time: layer {i} of {L} after {time.time() - t_start:.0f} s")
+            st.attn(i, Wd[st.dev], chunked)
+""", "kimi_reader.py")
+    change('''                cmd,
+                check=True,
+                env=dict(
+                    os.environ,
+                    OMP_NUM_THREADS="1",
+''', f'''                cmd,
+                check=True,
+                timeout=max(1, started + {kimi_end} * 3600 + 600 - time.time()),
+                env=dict(
+                    os.environ,
+                    NTL_KIMI_END=str(started + {kimi_end} * 3600),
+                    OMP_NUM_THREADS="1",
+''', "kimi_apply.py")
+
+
+def build(path, published="."):
     spec = json.load(open(path, encoding="utf-8")); src = spec["public_notebook"]; out = os.path.splitext(path)[0]
     nb = json.load(open(glob.glob(os.path.join(src, "*.ipynb"))[0], encoding="utf-8")); meta = json.load(open(os.path.join(src, "kernel-metadata.json"), encoding="utf-8"))
     cells = [{**c, "source": "".join(c["source"]), **({"outputs": [], "execution_count": None} if c["cell_type"] == "code" else {})} for c in nb["cells"]]
     code = lambda s: {"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [], "source": s}
 
-    def change(old, new):
-        hit = [c for c in cells if c["cell_type"] == "code" and old in c["source"]]
+    def change(old, new, file=""):
+        hit = [c for c in cells if c["cell_type"] == "code" and old in c["source"] and (not file or c["source"].startswith("%%writefile " + file))]
         assert len(hit) == 1 and hit[0]["source"].count(old) == 1, f"expected exactly once in the public notebook: {old[:80]!r}"
         hit[0]["source"] = hit[0]["source"].replace(old, new); return cells.index(hit[0])
 
@@ -65,9 +112,11 @@ def build(path):
         text = open("own_stage.py", encoding="utf-8").read(); assert text.count('"@OWN@"') == 1
         if spec.get("groups"): change("if a.group_embed_base:\n", GROUPS.replace("@FROM@", spec["groups"]).lstrip("\n")); text = text.replace("\n\ndef own_mix(", COMMAND.replace("@FROM@", spec["groups"]) + "\n\ndef own_mix(", 1)
         worker = change(AFTER, AFTER + STAGE)
-        cells[worker:worker] = [code(FILES % {os.path.basename(f): stamp(open(f, encoding="utf-8").read()) for f in CODE}), code("%%writefile ntl_stage_own.py\n" + text.replace('"@OWN@"', repr(own)))]
+        cells[worker:worker] = [code(FILES % {os.path.basename(f): stamp(open(f if published == "." else os.path.join(published, os.path.basename(f)), encoding="utf-8").read()) for f in CODE}), code("%%writefile ntl_stage_own.py\n" + text.replace('"@OWN@"', repr(own)))]
         if spec.get("short_check"):  # the public readers were checked in the run of the unchanged notebook; loading them takes most of the time
             change("# Commit-run check of the Bi-Cluster readers on the scoring image: mounts, weights, forward, heads.\nif FAST_COMMIT:\n", "# Commit-run check of the Bi-Cluster readers: done in the run of the unchanged notebook, left out here.\nif False:\n")
+    for old, new in spec.get("reader_weights", {}).items(): change(old, new, "ntl_stage_10.py")
+    if spec.get("near"): faster(change, cells, code, spec["near"], spec["kimi_end_h"])
     cells.insert(0, {"cell_type": "markdown", "metadata": {}, "source": spec["about"]})
     nb["cells"] = cells; os.makedirs(out, exist_ok=True); name = spec["slug"] + ".ipynb"
     for c in cells:
@@ -82,4 +131,4 @@ def build(path):
 
 
 if __name__ == "__main__":
-    build(sys.argv[1])
+    build(*sys.argv[1:3])

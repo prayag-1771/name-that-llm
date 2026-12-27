@@ -560,6 +560,30 @@ What it changes in the public system together with my imitator, against the mix 
 - The trees come closest, but they learn from the predictions of this older system. For the four large readers of the current pipeline nobody has published such predictions on the training passages, so the trees could not be taught for it.
 - **The mix stays as it is.** More has to come from stronger models, not from a cleverer mixture.
 
+## My first full submission: 0.761 instead of 0.775, 27 December 2026
+The unchanged copy of siemmebrahtu's notebook (`s01`), which has 0.775 on the public leaderboard, scored **0.761** from my account. The code is the same in every cell.
+
+- **The likely reason is time.** The score came between 8 hours 35 minutes and 8 hours 45 minutes after I had submitted. That is where the notebook stops itself (8 hours 40 minutes) and goes back to its last finished stage. Kaggle does not show the log of a scored run, so this is a conclusion, not something I could read.
+- The same day aryanawasthiteykik [reported](https://www.kaggle.com/competitions/name-that-llm/discussion/773045) 0.762 for an unchanged public notebook with 0.778, and 0.766 for one with 0.781.
+- anub365 [measured](https://www.kaggle.com/competitions/name-that-llm/discussion/773216) where the time goes: the input folder gave 17 to 70 MB per second, the GLM stage read 433 GB and waited for the drive in 92% of its time.
+- The stage after GLM reads an even larger model (Kimi-K3) and has no time limit of its own. If it is still running when the notebook stops, its vote is lost, and the four quick stages after it never run.
+
+Changes for my next notebook (`s03`):
+
+1. **Kimi stops in time.** As soon as it is clear that it would not be ready after 7 hours 45 minutes, it ends, and the quick stages after it run.
+2. **Copies in advance** (`near.py`). While the GPUs compute, nobody uses the network drive. In that time a small program copies the files of the next stages to the local disk. It pauses when the GPUs are idle, because then a stage waits for the drive itself. If anything goes wrong with the copies, the stages read the originals as before.
+3. **Equal weights for the four large readers.** nomechka's team and others moved from 0.776 to 0.780 with this one change. I checked it on 9,018 newer passages that none of the four has seen: 0.7405 became 0.7433 (+0.0028, 90% range 0.0002 to 0.0055). On the Claude, Gemini and GPT passages among them the gain is 0.0050 (0.0024 to 0.0075), on the GLM, Kimi and Qwen passages nothing is proven (+0.0009, -0.0044 to 0.0066).
+
+My own reader and imitator still add to that. On the 2,428 newer passages that nobody has learned from:
+
+| Mix | Balanced accuracy | Gain |
+|---|---|---|
+| Four large readers, old weights | 0.8246 | |
+| Four large readers, equal weights | 0.8290 | +0.0044 (-0.0001 to 0.0087) |
+| Equal weights, with my reader and imitator | **0.8363** | +0.0073 on top (0.0003 to 0.0142) |
+
+Six other shares for my two models are not better than those in use, so they stay.
+
 ## New threads, read on 27 December 2026
 - **Long waits.** [Kaggle's machines are short](https://www.kaggle.com/competitions/name-that-llm/discussion/772750): GPU runs wait for hours, and [one participant's TPU runs](https://www.kaggle.com/competitions/name-that-llm/discussion/773095) waited 30 and 34 hours. An experienced participant expects this for the last two weeks of every competition.
 - [9,018 newer passages](https://www.kaggle.com/competitions/name-that-llm/discussion/772839) from 16 models with the answers of five large readers. This is the dataset of my second judge, now with 2,532 more passages (GLM, Qwen, Kimi). A fifth reader, OLMo, gained 0.002 on the first part and lost 0.010 on the new one.

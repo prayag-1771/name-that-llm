@@ -1,0 +1,24 @@
+{
+ "slug": "ntl-c19-passages",
+ "competition": "name-that-llm",
+ "datasets": [
+  "crtproduction/name-that-llm-open-pool",
+  "aryanawasthiteykik/ntl-frozen-features"
+ ],
+ "kernels": [
+  "prayag1771/ntl-e01-pool-audit"
+ ],
+ "gpu": false,
+ "internet": true,
+ "kaggle_hours": 1,
+ "places": [
+  "kaggle"
+ ],
+ "notebook": true,
+ "public": true,
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py"
+ ],
+ "about": "# The passages for a test with word surprise\nA first step for a test in [Name That LLM](https://www.kaggle.com/competitions/name-that-llm). It draws the passages that small language models will read next, to note how surprising every word is.\n\n- **Learned from:** 5,000 passages per author from the public [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) by crtproduction, without passages on a training topic. 4,000 more are set aside.\n- **Judged on:** the competition's own passages, and newer public ones collected by [aryanawasthiteykik](https://www.kaggle.com/datasets/aryanawasthiteykik/ntl-frozen-features), originally from [kirderf](https://www.kaggle.com/datasets/kirderf/ntl-proxy-gens).\n\nCode: https://github.com/prayag-1771/name-that-llm"
+}

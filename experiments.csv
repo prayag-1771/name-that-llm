@@ -77,3 +77,6 @@ date,job,method,folds,cv_balanced_accuracy,public_lb,notes
 2026-12-27,r08-reader-qwen3-4b-more,"r01 trained on for a second session, public pool only",5 by prompt,0.6539,,"4,850 more steps, stopped because the score on held-out pool prompts no longer rose; alone 0.598, pairs 0.627, fours 0.657"
 2026-12-27,r08-reader-qwen3-4b-more,"the same, then fine-tuned on competition data",5 by prompt,0.6705,,"2 epochs; alone 0.622, pairs 0.650, fours 0.678"
 2026-12-27,stack,"r08 instead of r01, before fine-tuning, with g03 on the public system",60 public draws,0.8157,,"against the mix in use -0.0009 (90% range -0.0038 to 0.0022); both sessions averaged +0.0007 (-0.0010 to 0.0026)"
+2026-12-27,s01-public,public pipeline by siemmebrahtu unchanged,none,,0.761,"0.775 for its author; probably stopped by its own time limit before the last stages"
+2026-12-27,s03-equal-readers,four large readers with equal weights,newer passages (9018),0.7433,,"0.7405 with the old weights: +0.0028 (90% range 0.0002 to 0.0055)"
+2026-12-27,s03-equal-readers,equal weights with my reader and imitator,newer passages (2428),0.8363,,"+0.0073 over equal weights alone (90% range 0.0003 to 0.0142)"

@@ -96,6 +96,7 @@ That published system is older than the best public notebooks of today. Their co
 | [pairs.py](pairs.py) | The same with a small model that judges pairs of passages, and the rule that the answers to one prompt all have different authors |
 | [split.py](split.py) | Runs one large frozen model on two GPUs as a pipeline |
 | [regroup.py](regroup.py) | Finds the answers to one prompt inside a submission notebook |
+| [near.py](near.py) | Copies the model files of the next stages to the local disk while the GPUs are busy |
 | [predict.py](predict.py) | Runs trained readers and imitators on new passages, offline |
 | [packed.py](packed.py) | Runs large models trained on a TPU on GPUs, with the frozen weights in 8 bits |
 | [stack.py](stack.py) | Measures what a model adds to a strong public system: mixed over all 18 models, and only between models of one company |
@@ -147,7 +148,9 @@ That published system is older than the best public notebooks of today. Their co
 - [What does each of my models still add when the others are there?](https://www.kaggle.com/code/prayag1771/ntl-c16-all-together) (reader, imitator and the rule that all answers to one prompt have different authors: together 0.007 on a public system)
 - [Is there a better way to put the models together?](https://www.kaggle.com/code/prayag1771/ntl-c17-final-judge) (free search, learned weights, decision trees and specialists: none proven better than a few round weights)
 
-Running: a test of a [contrastive loss](https://www.kaggle.com/code/prayag1771/ntl-x03-contrastive) for the reader, and the scoring of my [submission notebooks](submissions/). Not planned any more: an imitator with Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu), because the 4B one adds no more than the small one.
+First full score: an unchanged copy of a public notebook with 0.775 got 0.761 from my account, probably because it ran out of time ([what I change](NOTES.md#my-first-full-submission-0761-instead-of-0775-27-december-2026)).
+
+Running: a test of a [contrastive loss](https://www.kaggle.com/code/prayag1771/ntl-x03-contrastive) for the reader, a test of [how surprising every word is](jobs/c19-surprise) to small language models, and the scoring of my [submission notebooks](submissions/). Not planned any more: an imitator with Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu), because the 4B one adds no more than the small one.
 
 Waiting for a machine: the Qwen3-14B reader ([jobs/r03-reader-qwen3-14b-tpu](jobs/r03-reader-qwen3-14b-tpu)) for a free Colab TPU.
 
