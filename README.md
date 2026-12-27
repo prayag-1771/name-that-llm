@@ -26,6 +26,8 @@ My solution for the Kaggle competition [Name That LLM](https://www.kaggle.com/co
 | Qwen3-8B reader, then fine-tuned on competition data | 0.667 | – |
 | Qwen3-4B reader, public pool only | 0.651 | – |
 | Qwen3-4B reader, then fine-tuned on competition data | **0.670** | – |
+| Public pipeline by siemmebrahtu, unchanged copy (`s01`) | – | 0.761 |
+| The same pipeline with my reader, imitator and prompt groups (`s02`) | – | **0.765** |
 
 The longer ModernBERT run scored lower than the short one, so more data no longer helps a model of this size. It still adds a little to the average. The Qwen3-4B reader has reached that point too: a second training session brought it from 0.651 to 0.654 before fine-tuning, and it stayed at 0.670 after it.
 
@@ -150,7 +152,7 @@ That published system is older than the best public notebooks of today. Their co
 - [Is there a better way to put the models together?](https://www.kaggle.com/code/prayag1771/ntl-c17-final-judge) (free search, learned weights, decision trees and specialists: none proven better than a few round weights)
 - [Is my reader better after a second training session?](https://www.kaggle.com/code/prayag1771/ntl-c18-second-session) (on newer passages +0.003, not proven: the first version stays)
 
-First full score: an unchanged copy of a public notebook with 0.775 got 0.761 from my account, probably because it ran out of time ([what I change](NOTES.md#my-first-full-submission-0761-instead-of-0775-27-december-2026)).
+First full scores: an unchanged copy of a public notebook with 0.775 got 0.761 from my account, and the same notebook with my models got 0.765. Both are running a second time, to see whether the speed of the machine changes the score ([notes](NOTES.md#my-first-full-submission-0761-instead-of-0775-27-december-2026)).
 
 Running: a test of [how surprising every word is](jobs/c19-surprise) to small language models, and the check run and scoring of my [submission notebooks](submissions/). Not planned any more: an imitator with Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu), because the 4B one adds no more than the small one.
 

@@ -82,3 +82,4 @@ date,job,method,folds,cv_balanced_accuracy,public_lb,notes
 2026-12-27,s03-equal-readers,equal weights with my reader and imitator,newer passages (2428),0.8363,,"+0.0073 over equal weights alone (90% range 0.0003 to 0.0142)"
 2026-12-28,c18-second-session,"second session of the reader instead of the first, in the mix with my imitator",newer passages (2428),0.8378,,"against the mix in use (0.8346) +0.0032 (90% range -0.0026 to 0.0087); both sessions averaged -0.0001"
 2026-12-28,x03-contrastive,"1.7B reader, 45 min, contrastive loss 0.5, read in fours",5 by prompt,0.570,,"base recipe 0.572; log-probability +0.016 (90% range 0.005 to 0.027); in the public system against the base recipe +0.0009 (-0.0009 to 0.0027)"
+2026-12-28,s02-own-reader,"public pipeline with my reader, imitator and prompt groups",none,,0.765,"+0.004 against the unchanged copy (0.761); ended after about 7 h 20 min"

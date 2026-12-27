@@ -582,6 +582,11 @@ The unchanged copy of siemmebrahtu's notebook (`s01`), which has 0.775 on the pu
 - anub365 [measured](https://www.kaggle.com/competitions/name-that-llm/discussion/773216) where the time goes: the input folder gave 17 to 70 MB per second, the GLM stage read 433 GB and waited for the drive in 92% of its time.
 - The stage after GLM reads an even larger model (Kimi-K3) and has no time limit of its own. If it is still running when the notebook stops, its vote is lost, and the four quick stages after it never run.
 
+**My second notebook (`s02`, the same pipeline with my reader, imitator and prompt groups) scored 0.765**, 0.004 more than the unchanged copy (28 December).
+
+- It ended after 7 hours 15 to 25 minutes, more than an hour before its own time limit. Either all stages ran and the pipeline is worth less from my account than its public score says, or a late stage stopped with an error and the notebook went back to an earlier answer. Kaggle shows neither.
+- So the time limit alone does not explain the gap to 0.775. Both notebooks were submitted a second time without any change. If a score differs from the first one, the machine makes the difference.
+
 Changes for my next notebook (`s03`):
 
 1. **Kimi stops in time.** As soon as it is clear that it would not be ready after 7 hours 45 minutes, it ends, and the quick stages after it run.
