@@ -568,6 +568,7 @@ The best public notebooks by that measure:
   - The pair model is not the cause: with saved embeddings it groups the same kind of 400 passages in 18 seconds.
   - The likely cause is Kaggle's input folder, a network drive. In that run even several readers at once got only about 50 MB per second out of it, and my program read a 15 GB model with one reader. On another machine the same file gave 167 MB per second to one reader and 809 to eight readers with large blocks.
   - Since then the program reads each file in large blocks with 16 readers first, and the log says where it is every few minutes. If the step still fails, the notebook goes on with the public groups.
+- **Second check run, the same evening: passed.** The 15 GB model was ready after 39 seconds and the whole grouping step took 112. It found 98.9% of the true pairs among 400 competition passages, and 99.7% of the joined pairs were right. This machine was faster in everything, so the run does not prove what had slowed down the first one. Version 3 was submitted on 27 December at 19:38 IST.
 
 siemmebrahtu [tested the parts](https://www.kaggle.com/code/siemmebrahtu/0-775-four-group-readers-what-helped-what-didn-t) on 2,700 new passages. These are that author's numbers, in points of balanced accuracy with 95% ranges:
 
