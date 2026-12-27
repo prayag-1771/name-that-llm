@@ -147,6 +147,7 @@ That published system is older than the best public notebooks of today. Their co
 - [Does the public pair reader help a strong system?](https://www.kaggle.com/code/prayag1771/ntl-c13-pair-reader) (no. Its log looks better than the truth, because for 15 of 150 prompts it used a version of the model that had seen them. The corrected numbers are in [NOTES.md](NOTES.md))
 - [What does each of my models still add when the others are there?](https://www.kaggle.com/code/prayag1771/ntl-c16-all-together) (reader, imitator and the rule that all answers to one prompt have different authors: together 0.007 on a public system)
 - [Is there a better way to put the models together?](https://www.kaggle.com/code/prayag1771/ntl-c17-final-judge) (free search, learned weights, decision trees and specialists: none proven better than a few round weights)
+- [Is my reader better after a second training session?](https://www.kaggle.com/code/prayag1771/ntl-c18-second-session) (on newer passages +0.003, not proven: the first version stays)
 
 First full score: an unchanged copy of a public notebook with 0.775 got 0.761 from my account, probably because it ran out of time ([what I change](NOTES.md#my-first-full-submission-0761-instead-of-0775-27-december-2026)).
 

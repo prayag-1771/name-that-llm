@@ -542,7 +542,7 @@ What it changes in the public system together with my imitator, against the mix 
 
 - **More of the same training no longer helps.** The 4B reader has taken what it can from the pool. This corrects my earlier guess that its score was still rising.
 - The first session stays in the submission notebook. Of twelve other weights for the second one, a single one was better with a range above zero (+0.0020 for both sessions with share 0.1). One in twelve is what luck gives.
-- `jobs/c18-second-session` asks the second judge, the newer passages that the large readers have never seen.
+- **The second judge agrees** (`jobs/c18-second-session`). On the 2,428 newer passages that nobody has learned from, the mix with the second session instead of the first has 0.8378 instead of 0.8346: +0.0032, but the range (-0.0026 to 0.0087) includes zero. Both sessions averaged: -0.0001 (-0.0037 to 0.0035). The fine-tuned version of the second session is no better there either. The first session stays.
 
 ## Can the models be put together in a better way? Not proven, 27 December 2026
 `jobs/c17-final-judge`. My mix has a few round weights (reader 0.2 / 0.2, imitator 0 / 0.2). It adds +0.0067 (0.0027 to 0.0107) to the older public system. Four other ways, each taught on some prompts and judged on others:
