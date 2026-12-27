@@ -10,6 +10,7 @@
  {"notebook": "name-that-llm/submissions/s02-own-reader", "hours": 0, "file": "name-that-llm/verified.flag"},
  {"job": "name-that-llm/jobs/c17-final-judge", "places": ["kaggle"]},
  {"job": "name-that-llm/jobs/r08-reader-qwen3-4b-more", "places": ["kaggle", "colab"], "from": "2026-12-26 21:00", "after": ["name-that-llm/jobs/c14-prompt-embeddings", "name-that-llm/jobs/c13-pair-reader"]},
+ {"notebook": "name-that-llm/submissions/s03-equal-readers", "hours": 0},
  {"job": "name-that-llm/jobs/x03-contrastive", "places": ["kaggle", "colab"]},
  {"job": "name-that-llm/jobs/c18-second-session", "places": ["kaggle"]},
  {"job": "name-that-llm/jobs/r05-reader-phi4-tpu", "file": "name-that-llm/verified.flag"},
