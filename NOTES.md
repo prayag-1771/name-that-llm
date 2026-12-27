@@ -10,7 +10,7 @@ Given a passage of 40 to 250 words, name the model that wrote it, out of 18 (Ope
 - Hidden test: about 4,000 passages, all written for prompts that are **not** in train. `prompt_id` is not given for test.
 
 ## Metric
-Balanced accuracy: the average recall over the 18 models. The mix of models differs between the public and private leaderboards.
+Balanced accuracy: the average recall over the 18 models. The number of passages per model is not equal, and the mix of models differs between the public and private leaderboards. So a trick that fits the number of answers per model to the public score can fail in the end. The public pipeline pulls its answers a little towards equal numbers (weight 0.30, and only a third of the target is fixed), which is mild.
 
 ## Rules that affect the work
 - Code competition: notebook only, 9 hours at most on CPU or GPU, internet off, output `submission.parquet`.
@@ -19,7 +19,12 @@ Balanced accuracy: the average recall over the 18 models. The mix of models diff
 - Training text you generate yourself is allowed within a reasonable cost and need not be published. The free Kaggle Benchmarks quota must not be used for it. Public datasets that were made that way may be used (host answers, 28 and 29 Oct 2026).
 - No hand labelling of test data. No private code sharing outside the team.
 - AI coding assistants are allowed, public community datasets and public model weights on Kaggle may be used, and relationships between test passages may be used (host answers, Oct and Nov 2026).
-- Final deadline: 14 January 2027, 23:59 UTC. Participants report 6 January as the entry and team-merge deadline.
+- Deadlines on the competition page, all 23:59 UTC: 6 January 2027 to enter (done) and to merge teams, 14 January 2027 for the last submission (15 January, 05:29 in India).
+- Two final submissions are picked by hand on the page. Otherwise Kaggle picks them.
+- Only the private leaderboard decides. Of two equal scores the earlier submission ranks higher.
+- Ten prizes of 5,000 dollars. A prize winner must be of age or have a guardian's consent, publish the code under an open licence, and hand over training code and a description of how the result was made. Whether that is possible with weights trained by other participants is an open question to the hosts, and so is the use of public datasets with an unknown licence. They answer slowly until early January.
+- One account per person, no private sharing of code outside the team. Code shared in public must also be on Kaggle.
+- All pages of the competition and the newest threads were read again on 27 December 2026.
 
 ## Validation
 Folds must be split by `prompt_id`, because test prompts are new. In one public report the same model scored 0.130 with random folds and 0.299 with prompt-grouped folds.
@@ -533,6 +538,12 @@ In a submission, the strong system could answer the test passages first, and my 
 - The specialists beat my reader inside a company, most of all for GLM (0.610 against 0.577) and Gemini (0.737 against 0.708). In the whole system nothing of that is left, because my imitator already brings it.
 - The trees come closest, but they learn from the predictions of this older system. For the four large readers of the current pipeline nobody has published such predictions on the training passages, so the trees could not be taught for it.
 - **The mix stays as it is.** More has to come from stronger models, not from a cleverer mixture.
+
+## New threads, read on 27 December 2026
+- **Long waits.** [Kaggle's machines are short](https://www.kaggle.com/competitions/name-that-llm/discussion/772750): GPU runs wait for hours, and [one participant's TPU runs](https://www.kaggle.com/competitions/name-that-llm/discussion/773095) waited 30 and 34 hours. An experienced participant expects this for the last two weeks of every competition.
+- [9,018 newer passages](https://www.kaggle.com/competitions/name-that-llm/discussion/772839) from 16 models with the answers of five large readers. This is the dataset of my second judge, now with 2,532 more passages (GLM, Qwen, Kimi). A fifth reader, OLMo, gained 0.002 on the first part and lost 0.010 on the new one.
+- [12,209 passages from all 18 models](https://www.kaggle.com/competitions/name-that-llm/discussion/772672) by jamesweatherhead: checked before, they do not sound like the competition's. siemmebrahtu used them as test passages.
+- [Matched prompts teach more](https://www.kaggle.com/competitions/name-that-llm/discussion/772520): with equally many passages, a simple model gains 0.02 when every prompt was answered by many models. My readers learn in groups of answers to one prompt anyway.
 
 ## Ideas checked and dropped on 26 December 2026
 - **Length of the answers.** Every passage was asked for with its own length between 40 and 250 words, so its companions say nothing about it. Only gemini-3.8-flash writes a little shorter than the others (0.89 of the median of its prompt).

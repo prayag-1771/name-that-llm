@@ -44,4 +44,6 @@ A change is accepted only if the low end of its 90% range is above zero, measure
 
 ## At the end
 
-Two final picks: the version with the best cross-validation, and the safest one. The public leaderboard moves by 0.002 to 0.006 between identical runs, so it does not decide.
+**Dates.** The last submission counts until 14 January, 23:59 UTC (15 January, 05:29 in India). Runs wait for hours or days in Kaggle's line, and a scored run takes up to 9 hours. So the last trainings end by 9 January, both final candidates have their scores by 11 January, and the days after that are a reserve. The two final submissions must be picked by hand on the page.
+
+Two final picks: the version with the best cross-validation, and the safest one. The mix of models is different on the final leaderboard, so one of them should not depend on evenly balanced answers. The public leaderboard moves by 0.002 to 0.006 between identical runs, so it does not decide.
