@@ -41,15 +41,15 @@ def ladder(title, base, mine, imitators, pair, score, gain, rule):
         for name, i in imitators.items():
             for s, w in ((0, .1), (0, .2), (0, .3), (0, .4), (0, .6), (.1, .3)): show(f"imitator, {name}, {on}, share {s} and {w} inside companies", stack.mixed(b, i, s, w), b)
     m = stack.mixed(r, imitators["both"], 0, .3); u = rule(m); show("different authors for one prompt, after both", u, m); show("ALL THREE: reader 0.2 / 0.2, imitator 0 / 0.3, different authors", u, base)
-    for s in (.15, .3, .45): show(f"pair reader at {s}, on the system alone", stack.mixed(base, pair, s), base); show(f"pair reader at {s}, before my models", rule(stack.mixed(stack.mixed(stack.mixed(base, pair, s), mine["before fine-tuning"], .2, .2), imitators["both"], 0, .3)), u)
+    for s in (.15, .3, .45) if pair is not None else (): show(f"pair reader at {s}, on the system alone", stack.mixed(base, pair, s), base); show(f"pair reader at {s}, before my models", rule(stack.mixed(stack.mixed(stack.mixed(base, pair, s), mine["before fine-tuning"], .2, .2), imitators["both"], 0, .3)), u)
 
 
 # 1. the strong public system
-csv = os.path.join(resumable.data("name-that-llm"), "train.csv"); S = stack.Public(G.find("e11b_oof_rows.csv"), csv); z = np.load(G.find("ntl-c13-pair-reader/**/train.npz")); alone, two = norm(z["alone"].astype(float)), norm(z["partner"].astype(float)); pair = np.where((S.size == 1)[:, None], alone[S.row], two[S.row])
+csv = os.path.join(resumable.data("name-that-llm"), "train.csv"); S = stack.Public(G.find("e11b_oof_rows.csv"), csv);  # without the pair reader: jobs/c13-pair-reader read 15 of the 150 training prompts with a version that had seen them
 mine = {n: S.expand({k: mean(*[np.load(G.find(f"ntl-r01-reader-qwen3-4b/**/qwen3-4b-base_{s}_k{k}.npy")) for s in v]) for k in (1, 2, 4)}) for n, v in {"before fine-tuning": ["stage1"], "after": ["both"], "averaged": ["stage1", "both"]}.items()}  # "both" is the file after both stages of training
 own = {s: norm(np.load(G.find(f"{IMITATOR}/**/qwen3-4b-base-imitator_{s}.npy")).astype(float))[S.row] for s in ("stage1", "both")}; own = {"before fine-tuning": own["stage1"], "after": own["both"], "both": mean(own["stage1"], own["both"])}
 rows = pd.read_csv(G.find("e11b_oof_rows.csv"), usecols=["cluster_id"], dtype=str)["cluster_id"].to_numpy(str); g = np.unique(np.char.add(np.char.add(S.draw.astype(str), "|"), rows), return_inverse=True)[1]; order = np.argsort(g, kind="stable"); near = np.concatenate([np.stack([order[:-k], order[k:]], 1)[g[order[:-k]] == g[order[k:]]] for k in range(1, 6)])
-ladder("published strong system", S.lp, mine, own, pair, S.score, lambda a, b: S.compare(a, b, 1000), lambda m: P.distinct(m, near, np.full(len(near), .95)))
+ladder("published strong system", S.lp, mine, own, None, S.score, lambda a, b: S.compare(a, b, 1000), lambda m: P.distinct(m, near, np.full(len(near), .95)))
 
 # 2. newer passages. The base is the vote of the four large readers as the best public notebooks weigh them.
 y, prompts = q["model"].map(V.LABELS.index).to_numpy(), q["prompt_id"].to_numpy(); r = pd.read_csv(G.find("reader_log_probs.csv"), dtype={"id": str}); large = {n: norm(d.set_index("id").loc[q["id"], V.LABELS].to_numpy(float)) for n, d in r.groupby("reader")}; weight = {"phi4": .14982, "q14": .12258, "mistral": .2987, "gemma": .2652}; assert set(weight) == set(large), list(large)
