@@ -564,6 +564,10 @@ The best public notebooks by that measure:
 - **My submission notebooks now build on siemmebrahtu's.** It has the same stages as the one I used before, all its inputs are public, and it protects itself against the 9-hour limit.
 - The notebook already holds a weak form of the rule that answers to one prompt have different authors. That step, by romantamrazov, may change at most 2.5% of the answers. My own rule will therefore add less there than in my offline test.
 - My own stage starts only if less than 6.5 hours have passed. My 4B models read all test passages in a few minutes each. The first scored run will show whether everything fits.
+- **First check run of my notebook, 27 December: stopped.** My reader and my imitator worked (22 and 19 of 36 competition passages right; they learned only from the public pool, but 36 passages are too few to say more than that they run). The step that finds the prompt groups was not done after its 25 minutes.
+  - The pair model is not the cause: with saved embeddings it groups the same kind of 400 passages in 18 seconds.
+  - The likely cause is Kaggle's input folder, a network drive. In that run even several readers at once got only about 50 MB per second out of it, and my program read a 15 GB model with one reader. On another machine the same file gave 167 MB per second to one reader and 809 to eight readers with large blocks.
+  - Since then the program reads each file in large blocks with 16 readers first, and the log says where it is every few minutes. If the step still fails, the notebook goes on with the public groups.
 
 siemmebrahtu [tested the parts](https://www.kaggle.com/code/siemmebrahtu/0-775-four-group-readers-what-helped-what-didn-t) on 2,700 new passages. These are that author's numbers, in points of balanced accuracy with 95% ranges:
 
