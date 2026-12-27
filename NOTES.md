@@ -571,7 +571,10 @@ The unchanged copy of siemmebrahtu's notebook (`s01`), which has 0.775 on the pu
 Changes for my next notebook (`s03`):
 
 1. **Kimi stops in time.** As soon as it is clear that it would not be ready after 7 hours 45 minutes, it ends, and the quick stages after it run.
-2. **Copies in advance** (`near.py`). While the GPUs compute, nobody uses the network drive. In that time a small program copies the files of the next stages to the local disk. It pauses when the GPUs are idle, because then a stage waits for the drive itself. If anything goes wrong with the copies, the stages read the originals as before.
+2. **Copies in advance** (`near.py`). While the GPUs compute, nobody uses the network drive. In that time a small program copies the files of the next stages to the local disk. It pauses when the GPUs are idle, because then a stage waits for the drive itself. If anything goes wrong with the copies, the stages read the originals as before. Three measurements on Kaggle's machines shaped it:
+   - The drive gave 60 MB per second, with 6 readers and with 16. More readers do not help. At that speed GLM needs two hours for its 433 GB, and Kimi over five for its 1,190 GB.
+   - The local disk shows 2,500 GB of free space, but a run that writes too much ends without any message. 60 GB were fine, runs on their way to 120, 240 and 480 GB died after 75 GB. So at most 40 GB of copies lie there at the same time, and a used copy makes room for the next file.
+   - A streamed reader first opens all files of a layer and then reads them. A file must therefore stay open until its last read, otherwise another file could take over its number and the model would silently get wrong weights. `near.py` makes sure of that, and the check run compares the numbers.
 3. **Equal weights for the four large readers.** nomechka's team and others moved from 0.776 to 0.780 with this one change. I checked it on 9,018 newer passages that none of the four has seen: 0.7405 became 0.7433 (+0.0028, 90% range 0.0002 to 0.0055). On the Claude, Gemini and GPT passages among them the gain is 0.0050 (0.0024 to 0.0075), on the GLM, Kimi and Qwen passages nothing is proven (+0.0009, -0.0044 to 0.0066).
 
 My own reader and imitator still add to that. On the 2,428 newer passages that nobody has learned from:

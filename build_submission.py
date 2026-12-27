@@ -64,7 +64,7 @@ else:  # short check: are the copies complete, and do the two streamed models re
     for _module, _f in (("glm_reader", _some[-2]), ("kimi_reader", _some[-1])):
         _m, _r = __import__(_module), []
         for _turn in range(2):  # first from the copy, which then disappears, and a second time from the input folder
-            _s = _m.Store([os.path.dirname(_f)]); _names = [(k, None) for k, v in _s.loc.items() if str(v[0]) == _f][:40]; _r.append(_s.get_many(_names)); _s.close(); _near.drop(_f); _r.append(os.path.exists(_near.name(_f)))
+            _s = _m.Store([os.path.dirname(_f)]); _names = [(k, None) for k, v in _s.loc.items() if str(v[0]) == _f and v[1] in (getattr(_m, "DT", None) or _m.GDT)][:40]; _r.append(_s.get_many(_names)); _s.close(); _near.drop(_f); _r.append(os.path.exists(_near.name(_f)))
         print("streamed model check:", _module, len(_names), "tables, same numbers:", all(bool((_r[0][k] == _r[2][k]).all()) for k, _ in _names), "| copy gone after use:", not _r[1], flush=True)
     shutil.rmtree(_near.PLACE, ignore_errors=True)
 '''

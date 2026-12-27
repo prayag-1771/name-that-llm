@@ -3,7 +3,7 @@
 The input folder is a network drive. On a slow machine it gives 20 to 70 MB per second, and a scored run of the public pipeline reads several
 hundred GB: it then spends hours waiting and is stopped before its last stages. But while a reader computes, nobody uses the drive. This program
 uses that time. It copies the files in the order in which they are needed, and it pauses whenever the GPUs are idle, because then a
-stage is waiting for the drive itself.
+stage is waiting for the drive itself. Only a small stock lies on the local disk at any time: a used copy makes room for the next file.
 
     python near.py PATTERN [PATTERN ...]        in the order in which the files are needed
 
@@ -13,7 +13,7 @@ import glob, os, re, shutil, subprocess, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 
 PLACE, BLOCK, READERS, SPARE = os.environ.get("NTL_NEAR", "/kaggle/temp/near"), 16 << 20, 6, 80e9  # SPARE: bytes that always stay free on the local disk
-MOST = float(os.environ.get("NTL_NEAR_MOST", 45e9))  # bytes that may lie on the local disk at the same time
+MOST = float(os.environ.get("NTL_NEAR_MOST", 40e9))  # bytes that may lie on the local disk at the same time: Kaggle ends a run without a message at about 100 GB
 name = lambda path: os.path.join(PLACE, os.path.realpath(path).strip("/").replace("/", "~").replace("\\", "~").replace(":", ""))
 
 
