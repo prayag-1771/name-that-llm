@@ -89,7 +89,7 @@ The same pattern applies here: more varied data first, then a few models that wo
 
 - Training ModernBERT longer on more pool data did not help: 0.550 against 0.566 for the short run. As a third member it lifts the average by 0.012 (90% range 0.000 to 0.023), which is borderline.
 - Reading answers to one prompt together helps a lot. In short trials, pairs beat single answers by 0.066 with Qwen3-4B (90% range 0.051 to 0.080). This uses the known prompt, which the hidden test does not give.
-- **For readers, training length counts more than size.** In one session on two T4s, Qwen3-4B reads 345,000 passages and Qwen3-8B 190,000. The smaller one ends higher in every way of reading: alone 0.619 against 0.617, pairs 0.653 against 0.645, fours 0.678 against 0.671. On prompts held out from the pool the 4B reader went 0.503, 0.519, 0.569, 0.569, 0.594, 0.600, 0.606 (every 42,000 passages), about +0.04 per doubling, and was still rising.
+- **For readers, training length counts more than size.** In one session on two T4s, Qwen3-4B reads 345,000 passages and Qwen3-8B 190,000. The smaller one ends higher in every way of reading: alone 0.619 against 0.617, pairs 0.653 against 0.645, fours 0.678 against 0.671. On prompts held out from the pool the 4B reader went 0.503, 0.519, 0.569, 0.569, 0.594, 0.600, 0.606 (every 42,000 passages), about +0.04 per doubling, and was still rising. (A second session on 27 December showed that it had nearly reached its limit, see below.)
 - Fine-tuning on the competition data adds 0.020 to the 4B reader (90% range 0.009 to 0.031) and 0.026 to the 8B one (0.015 to 0.037). Two epochs are enough: 0.658, 0.677, 0.674, 0.677 after one to four.
 - In long training the context is worth less than in short trials: pairs beat single answers by 0.034 (4B, 90% range 0.022 to 0.047).
 - The Open Pool has 41,649 usable prompt groups with 279,377 passages, so such readers can be trained on it.
@@ -522,6 +522,27 @@ In a submission, the strong system could answer the test passages first, and my 
 - The rule of different authors brings about 0.001 at best. It stays in, because it costs nothing.
 - Larger weights look better on newer passages and worse on the competition's own. I keep the middle.
 - Expect less on the leaderboard than these numbers: the real pipeline has more stages than the four readers, and it knows some of this already.
+
+## Does a second training session make my reader better? Hardly, 27 December 2026
+`jobs/r08-reader-qwen3-4b-more` went on from my Qwen3-4B reader and showed it other groups of answers from the public pool: 4,850 more steps, 1 hour 40 minutes on one Colab T4 and 2.3 hours on two at Kaggle. It stopped by itself, because its score on held-out pool prompts no longer rose (0.635, then 0.604 and 0.622).
+
+| Competition passages, by prompt | First session | Second session |
+|---|---|---|
+| Before fine-tuning, all ways of reading averaged | 0.651 | 0.654 |
+| After fine-tuning | 0.670 | 0.670 |
+
+What it changes in the public system together with my imitator, against the mix in use (share 0.2, 0.2 inside companies):
+
+| Reader | Change (90% range) |
+|---|---|
+| Second session instead of the first, before fine-tuning | -0.0009 (-0.0038 to 0.0022) |
+| Both sessions averaged, before fine-tuning | +0.0007 (-0.0010 to 0.0026) |
+| Second session, before and after fine-tuning averaged | +0.0009 (-0.0018 to 0.0038) |
+| Both sessions, before and after, all four averaged | +0.0019 (-0.0002 to 0.0043) |
+
+- **More of the same training no longer helps.** The 4B reader has taken what it can from the pool. This corrects my earlier guess that its score was still rising.
+- The first session stays in the submission notebook. Of twelve other weights for the second one, a single one was better with a range above zero (+0.0020 for both sessions with share 0.1). One in twelve is what luck gives.
+- `jobs/c18-second-session` asks the second judge, the newer passages that the large readers have never seen.
 
 ## Can the models be put together in a better way? Not proven, 27 December 2026
 `jobs/c17-final-judge`. My mix has a few round weights (reader 0.2 / 0.2, imitator 0 / 0.2). It adds +0.0067 (0.0027 to 0.0107) to the older public system. Four other ways, each taught on some prompts and judged on others:

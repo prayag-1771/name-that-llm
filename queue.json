@@ -10,7 +10,8 @@
  {"notebook": "name-that-llm/submissions/s02-own-reader", "hours": 0, "file": "name-that-llm/verified.flag"},
  {"job": "name-that-llm/jobs/c17-final-judge", "places": ["kaggle"]},
  {"job": "name-that-llm/jobs/r08-reader-qwen3-4b-more", "places": ["kaggle", "colab"], "from": "2026-12-26 21:00", "after": ["name-that-llm/jobs/c14-prompt-embeddings", "name-that-llm/jobs/c13-pair-reader"]},
- {"job": "name-that-llm/jobs/x03-contrastive", "places": ["colab"]},
+ {"job": "name-that-llm/jobs/x03-contrastive", "places": ["kaggle", "colab"]},
+ {"job": "name-that-llm/jobs/c18-second-session", "places": ["kaggle"]},
  {"job": "name-that-llm/jobs/r05-reader-phi4-tpu", "file": "name-that-llm/verified.flag"},
  {"job": "name-that-llm/jobs/r06-reader-qwen2.5-32b-tpu", "file": "name-that-llm/verified.flag", "after": ["name-that-llm/jobs/r05-reader-phi4-tpu"]},
  {"job": "name-that-llm/jobs/r07-reader-seed-oss-36b-tpu", "file": "name-that-llm/verified.flag", "after": ["name-that-llm/jobs/r06-reader-qwen2.5-32b-tpu"]}

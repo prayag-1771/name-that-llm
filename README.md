@@ -27,7 +27,7 @@ My solution for the Kaggle competition [Name That LLM](https://www.kaggle.com/co
 | Qwen3-4B reader, public pool only | 0.651 | – |
 | Qwen3-4B reader, then fine-tuned on competition data | **0.670** | – |
 
-The longer ModernBERT run scored lower than the short one, so more data no longer helps a model of this size. It still adds a little to the average. The readers are far from that point, see the next section.
+The longer ModernBERT run scored lower than the short one, so more data no longer helps a model of this size. It still adds a little to the average. The Qwen3-4B reader has reached that point too: a second training session brought it from 0.651 to 0.654 before fine-tuning, and it stayed at 0.670 after it.
 
 Every experiment is logged in [experiments.csv](experiments.csv).
 
@@ -122,6 +122,7 @@ That published system is older than the best public notebooks of today. Their co
 - [What makes a LoRA reader train faster on a T4?](https://www.kaggle.com/code/prayag1771/ntl-t05-gpu-speed) (less recomputing and a fused norm: 1.3 times)
 - [Compiled layers in a real training](https://www.kaggle.com/code/prayag1771/ntl-t06-compiled-layers) (another tenth faster, same result)
 - [Qwen3-4B reader](https://www.kaggle.com/code/prayag1771/ntl-r01-reader-qwen3-4b)
+- [Qwen3-4B reader, trained for a second session](https://www.kaggle.com/code/prayag1771/ntl-r08-reader-qwen3-4b-more) (hardly better: more of the same training no longer helps)
 - [Qwen3-8B reader](https://www.kaggle.com/code/prayag1771/ntl-r02-reader-qwen3-8b)
 - [Which test passages share a prompt?](https://www.kaggle.com/code/prayag1771/ntl-c01-grouping) (stopped at its time limit, half done)
 - [Do texts about the same topic help?](https://www.kaggle.com/code/prayag1771/ntl-c02-topic-match) (no)
@@ -146,7 +147,7 @@ That published system is older than the best public notebooks of today. Their co
 - [What does each of my models still add when the others are there?](https://www.kaggle.com/code/prayag1771/ntl-c16-all-together) (reader, imitator and the rule that all answers to one prompt have different authors: together 0.007 on a public system)
 - [Is there a better way to put the models together?](https://www.kaggle.com/code/prayag1771/ntl-c17-final-judge) (free search, learned weights, decision trees and specialists: none proven better than a few round weights)
 
-Running: check runs of my [submission notebooks](submissions/). Not planned any more: an imitator with Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu), because the 4B one adds no more than the small one.
+Running: a test of a [contrastive loss](https://www.kaggle.com/code/prayag1771/ntl-x03-contrastive) for the reader, and the scoring of my [submission notebooks](submissions/). Not planned any more: an imitator with Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu), because the 4B one adds no more than the small one.
 
 Waiting for a machine: the Qwen3-14B reader ([jobs/r03-reader-qwen3-14b-tpu](jobs/r03-reader-qwen3-14b-tpu)) for a free Colab TPU.
 

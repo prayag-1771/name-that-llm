@@ -1,0 +1,34 @@
+{
+ "slug": "ntl-c18-second-session",
+ "competition": "name-that-llm",
+ "datasets": [
+  "aryanawasthiteykik/ntl-frozen-features"
+ ],
+ "kernels": [
+  "prayag1771/ntl-r08-reader-qwen3-4b-more",
+  "prayag1771/ntl-c12-unseen-texts",
+  "prayag1771/ntl-c16-all-together"
+ ],
+ "gpu": true,
+ "internet": true,
+ "vram_gb": 14,
+ "kaggle_hours": 0.7,
+ "places": [
+  "kaggle"
+ ],
+ "notebook": true,
+ "public": true,
+ "files": [
+  "name-that-llm/gpu.py",
+  "name-that-llm/grouping.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/imitation.py",
+  "name-that-llm/imitator.py",
+  "name-that-llm/packed.py",
+  "name-that-llm/predict.py",
+  "name-that-llm/reader.py",
+  "name-that-llm/stack.py",
+  "name-that-llm/validate.py"
+ ],
+ "about": "# Is my reader better after a second training session?\nA test for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm). My [Qwen3-4B reader](https://www.kaggle.com/code/prayag1771/ntl-r01-reader-qwen3-4b) trained on for a [second session](https://www.kaggle.com/code/prayag1771/ntl-r08-reader-qwen3-4b-more). On the competition's own passages that added nothing that is proven.\n\nHere both versions read newer public passages, next to the four large readers of the best public notebooks, which have never seen them either. The passages and the large readers' answers come from [aryanawasthiteykik](https://www.kaggle.com/datasets/aryanawasthiteykik/ntl-frozen-features), the passages originally from [kirderf](https://www.kaggle.com/datasets/kirderf/ntl-proxy-gens). Only passages that are not in the public pool are a fair test, because my readers learned from the pool.\n\nCode: https://github.com/prayag-1771/name-that-llm"
+}

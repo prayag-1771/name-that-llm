@@ -12,10 +12,11 @@
  "internet": true,
  "vram_gb": 14,
  "data_gb": 0.3,
- "kaggle_hours": 3,
+ "kaggle_hours": 2.6,
  "colab_hours": 11,
  "sync_min": 10,
  "places": [
+  "kaggle",
   "colab"
  ],
  "notebook": true,
