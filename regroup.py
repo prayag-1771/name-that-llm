@@ -6,7 +6,7 @@
 2. The pair model learns again from prepared pairs (jobs/c15-prompt-groups). That takes seconds and does not depend on the version of a library.
 3. It judges all likely pairs of passages, and the groups are formed from its probabilities.
 """
-import argparse, json, os, time
+import argparse, faulthandler, json, os, time
 
 import numpy as np
 import pandas as pd
@@ -17,7 +17,7 @@ import split
 
 def embeddings(texts, base, adapter, wanted, devs=None, tokens=8192):
     """Texts as Qwen3-Embedding-8B sees them. wanted: "plain", "adapter" or both. The adapter is merged in last, so the order is fixed."""
-    m = split.Split(base, devs=devs); seqs, out = split.closed(m.tok, texts), {}
+    t0 = time.time(); m = split.Split(base, devs=devs); seqs, out = split.closed(m.tok, texts), {}; print(f"embedding model ready after {time.time() - t0:.0f} s, {sum(map(len, seqs))} word pieces to read", flush=True)
     if "plain" in wanted: out["plain"] = m.read(seqs, split.last(seqs), tokens)
     if "adapter" in wanted:
         how = json.load(open(os.path.join(os.path.dirname(adapter), "adapter_config.json"))); rest = m.version("prompt", adapter, how["lora_alpha"] / how["r"]); assert not rest, list(rest)[:3]
@@ -35,7 +35,7 @@ def regroup(texts, E, made):
 
 
 if __name__ == "__main__":
-    a = argparse.ArgumentParser(); [a.add_argument("--" + k, required=True) for k in ("query", "base", "adapter", "pairs", "out")]; a.add_argument("--devices", default=""); a = a.parse_args(); t0 = time.time()
+    a = argparse.ArgumentParser(); [a.add_argument("--" + k, required=True) for k in ("query", "base", "adapter", "pairs", "out")]; a.add_argument("--devices", default=""); a = a.parse_args(); t0 = time.time(); faulthandler.dump_traceback_later(400, repeat=True)  # if it is slow, the log says where
     q = pd.read_csv(a.query, dtype={"id": str}); texts = q["text"].fillna("").astype(str).tolist(); made = np.load(a.pairs, allow_pickle=False); wanted = {str(n).split()[0] for n in made["names"]} & {"plain", "adapter"}
     E = embeddings(texts, a.base, a.adapter, wanted, [d for d in a.devices.split(",") if d] or None); t1 = time.time(); group, pairs, p = regroup(texts, E, made); size = np.bincount(group)
     np.savez(a.out, ids=q["id"].to_numpy(str), groups=group, pairs=pairs, p=p.astype(np.float32), seconds=time.time() - t0)

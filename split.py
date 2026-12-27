@@ -8,6 +8,7 @@ padding behind a text changes nothing before it, and no mask is needed.
     m.use("fold0"); out = m.read(seqs, last)                        # seqs: lists of word pieces; see last() below
 """
 import json, os, queue, threading
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import torch
 from safetensors import safe_open
@@ -44,6 +45,14 @@ def files(name, keep):
     return folder, where
 
 
+def warm(path, readers=16, block=16 << 20):
+    """Reads a file once in large blocks, many at a time, so that it is in memory afterwards. The input folder of a Kaggle notebook is a network drive. On a slow
+    day one reader got so little out of it that a model of 15 GB was not loaded after 25 minutes."""
+    def piece(at):
+        with open(path, "rb") as f: f.seek(at); return len(f.read(block))
+    with ThreadPoolExecutor(readers) as pool: return sum(pool.map(piece, range(0, os.path.getsize(path), block)))
+
+
 class Split:
     def __init__(self, name, keep=None, devs=None):
         self.devs = [torch.device(d) for d in devs or [f"cuda:{g}" for g in range(min(2, torch.cuda.device_count()))]]; first, last = self.devs[0], self.devs[-1]
@@ -51,6 +60,7 @@ class Split:
         cfg.num_hidden_layers = keep; cfg.layer_types = (getattr(cfg, "layer_types", None) or ["full_attention"] * keep)[:keep]; self.half = keep // 2; self.dtype = dtype
         with torch.device("meta"): self.lm = AutoModel.from_config(cfg, dtype=dtype, attn_implementation="sdpa")
         for f in sorted(set(where.values())):
+            warm(os.path.join(self.folder, f))
             with safe_open(os.path.join(self.folder, f), "pt") as z:
                 for k in (k for k, g in where.items() if g == f):
                     path = k.removeprefix("model."); front = path.startswith("embed") or (path.startswith("layers.") and int(path.split(".")[1]) < self.half); mod, leaf = path.rpartition(".")[::2]

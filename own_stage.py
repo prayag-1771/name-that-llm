@@ -70,14 +70,17 @@ if FAST_COMMIT:  # the same steps on training passages, on top of a blend that k
     _new, _seen = own_mix(np.zeros((len(_t), 18)), VALID_LABELS, _t, np.unique(_t.prompt_id, return_inverse=True)[1], "/kaggle/temp/own-check", strict=True)
     for _name, _answers in {**_seen, "all of them mixed": np.array(VALID_LABELS)[_new.argmax(1)]}.items():
         _right = float(np.mean(_answers == _t.model.to_numpy())); print(f"own model check: {_name} right on {_right:.3f} of {len(_t)} training passages", flush=True); assert _right > 0.35
-    if OWN["groups"]:  # the same program as in the scored run, on 400 training passages with known prompts
-        from qwen_groups import stage
-        _u = pd.read_csv(Path(DATA) / "train.csv", dtype={"id": str}).sample(frac=1, random_state=0).groupby("prompt_id").head(3).head(400).reset_index(drop=True); os.makedirs("/kaggle/temp/own-groups", exist_ok=True); _u[["id", "text"]].to_csv("/kaggle/temp/own-groups/query.csv", index=False)
-        _cmd = own_groups_command("/kaggle/temp/own-groups/query.csv", stage(MOUNTS["qwen-3-embedding/8b"], Path(MOUNTS["ntl-olmo2-native24-final-inference-assets"]) / "ntl-native-q8-multidepth-fivefold-0679", "/kaggle/temp/own-groups"), "/kaggle/temp/own-groups/groups.npz")
-        subprocess.run(_cmd, check=True, timeout=1500, env=dict(os.environ, HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", TOKENIZERS_PARALLELISM="false")); _z = np.load("/kaggle/temp/own-groups/groups.npz"); assert _z["ids"].tolist() == _u.id.tolist()
-        _g, _k = _z["groups"], np.unique(_u.prompt_id, return_inverse=True)[1]; _a, _b = np.triu(_g[:, None] == _g[None], 1), np.triu(_k[:, None] == _k[None], 1); _found, _good = float((_a & _b).sum() / _b.sum()), float((_a & _b).sum() / max(1, _a.sum()))
-        print(f"own prompt groups check: {_found:.3f} of the true pairs found, {_good:.3f} of the joined pairs right, {float(_z['seconds']):.0f} s", flush=True); assert _found > 0.75 and _good > 0.75
-        own_rule(np.log(np.full((len(_u), 18), 1 / 18)), _z["pairs"][_z["p"] > 0.05], _z["p"][_z["p"] > 0.05])
+    if OWN["groups"]:  # the same program as in the scored run, on 400 training passages with known prompts. If it fails there, the public groups are used, so it does not end this run either
+        try:
+            from qwen_groups import stage
+            _u = pd.read_csv(Path(DATA) / "train.csv", dtype={"id": str}).sample(frac=1, random_state=0).groupby("prompt_id").head(3).head(400).reset_index(drop=True); os.makedirs("/kaggle/temp/own-groups", exist_ok=True); _u[["id", "text"]].to_csv("/kaggle/temp/own-groups/query.csv", index=False)
+            _cmd = own_groups_command("/kaggle/temp/own-groups/query.csv", stage(MOUNTS["qwen-3-embedding/8b"], Path(MOUNTS["ntl-olmo2-native24-final-inference-assets"]) / "ntl-native-q8-multidepth-fivefold-0679", "/kaggle/temp/own-groups"), "/kaggle/temp/own-groups/groups.npz")
+            subprocess.run(_cmd, check=True, timeout=1500, env=dict(os.environ, HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", TOKENIZERS_PARALLELISM="false")); _z = np.load("/kaggle/temp/own-groups/groups.npz"); assert _z["ids"].tolist() == _u.id.tolist()
+            _g, _k = _z["groups"], np.unique(_u.prompt_id, return_inverse=True)[1]; _a, _b = np.triu(_g[:, None] == _g[None], 1), np.triu(_k[:, None] == _k[None], 1); _found, _good = float((_a & _b).sum() / _b.sum()), float((_a & _b).sum() / max(1, _a.sum()))
+            print(f"own prompt groups check: {_found:.3f} of the true pairs found, {_good:.3f} of the joined pairs right, {float(_z['seconds']):.0f} s", flush=True); assert _found > 0.75 and _good > 0.75
+            own_rule(np.log(np.full((len(_u), 18), 1 / 18)), _z["pairs"][_z["p"] > 0.05], _z["p"][_z["p"] > 0.05])
+        except Exception as _e:
+            print("OWN PROMPT GROUPS CHECK FAILED", repr(_e)[:600], flush=True)
 else:
     _table = pd.read_csv(os.path.join(DATA, "test.csv"), dtype={"id": str}); _table["text"] = _table.text.fillna("")
     with np.load(FINAL_LOGITS, allow_pickle=False) as _f, np.load("/kaggle/temp/prompt_groups.npz", allow_pickle=False) as _g:
