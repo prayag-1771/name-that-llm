@@ -494,8 +494,29 @@ In a submission, the strong system could answer the test passages first, and my 
 | Only inside companies, 0.2 | +0.0058 (0.0034 to 0.0085) | +0.0030 (0.0006 to 0.0054) | +0.0003 (-0.0016 to 0.0023) |
 
 - Leaving out the 15 prompts is slightly unfair to the pair reader, because the unseen version was unusually sure there. The truth lies between the columns. Even the flattering numbers give only +0.0020 (0.0000 to 0.0041) on top of my reader, at a share of 0.1.
-- On the newer passages, which none of the readers has seen, it adds nothing at a share of 0.1 (0.8336 with and without it) and costs 0.004 to 0.012 at shares of 0.2 to 0.45. siemmebrahtu measured a loss too.
+- On the newer passages, which none of the readers has seen, it adds nothing at a share of 0.1 (+0.0002, range -0.0019 to 0.0024) and costs 0.010 at 0.45 (0.005 to 0.015). siemmebrahtu measured a loss too. (The run's log has slightly other numbers here: its public input file had just got a fifth large reader, and the run took all five. These are for the four that the pipeline uses.)
 - **It stays out of my notebook.** A share of 40 to 45%, as in some public notebooks, costs about a point.
+
+## All my models on top of each other, 27 December 2026
+`jobs/c16-all-together` adds my models one after the other, for three judges. Gains with 90% ranges:
+
+| Added | Older public system, competition passages | Four large readers, newer passages nobody learned from (2,428) | The same, passages from the pool (4,058) |
+|---|---|---|---|
+| My reader before fine-tuning, 0.2 / 0.2 | +0.0041 (0.0008 to 0.0075) | +0.0065 (-0.0000 to 0.0138) | +0.0105 (0.0061 to 0.0152) |
+| My reader after fine-tuning, 0.2 / 0.2 | +0.0041 (0.0009 to 0.0072) | -0.0003 (-0.0072 to 0.0074) | +0.0056 (0.0010 to 0.0102) |
+| Then the imitator before fine-tuning, 0 / 0.2 | +0.0026 (-0.0000 to 0.0052) | +0.0035 (-0.0014 to 0.0081) | +0.0081 (0.0041 to 0.0122) |
+| Then the imitator after fine-tuning, 0 / 0.2 | +0.0030 (0.0009 to 0.0052) | -0.0000 (-0.0046 to 0.0044) | +0.0048 (0.0012 to 0.0086) |
+| Then "different authors for one prompt" | +0.0013 (0.0004 to 0.0023) | -0.0003 (-0.0031 to 0.0023) | +0.0021 (0.0004 to 0.0039) |
+| All three together (imitator versions averaged, 0 / 0.3) | +0.0074 (0.0031 to 0.0119) | +0.0076 (-0.0005 to 0.0153) | +0.0241 (0.0178 to 0.0306) |
+
+(The first number is the share over all 18 models, the second the weight between models of one company.)
+
+- **Only the first two judges are fair.** My models learned from the pool, so the last column flatters them. The imitator gains most there, because it remembers passages it was trained on.
+- **For both models the version before fine-tuning is the safer one.** On the competition's passages both versions are equally good, on newer ones the fine-tuned versions add nothing.
+- **The imitator goes in, with 0.2 between models of one company.** Neither judge alone proves it, but both point the same way, and together they give +0.0028 (0.0005 to 0.0051). It takes about four minutes for the hidden test.
+- The rule of different authors brings about 0.001 at best. It stays in, because it costs nothing.
+- Larger weights look better on newer passages and worse on the competition's own. I keep the middle.
+- Expect less on the leaderboard than these numbers: the real pipeline has more stages than the four readers, and it knows some of this already.
 
 ## Ideas checked and dropped on 26 December 2026
 - **Length of the answers.** Every passage was asked for with its own length between 40 and 250 words, so its companions say nothing about it. Only gemini-3.8-flash writes a little shorter than the others (0.89 of the median of its prompt).
