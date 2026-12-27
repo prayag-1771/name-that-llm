@@ -531,7 +531,7 @@ In a submission, the strong system could answer the test passages first, and my 
 | Free search over 11 models with 19 pairs of weights each, two different halves of the prompts | -0.0019 (-0.0044 to 0.0004) and -0.0037 (-0.0068 to -0.0008) |
 | Learned weights, one per model | +0.0007 to +0.0010, not proven |
 | Learned weights, one for the company and one inside it | +0.0005 to +0.0012, not proven |
-| Decision trees over the five best candidates | +0.0017 (-0.0011 to 0.0046) |
+| Decision trees over the five best candidates | +0.0023 (-0.0003 to 0.0052) on Kaggle, +0.0017 (-0.0011 to 0.0046) on my laptop |
 | Specialists for one company each, on top of my mix | -0.0006 to +0.0011, not proven |
 
 - **The search shows how easily luck wins.** On the prompts where it chose its combination it gained up to 0.015, on the others it mostly fell behind my mix.
