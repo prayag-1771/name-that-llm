@@ -585,6 +585,7 @@ The unchanged copy of siemmebrahtu's notebook (`s01`), which has 0.775 on the pu
 **My second notebook (`s02`, the same pipeline with my reader, imitator and prompt groups) scored 0.765**, 0.004 more than the unchanged copy (28 December).
 
 - It ended after 7 hours 15 to 25 minutes, more than an hour before its own time limit. Either all stages ran and the pipeline is worth less from my account than its public score says, or a late stage stopped with an error and the notebook went back to an earlier answer. Kaggle shows neither.
+- Others see the same gap: 0.762 for a notebook with 0.778, 0.766 for one with 0.781. And Kaggle's machines read files at very different speeds, from 20 to 1,200 MB per second ([thread](https://www.kaggle.com/competitions/name-that-llm/discussion/771189)). My own measurements range from 60 to 500.
 - So the time limit alone does not explain the gap to 0.775. Both notebooks were submitted a second time without any change. If a score differs from the first one, the machine makes the difference.
 
 Changes for my next notebook (`s03`):
