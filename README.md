@@ -138,6 +138,7 @@ That published system is older than the best public notebooks of today. Their co
 - [Do published imitators know something the best public system does not?](https://www.kaggle.com/code/prayag1771/ntl-c08-class-lm) (hardly)
 - [Does a model repeat itself?](https://www.kaggle.com/code/prayag1771/ntl-c10-known-answers) Passages next to known answers on the same topic (nothing new for the ensemble)
 - [Which training recipe suits the reader?](https://www.kaggle.com/code/prayag1771/ntl-x01-recipes) (eight recipes, none proven better than the first one)
+- [Does a contrastive loss help the reader?](https://www.kaggle.com/code/prayag1771/ntl-x03-contrastive) (better probabilities, but no more right answers in the system)
 - [Can a passage borrow companions?](https://www.kaggle.com/code/prayag1771/ntl-c11-borrowed-companions) (no: public passages on the same topic mislead the reader)
 - [Can a reader learn from the test passages themselves?](https://www.kaggle.com/code/prayag1771/ntl-p01-learn-from-test) (much better alone, but nothing new for the ensemble)
 - [What does my reader add to the four large public ones?](https://www.kaggle.com/code/prayag1771/ntl-c12-unseen-texts) (0.006 to 0.008 on passages that none of them has seen)
@@ -151,7 +152,7 @@ That published system is older than the best public notebooks of today. Their co
 
 First full score: an unchanged copy of a public notebook with 0.775 got 0.761 from my account, probably because it ran out of time ([what I change](NOTES.md#my-first-full-submission-0761-instead-of-0775-27-december-2026)).
 
-- [Does a contrastive loss help the reader?](https://www.kaggle.com/code/prayag1771/ntl-x03-contrastive) (better probabilities, but no more right answers in the system)
+Running: a test of [how surprising every word is](jobs/c19-surprise) to small language models, and the check run and scoring of my [submission notebooks](submissions/). Not planned any more: an imitator with Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu), because the 4B one adds no more than the small one.
 
 Waiting for a machine: the Qwen3-14B reader ([jobs/r03-reader-qwen3-14b-tpu](jobs/r03-reader-qwen3-14b-tpu)) for a free Colab TPU.
 
