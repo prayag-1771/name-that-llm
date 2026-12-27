@@ -151,7 +151,7 @@ That published system is older than the best public notebooks of today. Their co
 
 First full score: an unchanged copy of a public notebook with 0.775 got 0.761 from my account, probably because it ran out of time ([what I change](NOTES.md#my-first-full-submission-0761-instead-of-0775-27-december-2026)).
 
-Running: a test of a [contrastive loss](https://www.kaggle.com/code/prayag1771/ntl-x03-contrastive) for the reader, a test of [how surprising every word is](jobs/c19-surprise) to small language models, and the scoring of my [submission notebooks](submissions/). Not planned any more: an imitator with Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu), because the 4B one adds no more than the small one.
+- [Does a contrastive loss help the reader?](https://www.kaggle.com/code/prayag1771/ntl-x03-contrastive) (better probabilities, but no more right answers in the system)
 
 Waiting for a machine: the Qwen3-14B reader ([jobs/r03-reader-qwen3-14b-tpu](jobs/r03-reader-qwen3-14b-tpu)) for a free Colab TPU.
 

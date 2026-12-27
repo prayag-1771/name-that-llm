@@ -554,7 +554,7 @@ What it changes in the public system together with my imitator, against the mix 
 | Contrast 0.2, only between siblings | 0.513 | 0.530 | 0.569 | +0.001 (-0.009 to 0.011) |
 | Contrast 0.5 | 0.517 | 0.543 | 0.570 | **+0.016 (0.005 to 0.027)** |
 
-- On paper contrast 0.5 passes the bar I had set before the run: a range above zero, and more than the 0.007 that other passages alone change. But it was the best of three tries, and it does not find more right answers, it is only a little less sure of its wrong ones.
+- On paper contrast 0.5 passes the bar I had set before the run: a range above zero, and more than the 0.007 that other passages alone change. But it was the best of three tries, and it does not find more right answers. Only its probabilities are a little better.
 - Inside the public system it is worth the same as the base recipe: +0.0009 (-0.0009 to 0.0027), -0.0001 (-0.0012 to 0.0009) and +0.0010 (-0.0004 to 0.0023) for three pairs of weights.
 - So it does not get a training of its own, which would cost 9 GPU hours. If a reader is trained again for another reason, the loss may go in with 0.5.
 
