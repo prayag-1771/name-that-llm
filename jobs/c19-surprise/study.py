@@ -75,19 +75,20 @@ def batches(rows, n, size, rng=None):
 
 def learn(X, f, at, n, y, tr, stop, seed, say, use):
     """Returns log-probabilities of all passages, from the epoch that was best on the pool passages set aside."""
-    torch.manual_seed(seed); rng, dev = np.random.default_rng(seed), "cuda" if torch.cuda.is_available() else "cpu"; net = Net(X.shape[1] if "numbers" in use else 0, 1500 if "forms" in use else 0).to(dev)
+    torch.manual_seed(seed); rng, dev = np.random.default_rng(seed), "cuda" if torch.cuda.is_available() else "cpu"; half = dev == "cuda" and torch.cuda.get_device_properties(0).total_memory > 8e9  # small cards are slower in half precision
+    net = Net(X.shape[1] if "numbers" in use else 0, 1500 if "forms" in use else 0).to(dev)
     mu, sd = X[::7].mean(0), X[::7].std(0) + 1e-6; x, w, first, long, t = torch.tensor(X, device=dev), torch.from_numpy(f.astype(np.int16)).to(dev), torch.tensor(at, device=dev), torch.from_numpy(np.minimum(n, LONG)).to(dev), torch.from_numpy(y).to(dev); mu, sd = (torch.tensor(v, dtype=torch.float32, device=dev) for v in (mu, sd))
 
     def go(b):
         b = torch.from_numpy(b).to(dev); k = torch.arange(int(long[b].max()), device=dev)[None]; mask = k < long[b][:, None]; i = (first[b][:, None] + k).clamp(max=len(x) - 1)
-        with torch.autocast("cuda", torch.float16, enabled=dev == "cuda"): return net((x[i].float() - mu) / sd, w[i].long(), mask).float(), t[b]
+        with torch.autocast("cuda", torch.float16, enabled=half): return net((x[i].float() - mu) / sd, w[i].long(), mask).float(), t[b]
 
     @torch.inference_mode()
     def judge(rows):
         net.eval(); out = np.zeros((len(rows), C), np.float32); back = {int(r): k for k, r in enumerate(rows)}
         for b in batches(rows, n, 256): out[[back[int(r)] for r in b]] = go(b)[0].log_softmax(-1).cpu().numpy()
         return out
-    per = -(-len(tr) // 64); opt = torch.optim.AdamW(net.parameters(), 1e-3, weight_decay=0.02); plan, scaler = torch.optim.lr_scheduler.OneCycleLR(opt, 1.2e-3, EPOCHS * per + EPOCHS, pct_start=0.1), torch.amp.GradScaler(dev); best = (-9, None)
+    per = -(-len(tr) // 64); opt = torch.optim.AdamW(net.parameters(), 1e-3, weight_decay=0.02); plan, scaler = torch.optim.lr_scheduler.OneCycleLR(opt, 1.2e-3, EPOCHS * per + EPOCHS, pct_start=0.1), torch.amp.GradScaler(dev, enabled=half); best = (-9, None)
     for e in range(EPOCHS):
         net.train(); total = 0.0
         for b in batches(tr, n, 64, rng):

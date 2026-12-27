@@ -57,7 +57,7 @@ if not FAST_COMMIT:  # copies the files of the next stages to the local disk whi
     except Exception as _e: print("no copies in advance:", repr(_e)[:200], flush=True)
 else:  # short check: are the copies complete, and do the two streamed models read the same numbers from them?
     sys.path.append("/kaggle/working"); import near as _near; os.makedirs(_near.PLACE, exist_ok=True)
-    _by = [_near.needed(p) for p in @PATTERNS@]; _some = [min(f, key=os.path.getsize) for f in _by]; _gb = lambda f: round(sum(map(os.path.getsize, f)) / 1e9)
+    _by = [_near.needed(p) for p in @PATTERNS@]; assert all(_by), "a model is missing"; _some = [min(f, key=os.path.getsize) for f in _by[-2:]]; _gb = lambda f: round(sum(map(os.path.getsize, f)) / 1e9)
     print("copies in advance:", [f"{len(f)} files, {_gb(f)} GB" for f in _by], "| first ones:", [[os.path.basename(x) for x in f[:3]] for f in _by[-2:]], "| the GPUs are", "busy" if _near.busy() else "idle", "| free on the local disk:", round(shutil.disk_usage(_near.PLACE).free / 1e9), "GB", flush=True)
     _t = time.time(); _near.MOST = 1e12; _near.main(_some, busy=lambda: True); _sha = lambda p: hashlib.sha256(open(p, "rb").read()).hexdigest(); _got = [_near.near(f) for f in _some]
     print("copies check:", _gb(_some), "GB in", round(time.time() - _t), "s; local:", [g != f for f, g in zip(_some, _got)], "same content:", [_sha(f) == _sha(g) for f, g in zip(_some, _got)], flush=True); assert all(g != f for f, g in zip(_some, _got))
