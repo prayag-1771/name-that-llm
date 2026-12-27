@@ -99,7 +99,7 @@ if __name__ == "__main__":
             for a in todo:
                 t = time.time(); x, n = read(net, tok, text[cut(a)]); np.savez_compressed(path(f"{short}_{a}.npz"), x=x, n=n); run.mark_done(f"{short} {a}")
                 say(short, a, f"{len(n) / (time.time() - t):.1f} passages per second, average surprise {np.square(x[:, 0] / GRID[0]).mean():.2f} per word")
-                if run.out_of_time(): run.sync(wait=True); raise SystemExit(0)
+                if run.out_of_time() or os.path.exists(path("pause")): run.sync(wait=True); raise SystemExit(0)  # an empty file "pause" in the run folder ends the program here
             del net; torch.cuda.empty_cache()
         say("round", turn + 1, "finished")
     run.finish()

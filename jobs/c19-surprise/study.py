@@ -5,7 +5,7 @@ form (common words and punctuation as they are, other words cut to their ending)
 competition's passages and the newer public ones are a fair test. Then the usual two questions: how often is it right alone, and does
 it add anything to strong systems?
 """
-import glob, os, re, time
+import glob, gzip, json, os, re, time
 import numpy as np
 import pandas as pd
 import torch
@@ -23,11 +23,16 @@ EPOCHS, WIDTH, LAYERS, SEEDS, LONG = env("EPOCHS", 12), env("WIDTH", 192), env("
 norm = lambda z: z - np.logaddexp.reduce(z, 1, keepdims=True)
 
 
+def passages():
+    """The table of all passages, read line by line, because the laptop has little memory."""
+    with gzip.open(G.find("passages.jsonl.gz"), "rt", encoding="utf-8") as f: return pd.DataFrame([{k: r[k] for k in ("id", "part", "y", "text")} for r in map(json.loads, f)])
+
+
 def collect(folder):
     """Every passage whose words all models have read: numbers (words x 3 per model), first word and number of words of each passage."""
-    d, files = pd.read_json(G.find("passages.jsonl.gz"), lines=True, dtype=False, convert_dates=False), {}
+    d, files = passages(), {}
     for f in glob.glob(os.path.join(folder, "*_*.npz")): name, a = os.path.basename(f)[:-4].rsplit("_", 1); files.setdefault(name, {})[int(a)] = f
-    names = sorted(m for m in files if len(files[m]) == max(map(len, files.values()))) if not env("USE", "") else env("USE", "").split(","); starts = sorted(set.intersection(*(set(v) for v in files.values()))); X, n, rows = [], [], []
+    names = sorted(m for m in files if len(files[m]) == max(map(len, files.values()))) if not env("USE", "") else env("USE", "").split(","); starts = sorted(set.intersection(*(set(files[m]) for m in names))); X, n, rows = [], [], []
     for a in starts:
         z = [np.load(files[m][a]) for m in names]; assert all((q["n"] == z[0]["n"]).all() for q in z), "the models saw different words"
         X.append(np.concatenate([q["x"] for q in z], 1)); n.append(z[0]["n"]); rows.append(np.arange(a, a + len(z[0]["n"])))
@@ -36,10 +41,11 @@ def collect(folder):
 
 def forms(text, learn, size=1500):
     """A number for the form of every word. Common words are counted on the learning passages only."""
-    parts = [PIECE.findall(t) for t in text]; common = set(pd.Series([w for i in learn[::3] for w in parts[i]]).value_counts().index[:500])
+    number = {}; codes = [np.fromiter((number.setdefault(w, len(number)) for w in PIECE.findall(t)), np.int32) for t in text]; names = list(number)  # a number per word saves memory
+    common = {names[i] for i in np.argsort(-np.bincount(np.concatenate([codes[i] for i in learn[::3]]), minlength=len(names)), kind="stable")[:500]}
     form = lambda w: w if w in common or not w[0].isalnum() else "#" if any(c.isdigit() for c in w) else ("^" if w[0].isupper() else "~") + w[-3:].lower()
-    k, names = pd.factorize(np.array([w for p in parts for w in p], dtype=object)); f = np.array([form(w) for w in names], dtype=object)[k]; known = pd.Series(f).value_counts().index[:size - 1]
-    return pd.Series(np.arange(1, len(known) + 1), known).reindex(f).fillna(0).to_numpy(np.int64)
+    k = np.concatenate(codes); of, shapes = pd.factorize(np.array([form(w) for w in names], dtype=object)); count = np.bincount(of, np.bincount(k, minlength=len(names)), len(shapes)); rank = np.zeros(len(shapes), np.int16)
+    best = np.argsort(-count, kind="stable")[:size - 1]; rank[best] = np.arange(1, len(best) + 1); return rank[of][k]
 
 
 def summary(X, at, n):
@@ -94,7 +100,7 @@ def learn(X, f, at, n, y, tr, stop, seed, say, use):
 
 def judge2(q, own, log_probs, say):
     """Newer public passages, on top of the four large public readers, which have never seen them. Only passages that are not in the pool."""
-    r = pd.read_csv(G.find(log_probs), dtype={"id": str}); weight = {"phi4": .14982, "q14": .12258, "mistral": .2987, "gemma": .2652}; large = {k: norm(d.set_index("id").loc[q["id"], V.LABELS].to_numpy(float)) for k, d in r.groupby("reader") if k in weight}; four = norm(sum(weight[k] * z for k, z in large.items()))
+    r = pd.read_csv(G.find(log_probs), dtype={"id": str}); weight = dict.fromkeys(("phi4", "q14", "mistral", "gemma"), 0.25); large = {k: norm(d.set_index("id").loc[q["id"], V.LABELS].to_numpy(float)) for k, d in r.groupby("reader") if k in weight}; four = norm(sum(weight[k] * z for k, z in large.items()))
     y = q["y"].to_numpy(); here = np.isin(np.arange(C), y); among = lambda z: np.where(here, z, -np.inf); score = lambda z: V.bacc(y, among(z).argmax(1)); say(len(q), "newer passages,", len(large), f"large readers {score(four):.4f}")
     k = np.unique(q["prompt_id"].to_numpy(), return_inverse=True)[1]; w = np.random.default_rng(V.SEED).multinomial(k.max() + 1, np.ones(k.max() + 1) / (k.max() + 1), 1000); c = np.zeros((k.max() + 1, C)); np.add.at(c, (k, y), 1)
     for name, z in own.items():
@@ -107,10 +113,10 @@ def judge2(q, own, log_probs, say):
 def main():
     folder = os.environ.get("NTL_READ") or os.environ.get("RUN_DIR") or "run"; t0 = time.time(); say = lambda *a: print(f"[{time.time() - t0:5.0f}s]", *a, flush=True); names, d, X, at, n = collect(folder); y, part = d["y"].to_numpy(np.int64), d["part"].to_numpy(); rows = {p: np.flatnonzero(part == p) for p in pd.unique(part)}
     pool = np.concatenate([rows[p] for p in rows if p.startswith("pool")]); say("models:", names, "|", len(d), "passages,", len(pool), "to learn from,", len(X), "words"); f = forms(d["text"].tolist(), pool); own = {}; os.makedirs(os.path.join(folder, "answers"), exist_ok=True); show = lambda k: say(f"{k}: right among 18:", {p: round(V.bacc(y[r], own[k][r].argmax(1)), 4) for p, r in rows.items() if not p.startswith("pool")})
-    s = summary(X, at, n); mu, sd = s[pool].mean(0), s[pool].std(0) + 1e-6; s = (s - mu) / sd; some = pool[:20000]; own["averages only"] = LogisticRegression(C=0.05, max_iter=300).fit(s[some], y[some]).predict_log_proba(s); show("averages only")
+    s = summary(X, at, n); mu, sd = s[pool].mean(0), s[pool].std(0) + 1e-6; s = (s - mu) / sd; some = pool[:20000]; own["averages only"] = LogisticRegression(C=0.05, max_iter=300).fit(s[some], y[some]).predict_log_proba(s); np.save(os.path.join(folder, "answers", f"averages, {len(names)} models, {len(pool)} passages.npy"), own["averages only"]); show("averages only")
     for m, name in enumerate(names): c = [j for j in range(s.shape[1]) if (j % X.shape[1]) // 3 == m]; z = LogisticRegression(C=0.05, max_iter=200).fit(s[some][:, c], y[some]).predict(s[rows["competition"]][:, c]); say(f"  averages of {name} alone: {V.bacc(y[rows['competition']], z):.4f}")
     for what, use in (("surprise", ("numbers",)), ("forms", ("forms",)), ("surprise and forms", ("numbers", "forms"))):
-        g = os.path.join(folder, "answers", f"{what} {len(pool)}.npy")
+        g = os.path.join(folder, "answers", f"{what}, {len(names)} models, {len(pool)} passages.npy")
         if not os.path.exists(g): np.save(g, norm(np.mean([learn(X, f, at, n, y, pool, rows["set aside"], seed, say, use) for seed in range(SEEDS)], 0)))
         own[what] = np.load(g).astype(float); show(what)
     P = stack.Public(G.find("e11b_oof_rows.csv"), os.path.join(resumable.data("name-that-llm"), "train.csv")); assert d["id"].to_numpy()[rows["competition"]].tolist() == V.load(os.path.join(resumable.data("name-that-llm"), "train.csv"))[0]
