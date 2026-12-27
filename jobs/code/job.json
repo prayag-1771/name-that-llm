@@ -24,6 +24,7 @@
   "name-that-llm/qwen3_jax.py",
   "name-that-llm/reader.py",
   "name-that-llm/reader_jax.py",
+  "name-that-llm/recipes.py",
   "name-that-llm/regroup.py",
   "name-that-llm/split.py",
   "name-that-llm/stack.py",

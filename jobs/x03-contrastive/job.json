@@ -1,0 +1,38 @@
+{
+ "slug": "ntl-x03-contrastive",
+ "competition": "name-that-llm",
+ "datasets": [
+  "crtproduction/name-that-llm-open-pool"
+ ],
+ "kernels": [
+  "prayag1771/ntl-e01-pool-audit",
+  "prayag1771/ntl-x01-recipes"
+ ],
+ "gpu": true,
+ "internet": true,
+ "vram_gb": 14,
+ "data_gb": 0.3,
+ "kaggle_hours": 3,
+ "colab_hours": 11,
+ "sync_min": 10,
+ "places": [
+  "colab"
+ ],
+ "notebook": true,
+ "public": true,
+ "env": {
+  "NTL_MODEL": "Qwen/Qwen3-1.7B-Base",
+  "NTL_GROUPS": 24000,
+  "NTL_PROBES": 2,
+  "NTL_CKPT": 0,
+  "NTL_KNOWN": "base,other passages",
+  "NTL_RECIPES": "{\"base\": {}, \"other passages\": {\"NTL_SEED\": 17}, \"contrast 0.2\": {\"NTL_CON\": 0.2}, \"contrast 0.2, siblings\": {\"NTL_CON\": 0.2, \"NTL_CON_INSIDE\": 1}, \"contrast 0.5\": {\"NTL_CON\": 0.5}}"
+ },
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/reader.py",
+  "name-that-llm/recipes.py"
+ ],
+ "about": "# Does a contrastive loss make a better reader?\nA test for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm), with the same small model, the same passages and the same length of training as my [comparison of recipes](https://www.kaggle.com/code/prayag1771/ntl-x01-recipes).\n\n- **What is new:** besides naming the author, the reader learns a map of all passages. Passages by the same author should lie close together on it, all others far away. A batch holds only a few passages, so each one is also compared with the last 2,048 passages of earlier batches.\n- **Three versions:** a small weight, a larger weight, and one that only pushes models of the same company apart, because those are the hard cases.\n- **Reference:** the first two rows come from the earlier comparison. The second one only draws other passages and shows how much results move by chance.\n\nData: [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) by crtproduction. Overlap check: [pool audit](https://www.kaggle.com/code/prayag1771/ntl-e01-pool-audit). Code: https://github.com/prayag-1771/name-that-llm"
+}

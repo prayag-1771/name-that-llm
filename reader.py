@@ -32,6 +32,7 @@ INSIDE = env("INSIDE", 0)  # 1: only models of the same company are rivals
 SEED = env("SEED", 7)  # which pool passages are drawn; the passages set aside stay the same
 START, EPOCHS2 = env("START", ""), env("EPOCHS2", 0)  # stage-1 weights of an earlier run to go on from; epochs of stage 2 (0: one trial decides)
 SMOOTH, ONLY1 = env("SMOOTH", 0.05), env("ONLY1", 0)  # label smoothing; 1: stop after stage 1, for short trials
+CON, CON_INSIDE, BANK = env("CON", 0.0), env("CON_INSIDE", 0), env("BANK", 2048)  # weight of the contrastive loss, see together(); 1: only models of the same company are pushed apart; passages remembered
 CROP = env("CROP", 1.0)  # below 1: in stage 1 every reading sees only a random part of a passage, at least this share of it
 SMOKE = env("SMOKE", 0)  # a few minutes with little data, to test the whole path
 C, TARGETS = len(V.LABELS), ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj")
@@ -82,6 +83,7 @@ class Reader(nn.Module):
         self.alone, self.versus = nn.Linear(2 * len(self.depths) * d, C), nn.Linear(2 * len(self.depths) * d, C, bias=False)
         for h in (self.alone, self.versus):
             nn.init.zeros_(h.weight)
+        if CON: self.place, self.bank = nn.Linear(2 * len(self.depths) * d, 128), None
 
     def forward(self, ids, mask, seg, last, grp):
         x = self.lm.embed_tokens(ids); pos = torch.arange(ids.shape[1], device=ids.device)[None]
@@ -97,6 +99,7 @@ class Reader(nn.Module):
                 mean = torch.zeros(P + 1, h.shape[1], device=h.device).index_add(0, s, h)[1:] / torch.bincount(s, minlength=P + 1)[1:, None]
                 feats += [self.norms[len(feats)](mean), self.norms[len(feats) + 1](h[last])]
         f = torch.cat(feats, -1) * 0.25; B = len(ids)
+        if CON and self.training: self.seen = f
         n = torch.bincount(grp, minlength=B)[:, None]; centre = torch.zeros(B, f.shape[1], device=f.device).index_add(0, grp, f) / n
         return self.alone(F.dropout(f, 0.1, self.training)) + self.versus(F.dropout(f - centre[grp], 0.1, self.training))
 
@@ -110,6 +113,17 @@ def losses(scores, y, share, smooth=SMOOTH):
 def rivals(y):
     """For losses(): one row per author, which leaves out all models of other companies."""
     return np.where(V.FAMILY[None] == V.FAMILY[:, None], 0, -1e4).astype(np.float32), y
+
+
+def together(net, y, heat=0.1):
+    """Contrastive loss per passage: passages by the same author should lie close together, all others far away. A batch holds only a few passages, so each
+    one is also compared with the last BANK passages of earlier batches."""
+    z, B = F.normalize(net.place(net.seen), dim=-1), len(y); net.seen = None; old, authors = net.bank or (z[:0].detach(), y[:0])
+    near, who = z @ torch.cat([z, old]).T / heat, torch.cat([y, authors]); itself = torch.eye(B, len(who), dtype=torch.bool, device=y.device); same = (who[None] == y[:, None]) & ~itself
+    out = itself
+    if CON_INSIDE: company = torch.as_tensor(V.FAMILY, device=y.device); out = out | (company[who][None] != company[y][:, None])
+    net.bank = torch.cat([z.detach(), old])[:BANK], who[:BANK]
+    return -(near.masked_fill(out, -1e4).log_softmax(1) * same).sum(1) / same.sum(1).clamp(min=1)
 
 
 def main():
@@ -174,14 +188,15 @@ def main():
         cw, (table, source) = np.ones(C, np.float32) if cw is None else cw, share or (np.zeros((1, C), np.float32), np.zeros(len(y), int))
         if resume and (ck := run.load()):
             put(ck["net"]); opt.load_state_dict(ck["opt"]); step, scale, used = ck["step"], ck["scale"], ck["used"]; pace.load(ck["pace"]); say("resumed at step", step)
-        for n in nets: n.train()
+        for n in nets: n.train(); n.bank = None
         t, first = time.time(), step
 
         def work(g, micro, scale, norm):
             loss = 0.0
             for b in micro[g::gpus]:
                 a, rows = batch(X, b, g); target = torch.as_tensor(y[rows], device=devs[g]); w = torch.as_tensor(cw[y[rows]], device=devs[g])
-                l = (losses(nets[g](*a).float(), target, torch.as_tensor(table[source[rows]], device=devs[g])) * w).sum() / norm
+                each_l = losses(nets[g](*a).float(), target, torch.as_tensor(table[source[rows]], device=devs[g]))
+                l = ((each_l + CON * together(nets[g], target) if CON else each_l) * w).sum() / norm
                 (l * scale).backward(); loss += l.item()
             return loss
         while step < total and not (pace and pace.done(step)):
