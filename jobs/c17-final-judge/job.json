@@ -1,0 +1,31 @@
+{
+ "slug": "ntl-c17-final-judge",
+ "competition": "name-that-llm",
+ "datasets": [
+  "stupidxie/ntl-e11b-audit-oofs"
+ ],
+ "kernels": [
+  "prayag1771/ntl-r01-reader-qwen3-4b",
+  "prayag1771/ntl-r02-reader-qwen3-8b",
+  "prayag1771/ntl-g03-imitator-qwen3-4b",
+  "prayag1771/ntl-g01-imitation-pilot",
+  "prayag1771/ntl-e04-deberta-v3-base",
+  "prayag1771/ntl-e05-modernbert-paced",
+  "prayag1771/ntl-b01-classic-baselines"
+ ],
+ "gpu": false,
+ "internet": false,
+ "kaggle_hours": 1.5,
+ "places": [
+  "kaggle"
+ ],
+ "notebook": true,
+ "public": true,
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/stack.py",
+  "name-that-llm/jobs/c08-class-lm/study.py"
+ ],
+ "about": "# Is there a better way to put the models together?\nPart of my work for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm).\n\nMy submission mixes a public system, [my reader](https://www.kaggle.com/code/prayag1771/ntl-r01-reader-qwen3-4b) and [my imitator](https://www.kaggle.com/code/prayag1771/ntl-g03-imitator-qwen3-4b) with a few round weights. Here four other ways try to beat that:\n\n1. a free search over eleven models and their weights,\n2. learned weights,\n3. a final judge made of decision trees,\n4. specialists that only tell the models of one company apart.\n\nEach one learns on some prompts and is judged on others, with the [published out-of-fold predictions](https://www.kaggle.com/datasets/stupidxie/ntl-e11b-audit-oofs) of a strong public system.\n\nCode: https://github.com/prayag-1771/name-that-llm"
+}

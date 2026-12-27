@@ -518,6 +518,22 @@ In a submission, the strong system could answer the test passages first, and my 
 - Larger weights look better on newer passages and worse on the competition's own. I keep the middle.
 - Expect less on the leaderboard than these numbers: the real pipeline has more stages than the four readers, and it knows some of this already.
 
+## Can the models be put together in a better way? Not proven, 27 December 2026
+`jobs/c17-final-judge`. My mix has a few round weights (reader 0.2 / 0.2, imitator 0 / 0.2). It adds +0.0067 (0.0027 to 0.0107) to the older public system. Four other ways, each taught on some prompts and judged on others:
+
+| Way | Against my mix |
+|---|---|
+| Free search over 11 models with 19 pairs of weights each, two different halves of the prompts | -0.0019 (-0.0044 to 0.0004) and -0.0037 (-0.0068 to -0.0008) |
+| Learned weights, one per model | +0.0007 to +0.0010, not proven |
+| Learned weights, one for the company and one inside it | +0.0005 to +0.0012, not proven |
+| Decision trees over the five best candidates | +0.0017 (-0.0011 to 0.0046) |
+| Specialists for one company each, on top of my mix | -0.0006 to +0.0011, not proven |
+
+- **The search shows how easily luck wins.** On the prompts where it chose its combination it gained up to 0.015, on the others it mostly fell behind my mix.
+- The specialists beat my reader inside a company, most of all for GLM (0.610 against 0.577) and Gemini (0.737 against 0.708). In the whole system nothing of that is left, because my imitator already brings it.
+- The trees come closest, but they learn from the predictions of this older system. For the four large readers of the current pipeline nobody has published such predictions on the training passages, so the trees could not be taught for it.
+- **The mix stays as it is.** More has to come from stronger models, not from a cleverer mixture.
+
 ## Ideas checked and dropped on 26 December 2026
 - **Length of the answers.** Every passage was asked for with its own length between 40 and 250 words, so its companions say nothing about it. Only gemini-3.8-flash writes a little shorter than the others (0.89 of the median of its prompt).
 - **New Gemini 3.7 and 3.8 texts.** [One participant](https://www.kaggle.com/competitions/name-that-llm/discussion/763835) found that the models served today write differently from those of the competition (long dashes in 10 to 16% of the texts, almost none in the competition). Going from 2,100 to 5,600 matched pairs moved the judge only from 0.665 to 0.679 and added nothing to a mix that already had 0.73. My own audit agrees: 240 passages of the competition teach more (0.658) than 3,000 new ones (0.618).

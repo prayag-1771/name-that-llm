@@ -70,3 +70,7 @@ date,job,method,folds,cv_balanced_accuracy,public_lb,notes
 2026-12-27,c16-all-together,"my reader 0.2/0.2, imitator 0/0.3, different authors, in the public system",60 public draws,0.8168,,"+0.0074 (0.0031 to 0.0119)"
 2026-12-27,c16-all-together,"the same on four large readers",2428 newer passages outside the pool,,,"+0.0076 (-0.0005 to 0.0153), choice among 12 models"
 2026-12-27,c16-all-together,"imitator before fine-tuning, 0.2 inside companies, on top of my reader",60 public draws and 2428 newer passages,,,"+0.0026 (-0.0000 to 0.0052) and +0.0035 (-0.0014 to 0.0081)"
+2026-12-27,c17-final-judge,"free search over 11 models and their weights, two halves",60 public draws,0.8162 and 0.8119,,"against my mix (0.8155) -0.0019 (-0.0044 to 0.0004) and -0.0037 (-0.0068 to -0.0008)"
+2026-12-27,c17-final-judge,"learned weights, company and inside",60 public draws,0.8184,,"against my mix +0.0012 (-0.0020 to 0.0048)"
+2026-12-27,c17-final-judge,"decision trees over the five best candidates",60 public draws,0.8177,,"against my mix +0.0017 (-0.0011 to 0.0046)"
+2026-12-27,c17-final-judge,"specialists per company on top of my mix, weight 0.3",60 public draws,0.8165,,"against my mix +0.0011 (-0.0007 to 0.0027)"
