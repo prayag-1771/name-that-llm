@@ -27,7 +27,7 @@ def collect(folder):
     """Every passage whose words all models have read: numbers (words x 3 per model), first word and number of words of each passage."""
     d, files = pd.read_json(G.find("passages.jsonl.gz"), lines=True, dtype=False, convert_dates=False), {}
     for f in glob.glob(os.path.join(folder, "*_*.npz")): name, a = os.path.basename(f)[:-4].rsplit("_", 1); files.setdefault(name, {})[int(a)] = f
-    names = sorted(files); starts = sorted(set.intersection(*(set(v) for v in files.values()))); X, n, rows = [], [], []
+    names = sorted(m for m in files if len(files[m]) == max(map(len, files.values()))) if not env("USE", "") else env("USE", "").split(","); starts = sorted(set.intersection(*(set(v) for v in files.values()))); X, n, rows = [], [], []
     for a in starts:
         z = [np.load(files[m][a]) for m in names]; assert all((q["n"] == z[0]["n"]).all() for q in z), "the models saw different words"
         X.append(np.concatenate([q["x"] for q in z], 1)); n.append(z[0]["n"]); rows.append(np.arange(a, a + len(z[0]["n"])))
@@ -70,7 +70,7 @@ def batches(rows, n, size, rng=None):
 def learn(X, f, at, n, y, tr, stop, seed, say, use):
     """Returns log-probabilities of all passages, from the epoch that was best on the pool passages set aside."""
     torch.manual_seed(seed); rng, dev = np.random.default_rng(seed), "cuda" if torch.cuda.is_available() else "cpu"; net = Net(X.shape[1] if "numbers" in use else 0, 1500 if "forms" in use else 0).to(dev)
-    mu, sd = X[::7].mean(0), X[::7].std(0) + 1e-6; x, w, first, long, t = torch.from_numpy(X).to(dev), torch.from_numpy(f.astype(np.int16)).to(dev), torch.from_numpy(at).to(dev), torch.from_numpy(np.minimum(n, LONG)).to(dev), torch.from_numpy(y).to(dev); mu, sd = (torch.tensor(v, dtype=torch.float32, device=dev) for v in (mu, sd))
+    mu, sd = X[::7].mean(0), X[::7].std(0) + 1e-6; x, w, first, long, t = torch.tensor(X, device=dev), torch.from_numpy(f.astype(np.int16)).to(dev), torch.tensor(at, device=dev), torch.from_numpy(np.minimum(n, LONG)).to(dev), torch.from_numpy(y).to(dev); mu, sd = (torch.tensor(v, dtype=torch.float32, device=dev) for v in (mu, sd))
 
     def go(b):
         b = torch.from_numpy(b).to(dev); k = torch.arange(int(long[b].max()), device=dev)[None]; mask = k < long[b][:, None]; i = (first[b][:, None] + k).clamp(max=len(x) - 1)

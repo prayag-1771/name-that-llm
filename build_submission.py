@@ -51,16 +51,21 @@ if a.group_embed_base:
 
 
 START = '''
+import glob, shutil, subprocess
 if not FAST_COMMIT:  # copies the files of the next stages to the local disk while the GPUs are busy, see near.py; ends together with this program
     try: subprocess.Popen([sys.executable, "-u", "/kaggle/working/near.py", *@PATTERNS@], stdin=subprocess.DEVNULL)
     except Exception as _e: print("no copies in advance:", repr(_e)[:200], flush=True)
-else:  # short check: are the copies complete, and does a stage get them?
-    import glob, threading
+else:  # short check: are the copies complete, and do the two streamed models read the same numbers from them?
     sys.path.append("/kaggle/working"); import near as _near
-    _files = [f for p in @PATTERNS@ for f in sorted(glob.glob(p, recursive=True)) if os.path.getsize(f) > 100e6]; _some = sorted(_files, key=os.path.getsize)[:3]
-    print("copies in advance:", len(_files), "files,", round(sum(map(os.path.getsize, _files)) / 1e9), "GB; the GPUs are", "busy" if _near.busy() else "idle", flush=True); _t = time.time(); _near.main(_some, busy=lambda: True)
-    _sha = lambda p: hashlib.sha256(open(p, "rb").read()).hexdigest(); _got = [_near.near(f) for f in _some]
-    print("copies check:", round(sum(map(os.path.getsize, _some)) / 1e9, 2), "GB in", round(time.time() - _t), "s; local:", [g != f for f, g in zip(_some, _got)], "same content:", [_sha(f) == _sha(g) for f, g in zip(_some, _got)], flush=True)
+    _by = [[f for f in sorted(glob.glob(p, recursive=True)) if os.path.getsize(f) > 100e6] for p in @PATTERNS@]; _some = [min(f, key=os.path.getsize) for f in _by]; _gb = lambda f: round(sum(map(os.path.getsize, f)) / 1e9)
+    print("copies in advance:", [f"{len(f)} files, {_gb(f)} GB" for f in _by], "| the GPUs are", "busy" if _near.busy() else "idle", "| free on the local disk:", round(shutil.disk_usage("/kaggle/temp").free / 1e9), "GB", flush=True)
+    _t = time.time(); _near.main(_some, busy=lambda: True); _sha = lambda p: hashlib.sha256(open(p, "rb").read()).hexdigest(); _got = [_near.near(f) for f in _some]
+    print("copies check:", _gb(_some), "GB in", round(time.time() - _t), "s; local:", [g != f for f, g in zip(_some, _got)], "same content:", [_sha(f) == _sha(g) for f, g in zip(_some, _got)], flush=True); assert all(g != f for f, g in zip(_some, _got))
+    for _module, _f in (("glm_reader", _some[-2]), ("kimi_reader", _some[-1])):
+        _m, _r = __import__(_module), []
+        for _turn in range(2):  # first from the copy, which then disappears, and a second time from the input folder
+            _s = _m.Store([os.path.dirname(_f)]); _names = [(k, None) for k, v in _s.loc.items() if str(v[0]) == _f][:40]; _r.append(_s.get_many(_names)); _s.close(); _r.append(os.path.exists(_near.name(_f)))
+        print("streamed model check:", _module, len(_names), "tables, same numbers:", all(bool((_r[0][k] == _r[2][k]).all()) for k, _ in _names), "| copy gone after use:", not _r[1], flush=True)
     shutil.rmtree(_near.PLACE, ignore_errors=True)
 '''
 NEAR = "sys.path.append('/kaggle/working'); from near import near, folder, take"
