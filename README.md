@@ -154,7 +154,7 @@ That published system is older than the best public notebooks of today. Their co
 
 First full scores: an unchanged copy of a public notebook with 0.775 got 0.761 from my account, and the same notebook with my models got 0.765. Both are running a second time, to see whether the speed of the machine changes the score ([notes](NOTES.md#my-first-full-submission-0761-instead-of-0775-27-december-2026)).
 
-Running: a test of [how surprising every word is](jobs/c19-surprise) to small language models, and the check run and scoring of my [submission notebooks](submissions/). Not planned any more: an imitator with Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu), because the 4B one adds no more than the small one.
+Running: the scoring of my [submission notebooks](submissions/). Checked on my laptop and dropped: [how surprising every word is](jobs/c19-surprise) to small language models (0.425 alone, nothing new for the system; [the passages](https://www.kaggle.com/code/prayag1771/ntl-c19-passages)). Not planned any more: an imitator with Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu), because the 4B one adds no more than the small one.
 
 Waiting for a machine: the Qwen3-14B reader ([jobs/r03-reader-qwen3-14b-tpu](jobs/r03-reader-qwen3-14b-tpu)) for a free Colab TPU.
 

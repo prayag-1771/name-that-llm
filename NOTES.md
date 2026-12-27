@@ -544,6 +544,20 @@ What it changes in the public system together with my imitator, against the mix 
 - The first session stays in the submission notebook. Of twelve other weights for the second one, a single one was better with a range above zero (+0.0020 for both sessions with share 0.1). One in twelve is what luck gives.
 - **The second judge agrees** (`jobs/c18-second-session`). On the 2,428 newer passages that nobody has learned from, the mix with the second session instead of the first has 0.8378 instead of 0.8346: +0.0032, but the range (-0.0026 to 0.0087) includes zero. Both sessions averaged: -0.0001 (-0.0037 to 0.0035). The fine-tuned version of the second session is no better there either. The first session stays.
 
+## How surprising is every word? Nothing new for the system, 28 December 2026
+`jobs/c19-passages` and `jobs/c19-surprise`, on my laptop (GTX 1650). Two small language models, GPT-2 and SmolLM2-360M, read 67,000 passages. For every word they note how unexpected it was, how open the choice was, and its place in their list. A small network learned the authors from 54,000 passages of the public pool, from these numbers, from the form of the words (common words as they are, others cut to their ending), or from both. The competition's passages and the newer ones were never used for learning.
+
+| What the network sees | Alone, competition | Added to the public system, share 0.1 | Added to four equal large readers, newer passages, share 0.1 |
+|---|---|---|---|
+| Averages of the numbers only | 0.168 | +0.0002 (-0.0006 to 0.0010) | -0.0024 (-0.0046 to -0.0003) |
+| Surprise, word by word | 0.252 | +0.0002 (-0.0007 to 0.0011) | -0.0028 (-0.0052 to -0.0007) |
+| Forms, word by word | 0.392 | -0.0001 (-0.0014 to 0.0011) | +0.0002 (-0.0027 to 0.0030) |
+| Both | 0.425 | -0.0001 (-0.0013 to 0.0011) | +0.0001 (-0.0023 to 0.0028) |
+
+- The surprise of the words does say something about the author: together with the forms it brings 0.425 instead of 0.392. But the large readers know all of it already. No share and no weight inside companies is proven to help, with either judge.
+- So the three larger models that were planned do not run. The idea is closed.
+- Lessons about the laptop: this card is slower in half precision, and when its memory is nearly full, Windows moves data to the main memory and everything takes six times as long.
+
 ## Does a contrastive loss help the reader? Not in the system, 28 December 2026
 `jobs/x03-contrastive`: besides the usual loss, passages by the same author should lie close together inside the model and all others far away. Three versions of the 1.7B reader, 45 minutes each on one T4, against the base recipe of `jobs/x01-recipes`:
 
