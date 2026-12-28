@@ -1,0 +1,28 @@
+{
+ "slug": "ntl-t11-packed-check",
+ "competition": "name-that-llm",
+ "gpu": false,
+ "internet": false,
+ "kaggle_hours": 3,
+ "notebook": true,
+ "public": false,
+ "resume": false,
+ "env": {
+  "BASE": "phi4-8",
+  "READER": "ntl-r05-reader-phi4-tpu",
+  "TAG": "phi-4-jax",
+  "GROUPS": 6
+ },
+ "models": [
+  "prayag1771/ntl-inputs/Other/phi4-8/1"
+ ],
+ "kernels": [
+  "prayag1771/ntl-r05-reader-phi4-tpu"
+ ],
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/packed.py"
+ ],
+ "about": "# A reader trained on a TPU, run in its 8-bit GPU form: same scores?\nThe real model with real passages on a free CPU, compared with the predictions that the TPU saved. It also looks for numbers too large for the 16 bits of a GPU.\n\nCode: https://github.com/prayag-1771/name-that-llm"
+}

@@ -1,0 +1,36 @@
+{
+ "slug": "ntl-m04-own-files",
+ "competition": "name-that-llm",
+ "gpu": false,
+ "internet": true,
+ "kaggle_hours": 1,
+ "notebook": true,
+ "public": false,
+ "resume": false,
+ "collect": "state",
+ "env": {
+  "STORE": "prayag1771/ntl-inputs/other/mine",
+  "NOTES": "code, Qwen3-4B reader, Qwen3-4B imitator, Phi-4 reader",
+  "PARTS": "{\"r01-qwen3-4b\": [\"ntl-r01-reader-qwen3-4b\", [\"stage1.pt\"]], \"g03-imitator-qwen3-4b\": [\"ntl-g03-imitator-qwen3-4b\", [\"stage1.pt\", \"words.npz\"]], \"r05-phi4\": [\"ntl-r05-reader-phi4-tpu\", [\"final.npz\", \"stage1.npz\"]]}"
+ },
+ "kernels": [
+  "prayag1771/ntl-r01-reader-qwen3-4b",
+  "prayag1771/ntl-g03-imitator-qwen3-4b",
+  "prayag1771/ntl-r05-reader-phi4-tpu"
+ ],
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/grouping.py",
+  "name-that-llm/stack.py",
+  "name-that-llm/reader.py",
+  "name-that-llm/gpu.py",
+  "name-that-llm/imitator.py",
+  "name-that-llm/packed.py",
+  "name-that-llm/predict.py",
+  "name-that-llm/split.py",
+  "name-that-llm/pairs.py",
+  "name-that-llm/regroup.py"
+ ],
+ "about": "# My own files for a submission, in one place\nMy shared code and the trained parts of my readers, stored as one Kaggle model with numbered versions. A notebook names the version it uses.\n\nCode: https://github.com/prayag-1771/name-that-llm"
+}

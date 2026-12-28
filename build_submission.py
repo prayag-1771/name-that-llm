@@ -2,7 +2,8 @@
 
     python build_submission.py submissions/s02-own-reader.json
 
-While a scored run still uses ntl-code, that notebook must not be run again. A second argument then names a folder with the published version of my code.
+While a scored run still uses ntl-code, that notebook must not be run again. A second argument then names a folder with the published version of my code,
+or the recipe takes my files from a Kaggle model with numbered versions ("own", stored by jobs/m04-own-files), which never disturbs a running score.
 
 The public notebook is not part of this repository. Download it first:
     kaggle kernels pull siemmebrahtu/0-775-four-group-readers-what-helped-what-didn-t -p research/nb/0-775-four-group-readers-what-helped-what-didn-t -m
@@ -15,7 +16,7 @@ import glob, hashlib, json, os, sys
 CODE = ("validate.py", "groups.py", "grouping.py", "stack.py", "reader.py", "gpu.py", "imitator.py", "packed.py", "predict.py", "split.py", "pairs.py", "regroup.py", "../pipeline/pacing.py", "../pipeline/resumable.py")
 
 stamp = lambda s: hashlib.sha256(" ".join(s.split()).encode()).hexdigest()[:12]
-FILES = '''# My own code comes from my public notebook ntl-code, because a notebook may not be larger than 1 MB. The stamps make sure that it is the expected version.
+FILES = '''# My own code comes from my notebook ntl-code, because a notebook may not be larger than 1 MB. The stamps make sure that it is the expected version.
 import glob, hashlib, os, shutil
 _found = sorted(glob.glob("/kaggle/input/**/ntl-code/**/predict.py", recursive=True)); assert _found, "prayag1771/ntl-code is not attached"
 shutil.copytree(os.path.dirname(_found[0]), "own", dirs_exist_ok=True)
@@ -166,7 +167,7 @@ def build(path, published="."):
         assert len(hit) == 1 and hit[0]["source"].count(old) == 1, f"expected exactly once in the public notebook: {old[:80]!r}"
         hit[0]["source"] = hit[0]["source"].replace(old, new); return cells.index(hit[0])
 
-    readers = spec.get("readers", [])
+    readers, own_model = spec.get("readers", []), spec.get("own", "")  # own: a Kaggle model with my code and weights, with the number of its version
     for start in spec.get("without_cells", []):  # pictures that are only drawn in the check run; my own stage needs their room
         gone = [c for c in cells if c["cell_type"] == "code" and c["source"].startswith(start)]; assert gone and all("VIZ" in c["source"] for c in gone), start; cells[:] = [c for c in cells if c not in gone]
     if readers:
@@ -174,7 +175,7 @@ def build(path, published="."):
         text = open("own_stage.py", encoding="utf-8").read(); assert text.count('"@OWN@"') == 1
         if spec.get("groups"): change("if a.group_embed_base:\n", GROUPS.replace("@FROM@", spec["groups"]).lstrip("\n")); text = text.replace("\n\ndef own_mix(", COMMAND.replace("@FROM@", spec["groups"]) + "\n\ndef own_mix(", 1)
         worker = change(AFTER, AFTER + STAGE)
-        cells[worker:worker] = [code(FILES % {os.path.basename(f): stamp(open(f if published == "." else os.path.join(published, os.path.basename(f)), encoding="utf-8").read()) for f in CODE}), code("%%writefile ntl_stage_own.py\n" + text.replace('"@OWN@"', repr(own)))]
+        cells[worker:worker] = [code((FILES.replace("my notebook ntl-code", "a Kaggle model of mine").replace("ntl-code/**", own_model.split("/", 1)[1].lower() + "/code").replace("ntl-code", own_model.split("/", 1)[1]) if own_model else FILES) % {os.path.basename(f): stamp(open(f if published == "." else os.path.join(published, os.path.basename(f)), encoding="utf-8").read()) for f in CODE}), code("%%writefile ntl_stage_own.py\n" + text.replace('"@OWN@"', repr(own)))]
         if spec.get("short_check"):  # the public readers were checked in the run of the unchanged notebook; loading them takes most of the time
             change("# Commit-run check of the Bi-Cluster readers on the scoring image: mounts, weights, forward, heads.\nif FAST_COMMIT:\n", "# Commit-run check of the Bi-Cluster readers: done in the run of the unchanged notebook, left out here.\nif False:\n")
     for old, new in spec.get("reader_weights", {}).items(): change(old, new, "ntl_stage_10.py")
@@ -190,7 +191,7 @@ def build(path, published="."):
         c.pop("id", None)
     nb["nbformat_minor"] = min(nb.get("nbformat_minor", 4), 4)
     keep = {k: meta[k] for k in ("language", "kernel_type", "enable_gpu", "enable_internet", "dataset_sources", "competition_sources", "kernel_sources", "model_sources", "machine_shape", "docker_image") if k in meta}
-    keep["kernel_sources"] = [k for k in keep["kernel_sources"] if k] + spec.get("kernels", []) + (["prayag1771/ntl-code"] if readers else []); keep["dataset_sources"] = keep["dataset_sources"] + spec.get("datasets", []); keep["model_sources"] = keep["model_sources"] + spec.get("models", [])
+    keep["kernel_sources"] = [k for k in keep["kernel_sources"] if k] + spec.get("kernels", []) + (["prayag1771/ntl-code"] if readers and not own_model else []); keep["dataset_sources"] = keep["dataset_sources"] + spec.get("datasets", []); keep["model_sources"] = keep["model_sources"] + spec.get("models", []) + ([own_model] if own_model else [])
     drop = spec.get("drop", []); assert set(drop) <= set(keep["dataset_sources"]), "not attached anyway"; keep["dataset_sources"] = [d for d in keep["dataset_sources"] if d not in drop]
     inputs = sum(len(v) for k, v in keep.items() if k.endswith("_sources")); assert inputs <= 50, f"{inputs} inputs, but Kaggle takes at most 50"
     json.dump(nb, open(os.path.join(out, name), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
