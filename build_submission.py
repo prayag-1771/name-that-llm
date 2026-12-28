@@ -176,8 +176,8 @@ def build(path, published="."):
         if spec.get("groups"): change("if a.group_embed_base:\n", GROUPS.replace("@FROM@", spec["groups"]).lstrip("\n")); text = text.replace("\n\ndef own_mix(", COMMAND.replace("@FROM@", spec["groups"]) + "\n\ndef own_mix(", 1)
         worker = change(AFTER, AFTER + STAGE)
         cells[worker:worker] = [code((FILES.replace("my notebook ntl-code", "a Kaggle model of mine").replace("ntl-code/**", own_model.split("/", 1)[1].lower() + "/code").replace("ntl-code", own_model.split("/", 1)[1]) if own_model else FILES) % {os.path.basename(f): stamp(open(f if published == "." else os.path.join(published, os.path.basename(f)), encoding="utf-8").read()) for f in CODE}), code("%%writefile ntl_stage_own.py\n" + text.replace('"@OWN@"', repr(own)))]
-        if spec.get("short_check"):  # the public readers were checked in the run of the unchanged notebook; loading them takes most of the time
-            change("# Commit-run check of the Bi-Cluster readers on the scoring image: mounts, weights, forward, heads.\nif FAST_COMMIT:\n", "# Commit-run check of the Bi-Cluster readers: done in the run of the unchanged notebook, left out here.\nif False:\n")
+    if spec.get("short_check"):  # the public readers were checked in the run of the unchanged notebook; loading them takes most of the time
+        change("# Commit-run check of the Bi-Cluster readers on the scoring image: mounts, weights, forward, heads.\nif FAST_COMMIT:\n", "# Commit-run check of the Bi-Cluster readers: done in the run of the unchanged notebook, left out here.\nif False:\n")
     for old, new in spec.get("reader_weights", {}).items(): change(old, new, "ntl_stage_10.py")
     if spec.get("fast_inputs"): quick_inputs(change, cells, code)
     if spec.get("near"): faster(change, cells, code, spec["near"], spec["kimi_end_h"])
