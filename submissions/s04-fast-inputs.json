@@ -1,0 +1,60 @@
+{
+ "slug": "ntl-s04-fast-inputs",
+ "public_notebook": "research/nb/0-775-four-group-readers-what-helped-what-didn-t",
+ "private": true,
+ "kernels": [
+  "prayag1771/ntl-r01-reader-qwen3-4b",
+  "prayag1771/ntl-g03-imitator-qwen3-4b",
+  "prayag1771/ntl-c15-prompt-groups"
+ ],
+ "groups": "ntl-c15-prompt-groups",
+ "readers": [
+  {
+   "name": "r01-qwen3-4b",
+   "from": "ntl-r01-reader-qwen3-4b",
+   "base": "qwen-3/4b-base",
+   "weights": [
+    "stage1.pt"
+   ],
+   "share": 0.2,
+   "inside": 0.2
+  },
+  {
+   "name": "g03-imitator-qwen3-4b",
+   "from": "ntl-g03-imitator-qwen3-4b",
+   "base": "qwen-3/4b-base",
+   "weights": [
+    "stage1.pt"
+   ],
+   "words": "words.npz",
+   "share": 0,
+   "inside": 0.2
+  }
+ ],
+ "short_check": false,
+ "about": "# Four equal readers, plus my own reader and imitator\nBuilt on [0.775 | Four Group Readers: What Helped, What Didn't](https://www.kaggle.com/code/siemmebrahtu/0-775-four-group-readers-what-helped-what-didn-t) by siemmebrahtu. All credit for that pipeline belongs to siemmebrahtu and to the authors named in the cells below.\n\n**What I add:** a [Qwen3-4B reader](https://www.kaggle.com/code/prayag1771/ntl-r01-reader-qwen3-4b) that I trained myself on public passages. It sees up to four answers of one guessed prompt group side by side. It is mixed into the blend of the public readers: 20% over all 18 models, plus a weight of 0.2 between models of one company. Two tests support it. On [published out-of-fold predictions](https://www.kaggle.com/datasets/stupidxie/ntl-e11b-audit-oofs) of a similar system it added 0.004 (90% range 0.001 to 0.008). Next to the four large readers of this pipeline, on [public passages that none of the models has seen](https://www.kaggle.com/datasets/aryanawasthiteykik/ntl-frozen-features), it added 0.007 (0.000 to 0.014).\n\n**And an imitator:** a [second Qwen3-4B](https://www.kaggle.com/code/prayag1771/ntl-g03-imitator-qwen3-4b) that learned to write like all 18 models at once and tells how well each of them explains a passage. It only has a say between models of one company, with a weight of 0.2. On top of the reader it added 0.003 in both tests (-0.000 to 0.005 and -0.001 to 0.008), [measured here](https://www.kaggle.com/code/prayag1771/ntl-c16-all-together).\n\n**Better groups:** the hidden test does not say which answers belong to one prompt. The public pipeline joins passages above one similarity. My [pair model](https://www.kaggle.com/code/prayag1771/ntl-c15-prompt-groups) judges every likely pair instead. On pretend tests with known prompts the whole group is right for 87 to 95% of the passages instead of 65 to 86%. All readers of the pipeline use these groups. If my step fails, the public way runs as before.\n\n**Equal weights:** the four large readers now have the same weight. [nomechka and team biba и boba](https://www.kaggle.com/code/nomechka/0-769-to-0-780-public-lb-four-equal-votes-study) found that. On 9,018 [newer passages](https://www.kaggle.com/datasets/aryanawasthiteykik/ntl-frozen-features) that none of the four has seen, I measured 0.7433 instead of 0.7405 (gain 0.0028, 90% range 0.0002 to 0.0055).\n\n**Time:** Kaggle gives no score to a run longer than 9 hours. The public pipeline saves its answers after every stage, stops by itself after 8 hours and 40 minutes, and then goes back to the last finished stage. On a machine with a slow input drive it loses its last stages that way. Two changes help against that. A small program copies the files of the next stages to the local disk while the GPUs are busy. And Kimi, the slowest stage, ends early if it would not be ready in time, so that the quick stages after it still run.\n\n**Fast input files:** on some days Kaggle's machines read files attached as datasets at only a few MB per second, while files attached as models come at 70 to 1000. A 24B reader then needs an hour only to be read, and a reader that takes too long is left out. So the large files now come from models with exact copies: the GLM-5.3 pieces from [minhtu123](https://www.kaggle.com/models/minhtu123/glm-5-3-iq3xxs-layer-segments), the others from a model of my own. The original datasets stay attached and are read if a copy is missing. All credit for these files belongs to the authors of the datasets.\n\nCode: https://github.com/prayag-1771/name-that-llm",
+ "reader_weights": {
+  "0.14982, 0.9482": "0.209075, 0.9482",
+  "0.12258, 1.0122": "0.209075, 1.0122",
+  "0.2987, 0.9844": "0.209075, 0.9844",
+  "0.2652, 0.9116": "0.209075, 0.9116"
+ },
+ "kimi_end_h": 7.75,
+ "near": [
+  "/kaggle/input/models/jagatkiran/microsoft-phi-4/transformers/nyxkrage-uploaded/1/*.safetensors",
+  "/kaggle/input/models/qwen-lm/qwen-3/transformers/14b-base/1/*.safetensors",
+  "/kaggle/input/models/prayag1771/ntl-inputs/other/mistral/1/*.safetensors",
+  "/kaggle/input/models/naotaka1128/ntl-gemma4-31b-text-nf4/*/default/1/*.safetensors",
+  "/kaggle/input/models/rameshln/ntl-glm53-int4-store/pytorch/*/1/*.safetensors",
+  "/kaggle/input/models/andy2709/kimi-k3-int3-t4/pytorch/*/*/*.safetensors"
+ ],
+ "fast_inputs": true,
+ "models": [
+  "prayag1771/ntl-inputs/Other/parts/1",
+  "prayag1771/ntl-inputs/Other/base27/1",
+  "prayag1771/ntl-inputs/Other/mistral/1",
+  "minhtu123/glm-5-3-iq3xxs-layer-segments/Gguf/flash/1",
+  "minhtu123/glm-5-3-iq3xxs-layer-segments/Gguf/glm53-a/1",
+  "minhtu123/glm-5-3-iq3xxs-layer-segments/Gguf/glm53-b/1"
+ ]
+}

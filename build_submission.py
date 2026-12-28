@@ -28,7 +28,7 @@ STAGE = "\nexec(compile(Path('ntl_stage_own.py').read_text(encoding='utf8'),'ntl
 COMMAND = '''
 def own_groups_command(query, base, out):  # my program that finds the answers to one prompt, see regroup.py
     import glob, sys
-    at = lambda p: sorted(glob.glob("/kaggle/input/**/" + p, recursive=True))[0]
+    at = lambda p: next(h for d in ("/kaggle/temp/inputs", "/kaggle/input") for h in sorted(glob.glob(d + "/**/" + p, recursive=True)))
     return [sys.executable, "-u", "own/regroup.py", "--query", str(query), "--base", str(base), "--adapter", at("prompt_emb_q8_soup50/**/adapter_model.safetensors"), "--pairs", at("@FROM@/**/pairs.npz"), "--out", str(out)]
 '''
 GROUPS = COMMAND + '''
@@ -69,6 +69,34 @@ else:  # short check: are the copies complete, and do the two streamed models re
     shutil.rmtree(_near.PLACE, ignore_errors=True)
 '''
 NEAR = "sys.path.append('/kaggle/working'); from near import drop, folder, give, take"
+
+
+def quick_inputs(change, cells, code):
+    """Large files come from models instead of datasets, see fast_inputs.py. The check run then loads three of the large readers from there."""
+    here = change("exec(compile(Path('ntl_stage_9.py').read_text(encoding='utf8'),'ntl_stage_9.py','exec'),globals())\n", """exec(compile(Path('ntl_stage_9.py').read_text(encoding='utf8'),'ntl_stage_9.py','exec'),globals())
+import fast_inputs
+try:
+    print(fast_inputs.prepare(), "files with a fast copy", flush=True); MOUNTS = fast_inputs.redirect(MOUNTS, MOUNT_FILES, Path)
+    PB115_DIR, TAGGED_HEAD = str(MOUNTS["ntl-prefixb-full-115"]), str(MOUNTS["ntl-classlm-gpt4"])
+except Exception as _e:
+    print("NO FAST COPIES, everything is read from where it was:", repr(_e)[:300], flush=True)
+    if FAST_COMMIT: raise
+if FAST_COMMIT: assert all(str(MOUNTS[k]).startswith(fast_inputs.PLACE) for k, v in MOUNT_FILES.items() if not v[0].startswith("models/")), "an input is still slow"
+""", "stage_worker.py")
+    cells.insert(here, code("%%writefile fast_inputs.py\n" + open("fast_inputs.py", encoding="utf-8").read()))
+    change('"/kaggle/input/ntl-v24-assets") if os.path.isdir(p))\n', '"/kaggle/input/ntl-v24-assets") if os.path.isdir(p))\n_v24 = fast_inputs.fast(_v24)\n', "ntl_stage_10.py")
+    change("    _bases[_b] = os.path.dirname(_hits[0])\n", "    _bases[_b] = fast_inputs.fast(os.path.dirname(_hits[0]))\n", "ntl_stage_10.py")
+    change('wheels = (glob.glob(f"/kaggle/input/datasets/lightningv08/{tail}")', 'wheels = (glob.glob(f"/kaggle/temp/inputs/datasets/lightningv08/{tail}") or glob.glob(f"/kaggle/input/datasets/lightningv08/{tail}")', "bicl_reader.py")
+    change('p for p in (root / "datasets/harshitakumari256" / slug,', 'p for p in (Path("/kaggle/temp/inputs/datasets/harshitakumari256") / slug, root / "datasets/harshitakumari256" / slug,', "duel_apply.py")
+    change('''        print(f"bicl smoke ok: {_spec['name']} accuracy {_acc:.3f} on {len(_tr)} train rows, {time.time() - _t:.0f} s", flush=True)\n''', '''        print(f"bicl smoke ok: {_spec['name']} accuracy {_acc:.3f} on {len(_tr)} train rows, {time.time() - _t:.0f} s", flush=True)
+    # the 27B reader on the same rows, started as infer.py starts it
+    _t, _out = time.time(), "/kaggle/temp/bicl-smoke/r27.npz"
+    subprocess.run([sys.executable, "-u", "r27_stage.py", "--query", "/kaggle/temp/bicl-smoke/query.csv", "--out", _out, "--adapter-dir", str(MOUNTS["ntl-27b-adapters-pub"] / "e162_adapter"), "--reference", str(MOUNTS["qwen38-27b-nf4-name-that-llm"]),
+                    *[x for i in range(1, 5) for x in ("--shard", str(MOUNTS[f"ntl-27b-nf4-shard{i}"] / f"model-{i:05d}-of-00004.safetensors"))], "--batch-size", "12", "--work", "/kaggle/temp/r27/base", "--wheels-assets", str(MOUNTS["ntl-olmo2-native24-final-inference-assets"])], check=True)
+    _r = np.load(_out); _acc = float((_r["labels"].astype(str)[_r["logits"].argmax(1)] == _tr.model.to_numpy()).mean()); assert _r["ids"].astype(str).tolist() == _tr.id.astype(str).tolist() and _acc >= 0.5, _acc
+    print(f"27B check ok: accuracy {_acc:.3f} on {len(_tr)} train rows, {time.time() - _t:.0f} s", flush=True)
+    import shutil; shutil.rmtree("/kaggle/temp/r27", ignore_errors=True)
+''', "ntl_stage_22.py")
 
 
 def faster(change, cells, code, patterns, kimi_end):
@@ -121,6 +149,7 @@ def build(path, published="."):
         if spec.get("short_check"):  # the public readers were checked in the run of the unchanged notebook; loading them takes most of the time
             change("# Commit-run check of the Bi-Cluster readers on the scoring image: mounts, weights, forward, heads.\nif FAST_COMMIT:\n", "# Commit-run check of the Bi-Cluster readers: done in the run of the unchanged notebook, left out here.\nif False:\n")
     for old, new in spec.get("reader_weights", {}).items(): change(old, new, "ntl_stage_10.py")
+    if spec.get("fast_inputs"): quick_inputs(change, cells, code)
     if spec.get("near"): faster(change, cells, code, spec["near"], spec["kimi_end_h"])
     cells.insert(0, {"cell_type": "markdown", "metadata": {}, "source": spec["about"]})
     nb["cells"] = cells; os.makedirs(out, exist_ok=True); name = spec["slug"] + ".ipynb"
@@ -128,7 +157,7 @@ def build(path, published="."):
         c.pop("id", None)
     nb["nbformat_minor"] = min(nb.get("nbformat_minor", 4), 4)
     keep = {k: meta[k] for k in ("language", "kernel_type", "enable_gpu", "enable_internet", "dataset_sources", "competition_sources", "kernel_sources", "model_sources", "machine_shape", "docker_image") if k in meta}
-    keep["kernel_sources"] = [k for k in keep["kernel_sources"] if k] + spec.get("kernels", []) + (["prayag1771/ntl-code"] if readers else []); keep["dataset_sources"] = keep["dataset_sources"] + spec.get("datasets", [])
+    keep["kernel_sources"] = [k for k in keep["kernel_sources"] if k] + spec.get("kernels", []) + (["prayag1771/ntl-code"] if readers else []); keep["dataset_sources"] = keep["dataset_sources"] + spec.get("datasets", []); keep["model_sources"] = keep["model_sources"] + spec.get("models", [])
     json.dump(nb, open(os.path.join(out, name), "w", encoding="utf-8"), ensure_ascii=False)
     json.dump({"id": "prayag1771/" + spec["slug"], "title": spec["slug"], "code_file": name, "is_private": spec.get("private", True), **keep}, open(os.path.join(out, "kernel-metadata.json"), "w", encoding="utf-8"), indent=1)
     size = os.path.getsize(os.path.join(out, name)); assert size < 1_000_000, f"{size} bytes, but Kaggle takes at most 1 MB"

@@ -9,7 +9,7 @@ import pandas as pd
 OWN = json.loads("@OWN@")
 for _r in OWN["readers"]:
     _words = [_r["words"]] if "words" in _r else []  # an imitator also needs its word habits
-    _hits = [sorted(glob.glob(f"/kaggle/input/**/{_r['from']}/**/{w}", recursive=True)) for w in _r["weights"] + _words]; assert all(_hits), f"weights not attached: {_r}"
+    _hits = [[h for d in ("/kaggle/temp/inputs", "/kaggle/input") for h in sorted(glob.glob(f"{d}/**/{_r['from']}/**/{w}", recursive=True))] for w in _r["weights"] + _words]; assert all(_hits), f"weights not attached: {_r}"
     _r["weights"], _r["kind"], _r["how"] = [h[0] for h in _hits[:len(_r["weights"])]], "alone" if _words else "group", ["--words", _hits[-1][0]] if _words else ["--kinds", "group"]
     _r["base"] = str(MOUNTS[_r["base"]]) if _r["base"] in MOUNTS else sorted(glob.glob(f"/kaggle/input/**/{_r['base']}", recursive=True))[0]
     print("own model", _r["name"], _r["weights"], _r["base"])
