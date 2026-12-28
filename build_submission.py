@@ -166,7 +166,7 @@ def quick_reading(change, cells, code):
 
 SIGNAL = '''# Kaggle shows no log of a scored run. So the notebook waits a little at the end, and the minute in which it ends tells me which of its steps worked.
 # Only my own program is described that way, and the answers stay as they are. The time since the start, modulo 49 minutes, is 7 times this number:
-# 0 everything worked, 1 GLM-5.3 did not, 2 Kimi-K3 gave up after a while, 3 Kimi-K3 failed at once, 4 the GPT step did not, 5 the ATLAS step did not, 6 the program broke off.
+# 0 everything worked, 1 one reader is missing in the first blend, 2 several are, 3 Kimi-K3 did not finish, 4 Kimi-K3 did not finish and a reader is missing, 5 GLM-5.3 did not work, 6 something else.
 def signal_wait(minutes, number, last=8 * 60 + 35):
     """Minutes to wait. None if the end would be too close to Kaggle's limit of 9 hours."""
     wait = (7 * number - minutes) % 49
@@ -181,11 +181,11 @@ if not FAST_COMMIT and not _ntl_report["timeout"]:
 STEPS = '''
 def _steps():
     ok = lambda name: (globals().get(name) or {}).get("status") == "applied"
-    if not ok("_report"): return 1
-    if "_authors" in globals():  # my own check by Kimi comes first, the public one is its reserve
-        if not ok("_authors"): return 2 if ok("kimi_report") else 3
-    elif not ok("kimi_report"): return 2 if float(kimi_report.get("seconds", 0)) > 300 else 3
-    return 4 if not ok("_clm_report") else 5 if not ok("atlas_report") else 0
+    try: missing = int(Path("/kaggle/temp/missing_readers.txt").read_text()) + globals().get("_own_missing", 0)
+    except Exception: missing = 2
+    if not ok("_report"): return 5
+    if not ok("_authors" if "_authors" in globals() else "kimi_report"): return 4 if missing else 3  # my own check by Kimi, where there is one
+    return min(missing, 2) if ok("_clm_report") and ok("atlas_report") else 6
 if not FAST_COMMIT: Path("/kaggle/temp/steps.txt").write_text(str(_steps()))
 '''
 
@@ -193,6 +193,7 @@ if not FAST_COMMIT: Path("/kaggle/temp/steps.txt").write_text(str(_steps()))
 def signal(change, cells, code):
     """The minute in which a scored run ends tells which step did not work."""
     change("if not FAST_COMMIT: _ntl_checkpoint('08_sibling')", "if not FAST_COMMIT: _ntl_checkpoint('08_sibling')\n" + STEPS, "stage_worker.py")
+    change('log("members failed:", failed if failed else "none")\n', 'log("members failed:", failed if failed else "none")\ntry: open("/kaggle/temp/missing_readers.txt", "w").write(str(sum(s["type"] == "bicl" and s["name"] not in BICL for s in specs)))\nexcept OSError: pass\n', "infer.py")
     here = next(i for i, c in enumerate(cells) if c["cell_type"] == "code" and "_ntl_report=guard(" in c["source"]); cells.insert(here + 1, code(SIGNAL))
 
 

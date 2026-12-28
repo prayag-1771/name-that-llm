@@ -100,4 +100,4 @@ else:
     _sub.to_parquet(OUT + ".own", index=False); validate_submission(OUT + ".own"); os.replace(OUT + ".own", OUT)
     np.savez(FINAL_LOGITS, ids=_table.id.to_numpy(dtype="U"), labels=_names, logits=_new)
     base_predictions = _sub.copy(); _base_ids = _sub.model.to_numpy(copy=True)
-    print("own models mixed in:", list(_seen), flush=True)
+    _own_missing = len(OWN["readers"]) - len(_seen); print("own models mixed in:", list(_seen), flush=True)
