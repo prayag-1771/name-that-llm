@@ -86,11 +86,11 @@ def learn(X, f, at, n, y, tr, stop, seed, say, use):
     @torch.inference_mode()
     def judge(rows):
         net.eval(); out = np.zeros((len(rows), C), np.float32); back = {int(r): k for k, r in enumerate(rows)}
-        for b in batches(rows, n, 256): out[[back[int(r)] for r in b]] = go(b)[0].log_softmax(-1).cpu().numpy()
+        for b in batches(rows, n, 128): out[[back[int(r)] for r in b]] = go(b)[0].log_softmax(-1).cpu().numpy()
         return out
     per = -(-len(tr) // 64); opt = torch.optim.AdamW(net.parameters(), 1e-3, weight_decay=0.02); plan, scaler = torch.optim.lr_scheduler.OneCycleLR(opt, 1.2e-3, EPOCHS * per + EPOCHS, pct_start=0.1), torch.amp.GradScaler(dev, enabled=half); best = (-9, None)
     for e in range(EPOCHS):
-        net.train(); total = 0.0
+        net.train(); total = 0.0; torch.cuda.empty_cache()  # otherwise a small card fills up and Windows moves the rest to slow memory
         for b in batches(tr, n, 64, rng):
             s, z = go(b); loss = F.cross_entropy(s, z, label_smoothing=0.05); opt.zero_grad(set_to_none=True); scaler.scale(loss).backward(); scaler.unscale_(opt); nn.utils.clip_grad_norm_(net.parameters(), 1.0); scaler.step(opt); scaler.update(); plan.step(); total += loss.item() * len(b)
         z = judge(stop); lp = float(z[np.arange(len(stop)), y[stop]].mean()); say(f"  seed {seed}, epoch {e + 1}: loss {total / len(tr):.3f}, set aside: log-probability {lp:.3f}, right {V.bacc(y[stop], z.argmax(1)):.4f}")
@@ -112,13 +112,19 @@ def judge2(q, own, log_probs, say):
 
 
 def main():
+    torch.cuda.set_per_process_memory_fraction(0.8) if torch.cuda.is_available() else None
     folder = os.environ.get("NTL_READ") or os.environ.get("RUN_DIR") or "run"; t0 = time.time(); say = lambda *a: print(f"[{time.time() - t0:5.0f}s]", *a, flush=True); names, d, X, at, n = collect(folder); y, part = d["y"].to_numpy(np.int64), d["part"].to_numpy(); rows = {p: np.flatnonzero(part == p) for p in pd.unique(part)}
     pool = np.concatenate([rows[p] for p in rows if p.startswith("pool")]); say("models:", names, "|", len(d), "passages,", len(pool), "to learn from,", len(X), "words"); f = forms(d["text"].tolist(), pool); own = {}; os.makedirs(os.path.join(folder, "answers"), exist_ok=True); show = lambda k: say(f"{k}: right among 18:", {p: round(V.bacc(y[r], own[k][r].argmax(1)), 4) for p, r in rows.items() if not p.startswith("pool")})
     s = summary(X, at, n); mu, sd = s[pool].mean(0), s[pool].std(0) + 1e-6; s = (s - mu) / sd; some = pool[:20000]; own["averages only"] = LogisticRegression(C=0.05, max_iter=300).fit(s[some], y[some]).predict_log_proba(s); np.save(os.path.join(folder, "answers", f"averages, {len(names)} models, {len(pool)} passages.npy"), own["averages only"]); show("averages only")
     for m, name in enumerate(names): c = [j for j in range(s.shape[1]) if (j % X.shape[1]) // 3 == m]; z = LogisticRegression(C=0.05, max_iter=200).fit(s[some][:, c], y[some]).predict(s[rows["competition"]][:, c]); say(f"  averages of {name} alone: {V.bacc(y[rows['competition']], z):.4f}")
+
+    def once(name, work):  # a finished training is kept, so that the program can be started again
+        p = os.path.join(folder, "answers", "seeds", name + ".npy"); os.makedirs(os.path.dirname(p), exist_ok=True)
+        if not os.path.exists(p): np.save(p, work())
+        return np.load(p)
     for what, use in (("surprise", ("numbers",)), ("forms", ("forms",)), ("surprise and forms", ("numbers", "forms"))):
         g = os.path.join(folder, "answers", f"{what}, {len(names)} models, {len(pool)} passages.npy")
-        if not os.path.exists(g): np.save(g, norm(np.mean([learn(X, f, at, n, y, pool, rows["set aside"], seed, say, use) for seed in range(SEEDS)], 0)))
+        if not os.path.exists(g): np.save(g, norm(np.mean([once(f"{what}, {len(names)} models, {len(pool)} passages, seed {seed}", lambda: learn(X, f, at, n, y, pool, rows["set aside"], seed, say, use)) for seed in range(SEEDS)], 0)))
         own[what] = np.load(g).astype(float); show(what)
     P = stack.Public(G.find("e11b_oof_rows.csv"), os.path.join(resumable.data("name-that-llm"), "train.csv")); assert d["id"].to_numpy()[rows["competition"]].tolist() == V.load(os.path.join(resumable.data("name-that-llm"), "train.csv"))[0]
     for k, z in own.items(): P.table(k, z[rows["competition"]], (0.05, 0.1, 0.2))

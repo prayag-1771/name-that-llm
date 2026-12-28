@@ -91,7 +91,7 @@ def read(net, tok, text):
 if __name__ == "__main__":
     d = pd.read_json(G.find("passages.jsonl.gz"), lines=True, dtype=False, convert_dates=False); say(len(d), "passages:", d.groupby("part", sort=False).size().to_dict()); main = int((d["part"] != "pool, more").sum()); text = d["text"].tolist()
     parts = [list(range(0, main, PART)), list(range(main, len(d), PART))]; cut = lambda a: slice(a, min(a + PART, main if a < main else len(d)))
-    for turn, starts in enumerate(parts):
+    for turn, starts in enumerate(parts[:env("ROUNDS", 2)]):
         for name in MODELS:
             short = name.split("/")[-1].lower(); todo = [a for a in starts if not run.is_done(f"{short} {a}")]
             if not todo: continue
@@ -102,4 +102,5 @@ if __name__ == "__main__":
                 if run.out_of_time() or os.path.exists(path("pause")): run.sync(wait=True); raise SystemExit(0)  # an empty file "pause" in the run folder ends the program here
             del net; torch.cuda.empty_cache()
         say("round", turn + 1, "finished")
+    if env("STUDY", 0): import study; os.environ["NTL_READ"] = run.dir; study.main()  # learns the authors from the numbers
     run.finish()

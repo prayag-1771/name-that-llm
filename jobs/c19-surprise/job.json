@@ -1,0 +1,35 @@
+{
+ "slug": "ntl-c19-surprise",
+ "competition": "name-that-llm",
+ "datasets": [
+  "stupidxie/ntl-e11b-audit-oofs",
+  "aryanawasthiteykik/ntl-frozen-features"
+ ],
+ "kernels": [
+  "prayag1771/ntl-c19-passages",
+  "prayag1771/ntl-c12-unseen-texts"
+ ],
+ "gpu": true,
+ "internet": true,
+ "kaggle_hours": 1.2,
+ "places": [
+  "kaggle"
+ ],
+ "notebook": true,
+ "public": true,
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/stack.py",
+  "name-that-llm/jobs/c19-surprise/study.py"
+ ],
+ "env": {
+  "NTL_MODELS": "openai-community/gpt2,HuggingFaceTB/SmolLM2-360M",
+  "NTL_HALF": 1,
+  "NTL_ROUNDS": 1,
+  "NTL_STUDY": 1,
+  "NTL_TOKENS": 6144,
+  "NTL_SEEDS": 1
+ },
+ "about": "# How surprising is every word? Does that tell the author?\nA test for [Name That LLM](https://www.kaggle.com/competitions/name-that-llm). Two small language models, GPT-2 and SmolLM2-360M, read every passage and note for each word how unexpected it was, how open the choice was, and at which place of their list the word stood. A small network then learns the 18 authors from these numbers, from the form of the words, or from both.\n\n- **Learned from** 54,000 passages of the public [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool), drawn in [this notebook](https://www.kaggle.com/code/prayag1771/ntl-c19-passages).\n- **Judged on** the competition's passages, on top of the [published predictions](https://www.kaggle.com/datasets/stupidxie/ntl-e11b-audit-oofs) of a strong system by stupidxie's team, and on newer passages next to the four large public readers ([data](https://www.kaggle.com/datasets/aryanawasthiteykik/ntl-frozen-features) by aryanawasthiteykik).\n\n**Result on my laptop:** 0.425 alone with both kinds of information, but nothing new for the strong systems. The last tables below show it.\n\nCode: https://github.com/prayag-1771/name-that-llm"
+}
