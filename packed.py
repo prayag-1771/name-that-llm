@@ -48,7 +48,7 @@ class Layers:
             for k in self.big: p[k] = (*p[k][:2], *(torch.from_numpy(np.array(z[f"['lora']['{k}']['{w}']"][i])).to(d, self.dtype) for w in "ab"))
 
     def layer(self, x, p, see, cos, sin):
-        c, eps, low = self.cfg, self.cfg["rms_norm_eps"], 1 / 64 if "ag" in p else 1  # Muse has large states, and times 127 they could leave the range of 16-bit numbers
+        c, eps, low = self.cfg, self.cfg["rms_norm_eps"], 1 / 64  # the products with the 8-bit weights reach 500,000 in Phi-4, but 16-bit numbers end at 65,504
         B, T, W = x.shape; H, KV = c["num_attention_heads"], c["num_key_value_heads"]; D = c.get("head_dim") or W // H
 
         def lin(k, v):
