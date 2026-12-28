@@ -99,6 +99,7 @@ That published system is older than the best public notebooks of today. Their co
 | [split.py](split.py) | Runs one large frozen model on two GPUs as a pipeline |
 | [regroup.py](regroup.py) | Finds the answers to one prompt inside a submission notebook |
 | [near.py](near.py) | Copies the model files of the next stages to the local disk while the GPUs are busy |
+| [fast_inputs.py](fast_inputs.py) | Reads the large input files from Kaggle models instead of datasets, which can be 200 times slower |
 | [predict.py](predict.py) | Runs trained readers and imitators on new passages, offline |
 | [packed.py](packed.py) | Runs large models trained on a TPU on GPUs, with the frozen weights in 8 bits |
 | [stack.py](stack.py) | Measures what a model adds to a strong public system: mixed over all 18 models, and only between models of one company |
@@ -152,7 +153,7 @@ That published system is older than the best public notebooks of today. Their co
 - [Is there a better way to put the models together?](https://www.kaggle.com/code/prayag1771/ntl-c17-final-judge) (free search, learned weights, decision trees and specialists: none proven better than a few round weights)
 - [Is my reader better after a second training session?](https://www.kaggle.com/code/prayag1771/ntl-c18-second-session) (on newer passages +0.003, not proven: the first version stays)
 
-First full scores: an unchanged copy of a public notebook with 0.775 got 0.761 from my account, and the same notebook with my models got 0.765. Both are running a second time, to see whether the speed of the machine changes the score ([notes](NOTES.md#my-first-full-submission-0761-instead-of-0775-27-december-2026)).
+First full scores: an unchanged copy of a public notebook with 0.775 got 0.761 from my account, and the same notebook with my models got 0.765. Both are running a second time, to see whether the speed of the machine changes the score ([notes](NOTES.md#my-first-full-submission-0761-instead-of-0775-27-december-2026)). One possible reason for the gap: on some days Kaggle reads files attached as datasets 200 times slower than files attached as models ([measurements](NOTES.md#datasets-can-be-read-200-times-slower-than-models-28-december-2026)). My next notebook reads everything large from models.
 
 Running: the scoring of my [submission notebooks](submissions/). Checked on my laptop and dropped: [how surprising every word is](jobs/c19-surprise) to small language models (0.425 alone, nothing new for the system; [the passages](https://www.kaggle.com/code/prayag1771/ntl-c19-passages)). Not planned any more: an imitator with Qwen3-14B on [a TPU](jobs/g02-imitator-qwen3-14b-tpu), because the 4B one adds no more than the small one.
 

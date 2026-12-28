@@ -621,6 +621,22 @@ My own reader and imitator still add to that. On the 2,428 newer passages that n
 
 Six other shares for my two models are not better than those in use, so they stay.
 
+### Datasets can be read 200 times slower than models, 28 December 2026
+How fast a file arrives depends on how it is attached to the notebook. I read one large file of every input of the pipeline, with 8 readers at once:
+
+| Attached as | Speed on 28 December (four machines) |
+|---|---|
+| Kaggle model | 256 to 1,065 MB per second on three machines, 70 to 80 on the fourth |
+| Dataset | 0.4 to 4 MB per second, every one of them, also at the second read |
+| Output of another notebook | 0.5 to 1.4 MB per second (fourth machine only) |
+
+- 32 or 64 readers at once do not help.
+- It is not always like that: on 27 December the check run of `s01` copied the same Mistral dataset at 236 MB per second. So the day or the machine decides.
+- On a slow day the pipeline cannot work as planned. The Mistral reader (12.8 GB) needs an hour only to be read, and each of these readers is left out after 75 minutes. The 27B reader has 15 GB, the GLM-5.3-Flash pieces 118 GB, all of them in datasets.
+- This may be a reason why unchanged public notebooks score less than their public number. It is not proven, because Kaggle does not show the log of a scored run.
+
+**What I changed (`s04`, [fast_inputs.py](fast_inputs.py)):** all large files now come from models. For the GLM-5.3 pieces a [public model](https://www.kaggle.com/models/minhtu123/glm-5-3-iq3xxs-layer-segments) has the same 25 files (same size, md5 and crc32c). For Mistral and the 27B model I found public model copies too, but their weights are marked with another number format, and one of them is rounded a little differently. So I made exact copies of the originals in a model of my own, together with all smaller files of the pipeline: 213 files, 38 GB, each one compared with its sha256. A Kaggle machine read all of them in 67 seconds. The datasets stay attached and are read if a copy is missing.
+
 ## New threads, read on 27 December 2026
 - **Long waits.** [Kaggle's machines are short](https://www.kaggle.com/competitions/name-that-llm/discussion/772750): GPU runs wait for hours, and [one participant's TPU runs](https://www.kaggle.com/competitions/name-that-llm/discussion/773095) waited 30 and 34 hours. An experienced participant expects this for the last two weeks of every competition.
 - [9,018 newer passages](https://www.kaggle.com/competitions/name-that-llm/discussion/772839) from 16 models with the answers of five large readers. This is the dataset of my second judge, now with 2,532 more passages (GLM, Qwen, Kimi). A fifth reader, OLMo, gained 0.002 on the first part and lost 0.010 on the new one.
