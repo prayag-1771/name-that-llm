@@ -600,6 +600,7 @@ The unchanged copy of siemmebrahtu's notebook (`s01`), which has 0.775 on the pu
 
 - It ended after 7 hours 15 to 25 minutes, more than an hour before its own time limit. Either all stages ran and the pipeline is worth less from my account than its public score says, or a late stage stopped with an error and the notebook went back to an earlier answer. Kaggle shows neither.
 - Others see the same gap: 0.762 for a notebook with 0.778, 0.766 for one with 0.781. And Kaggle's machines read files at very different speeds, from 20 to 1,200 MB per second ([thread](https://www.kaggle.com/competitions/name-that-llm/discussion/771189)). My own measurements range from 60 to 500.
+- siemmebrahtu [collected twelve repeats](https://www.kaggle.com/code/siemmebrahtu/stuck-at-0-780-what-is-real-and-what-is-noise) of the same notebooks (28 December). Eight are within 0.004 of the first score, four are 0.014 to 0.017 lower, and nothing lies in between. That looks like a step that did not run, not like chance. My unchanged copy is 0.014 lower, so it belongs to the second kind.
 - So the time limit alone does not explain the gap to 0.775. Both notebooks were submitted a second time without any change. If a score differs from the first one, the machine makes the difference.
 
 Changes for my next notebook (`s03`):
@@ -653,6 +654,8 @@ How fast a file arrives depends on how it is attached to the notebook. I read on
 
 ## Best public notebooks, corrected on 26 December 2026
 **Correction.** Until today these notes gave scores of 0.780 to 0.792 for a series of notebooks by posuto. That was my mistake: I had taken the numbers from their titles, and they only count upwards. One of them, "0793 lightning 0.776 exact", is a copy of a 0.776 notebook, and its author's best score on the leaderboard is 0.768. So nothing on the leaderboard supports what that series adds: a pair reader, a fifth cluster reader (Olmo-3.1-32B), and a rule that turns GPT-5.6 Luna into Sol. From now on a public score counts only if the leaderboard shows it.
+
+On 28 December new copies of that series appeared with 0.811 and 0.814 in their names. The best scores of their authors on the leaderboard are 0.778 to 0.780, and the copies only differ in a few weights. Nothing to take over.
 
 The best public notebooks by that measure:
 
