@@ -742,6 +742,11 @@ This may be the real reason why unchanged public notebooks score less on my acco
 - The first version read all 29 GB at once. The memory threw most of it out again before it was used, because files of the model before were still in it, so loading took 129 and 203 seconds. Now earlier files leave the memory, and the readers stay at most 10 GB ahead of the loading function.
 - The second version waited for exactly 10 GB, counted a little too much and waited forever. In the real notebook, both 29 GB models would have been left out because of it. My test on the laptop had not shown this, because its stand-in started loading without waiting. Now the test waits like the real function does, and the wait has an upper limit.
 
+## Kaggle can drop an input without a word, 29 December 2026
+A notebook of mine asked for 23 models, and Kaggle attached only 22. The missing one was an old version of my own model files: after I had uploaded a newer version, the old one could no longer be attached. The sending program printed nothing about it. The notebook then stopped, because its files were not there.
+- After sending, I now compare the inputs that Kaggle has recorded with the ones the notebook asks for (`dropped` in the [runner](https://github.com/prayag-1771/kaggle-competitions/blob/main/pipeline/runner.py)).
+- A short check run also opens every input before a notebook is submitted. This is how the mistake was found.
+
 ## New threads, read on 27 December 2026
 - **Long waits.** [Kaggle's machines are short](https://www.kaggle.com/competitions/name-that-llm/discussion/772750): GPU runs wait for hours, and [one participant's TPU runs](https://www.kaggle.com/competitions/name-that-llm/discussion/773095) waited 30 and 34 hours. An experienced participant expects this for the last two weeks of every competition.
 - [9,018 newer passages](https://www.kaggle.com/competitions/name-that-llm/discussion/772839) from 16 models with the answers of five large readers. This is the dataset of my second judge, now with 2,532 more passages (GLM, Qwen, Kimi). A fifth reader, OLMo, gained 0.002 on the first part and lost 0.010 on the new one.
