@@ -692,7 +692,7 @@ Fine-tuning on the competition's passages is worth 0.020 (90% range 0.009 to 0.0
 ## Do my small models belong in the new notebook? 28 December 2026
 `s08` is the public 0.780 notebook with my 4B reader and my imitator. It scored **0.766**. The unchanged copy (`s07`) got **0.764**. So my two small models did not cause the gap to 0.780: the unchanged notebook has it too.
 
-**The likely reason is time.** `s07` ended after about 8 hours 40 minutes, where the notebook stops itself and goes back to its last finished step. The same happened to both unchanged copies of the older notebook (`s01`, 0.761 instead of 0.775, twice). About 700 teams have exactly 0.780, so for others the same notebook repeats its score. The step that can take too long is Kimi-K3: it reads about 1,190 GB and has no time limit of its own, and the four quick steps after it are lost with it. My limit for Kimi was built together with `near.py` and disappeared with it. Now it is separate again (`kimi_end_h` in [build_submission.py](build_submission.py)): Kimi stops as soon as it is clear that it would not be ready after 7 hours 45 minutes. `s13` is the public notebook with only this change, so it is the direct test. This does not explain why `s08`, which ended after about 7 hours, has only 0.766.
+**The likely reason is time.** `s07` ended after about 8 hours 40 minutes, where the notebook stops itself and goes back to its last finished step. The same happened to both unchanged copies of the older notebook (`s01`, 0.761 instead of 0.775, twice). About 700 teams have exactly 0.780, so for others the same notebook repeats its score. The step that can take too long is Kimi-K3: it reads about 1,190 GB and has no time limit of its own, and the four quick steps after it are lost with it. My limit for Kimi was built together with `near.py` and disappeared with it. Now it is separate again (`kimi_end_h` in [build_submission.py](build_submission.py)): Kimi stops as soon as it is clear that it would not be ready after 7 hours 45 minutes. `s13` is the public notebook with only this change, so it is the direct test. (On 29 December I found a second likely reason, see the next section.) This does not explain why `s08`, which ended after about 7 hours, has only 0.766.
 
 **No fault found between the steps.** I went through everything my step leaves for the later ones: names, files, the order of the 18 models, limits. No later step has a time limit of its own, and the rules "too few close calls" (fewer than 24 or 48 passages) cannot be met with about 4,000 passages.
 
@@ -705,6 +705,28 @@ Fine-tuning on the competition's passages is worth 0.020 (90% range 0.009 to 0.0
 
 - Next to one strong reader the small one is not proven any more. The real notebook has five strong ones. On newer passages it did add 0.008 to four of them (0.001 to 0.015, see above), so the truth is somewhere between nothing and a little.
 - **A published best score contains some luck.** Hundreds of versions were tried on the same 1,600 passages and the best one was published, so a change to it, good or bad, loses some of that luck. That may be part of the gap of `s08`, but not of `s07`, which is unchanged. For the final choice only tests on prompts that no model has seen count.
+
+## Large models are loaded by a single reader, 29 December 2026
+This may be the real reason why unchanged public notebooks score less on my account. `s14` tests it.
+
+**What I measured.** Kaggle's input drive gives a single reader 0.07 to 0.4 GB per second, depending on the machine. 32 readers together get about 1 GB per second, and 128 are not faster. The public notebook reads GLM-5.3 and Kimi-K3 with 32 readers. But the usual loading functions read with one, and that is how it loads Phi-4 and Qwen3-14B (29 GB each), the 8B embedding model (16 GB) and GLM-5.3-Flash (117 GB). For Mistral and Gemma its authors had noticed the problem and copy the files with eight readers first.
+
+**What happens on a slow machine.** In one of my check runs the 15 GB of my own Phi-4 took 33 minutes. At that speed the public Phi-4 and Qwen3-14B would need more than an hour each, only to be loaded. Each of these readers is left out after 75 minutes. So the blend would lose two of its four strong readers and about two hours. That fits `s07`, which used up all its time. It is not proven, because Kaggle shows no log of a scored run.
+
+**The remedy.** [quick_read.py](quick_read.py) reads the files with 32 readers shortly before the loading function gets to them. The function then finds them in the memory of the machine. No answer changes. Measured on Kaggle's machines without a GPU, with a stand-in for the loading function:
+
+| Files | One reader | With `quick_read.py` |
+|---|---|---|
+| Phi-4, 29.3 GB | – | 54 and 61 s |
+| Qwen3-14B, 29.5 GB | – | 41 s |
+| Qwen2.5-14B, 29.5 GB | about 180 s (stopped after 24.6 GB) | – |
+| Qwen3-8B, 16.4 GB | – | 27 s |
+| A piece of GLM-5.3-Flash, 21.8 GB | 54 and 90 s | 53 s |
+| My Phi-4 in 8 bits, 14.7 GB | about 190 s (from 3.7 GB in 48 s) | 13 s |
+
+**Two mistakes that only the real files showed:**
+- The first version read all 29 GB at once. The memory threw most of it out again before it was used, because files of the model before were still in it, so loading took 129 and 203 seconds. Now earlier files leave the memory, and the readers stay at most 10 GB ahead of the loading function.
+- The second version waited for exactly 10 GB, counted a little too much and waited forever. In the real notebook, both 29 GB models would have been left out because of it. My test on the laptop had not shown this, because its stand-in started loading without waiting. Now the test waits like the real function does, and the wait has an upper limit.
 
 ## New threads, read on 27 December 2026
 - **Long waits.** [Kaggle's machines are short](https://www.kaggle.com/competitions/name-that-llm/discussion/772750): GPU runs wait for hours, and [one participant's TPU runs](https://www.kaggle.com/competitions/name-that-llm/discussion/773095) waited 30 and 34 hours. An experienced participant expects this for the last two weeks of every competition.

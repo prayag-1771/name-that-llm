@@ -2,7 +2,7 @@
 
 My solution for the Kaggle competition [Name That LLM](https://www.kaggle.com/competitions/name-that-llm): given a passage of 40 to 250 words, say which of 18 language models wrote it. The metric is balanced accuracy, and random guessing scores 0.056. The competition closes on 14 January 2027.
 
-**Status (28 December 2026):** my best submission scores 0.766 on the public leaderboard. It is the newest public pipeline (0.780 for its author) with my own Qwen3-4B reader and my imitator; the unchanged copy scored 0.764, probably because it ran out of time and lost its last steps. A version with a time limit for the slowest step comes next. The next notebooks have my new Phi-4 reader and a new check by the big open model Kimi-K3, together and one by one.
+**Status (29 December 2026):** my best submission scores 0.766 on the public leaderboard. It is the newest public pipeline (0.780 for its author) with my own Qwen3-4B reader and my imitator; the unchanged copy scored 0.764. The likely reasons: it ran out of time, and on a slow machine it loads its largest models too slowly. Versions with a time limit for the slowest step and with faster loading come next. The next notebooks have my new Phi-4 reader and a new check by the big open model Kimi-K3, together and one by one.
 
 What I know so far:
 - My reader adds about 0.006 to strong public systems on passages that none of them has seen, my imitator 0.003 to 0.005, both together 0.007. Eight training recipes for the reader came out about equal.
@@ -116,6 +116,7 @@ That published system is older than the best public notebooks of today. Their co
 | [checkup.py](checkup.py) | Finds out which step of a scored run failed, although Kaggle shows no log of it |
 | [fast_inputs.py](fast_inputs.py) | Reads the large input files from Kaggle models instead of datasets, which can be 200 times slower |
 | [predict.py](predict.py) | Runs trained readers and imitators on new passages, offline |
+| [quick_read.py](quick_read.py) | Loads large models up to 14 times faster on Kaggle, by reading their files with 32 readers shortly before they are needed |
 | [packed.py](packed.py) | Runs large models trained on a TPU on GPUs, with the frozen weights in 8 bits |
 | [stack.py](stack.py) | Measures what a model adds to a strong public system: mixed over all 18 models, and only between models of one company |
 | [hostlike.py](hostlike.py) | Tests whether a public dataset sounds like the competition's own passages |
