@@ -12,7 +12,8 @@
  "internet": true,
  "kaggle_hours": 8.5,
  "notebook": true,
- "public": true,
+ "collect": "^(?!.*(stage1|final|fold\\d+|state|checkpoint)[^/]*\\.npz$).*(oof/|\\.log$|\\.txt$|\\.json$|\\.csv$).*$",
+ "public": false,
  "env": {
   "NTL_MODEL": "Qwen/Qwen2.5-32B",
   "NTL_INT8": 1,

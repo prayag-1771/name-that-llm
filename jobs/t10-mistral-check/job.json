@@ -1,0 +1,29 @@
+{
+ "slug": "ntl-t10-mistral-check",
+ "competition": "name-that-llm",
+ "gpu": false,
+ "internet": true,
+ "kaggle_hours": 3,
+ "notebook": true,
+ "public": false,
+ "resume": false,
+ "env": {
+  "NTL_MODEL": "mistralai/Mistral-Small-24B-Base-2501",
+  "NTL_KEEP": 8
+ },
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/reader.py",
+  "name-that-llm/qwen3_jax.py",
+  "name-that-llm/tpu.py",
+  "name-that-llm/reader_jax.py",
+  "name-that-llm/imitator_jax.py",
+  "name-that-llm/imitation.py",
+  "name-that-llm/grouping.py",
+  "name-that-llm/packed.py",
+  "name-that-llm/predict.py",
+  "name-that-llm/jobs/t03-tpu-rehearsal/fit.py"
+ ],
+ "about": "# Mistral Small 24B as a reader: a check before training\nThe tokenizer on the training passages, the memory of a training step on eight TPU chips, and the first eight layers in 8 bits against the Hugging Face model on real passages.\n\nCode: https://github.com/prayag-1771/name-that-llm"
+}

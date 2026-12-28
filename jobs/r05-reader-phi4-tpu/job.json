@@ -12,6 +12,7 @@
  "internet": true,
  "kaggle_hours": 8.5,
  "notebook": true,
+ "collect": "^(?!.*(stage1|final|fold\\d+|state|checkpoint)[^/]*\\.npz$).*(oof/|\\.log$|\\.txt$|\\.json$|\\.csv$).*$",
  "public": true,
  "env": {
   "NTL_MODEL": "microsoft/phi-4",
