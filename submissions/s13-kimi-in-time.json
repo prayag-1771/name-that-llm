@@ -1,0 +1,13 @@
+{
+ "slug": "ntl-s13-kimi-in-time",
+ "public_notebook": "research/scratch/pub780/name-that-llm-equal-votes-fast-kimi-lb-0-780",
+ "private": true,
+ "readers": [],
+ "about": "# The public 0.780 notebook, with a time limit for Kimi\nThis is [Name That LLM | Equal Votes + Fast Kimi | LB 0.780](https://www.kaggle.com/code/goodpjw2008/name-that-llm-equal-votes-fast-kimi-lb-0-780) by goodpjw2008 with one change. All credit belongs to goodpjw2008 and to the authors named in the cells below.\n\n**The change:** my unchanged copy got 0.764 instead of 0.780, and it ended exactly where the notebook stops itself, after 8 hours and 40 minutes. Then it goes back to its last finished step, and the steps after that are lost. The Kimi-K3 step reads about 1,190 GB and has no time limit of its own, so on a slow drive it never ends. Here it stops as soon as it is clear that it would not be ready after 7 hours and 45 minutes, and the four quick steps after it still run.\n\nCode: https://github.com/prayag-1771/name-that-llm",
+ "checked_in": "my notebook s07",
+ "kimi_end_h": 7.75,
+ "without_cells": [
+  "import os\nVIZ = ",
+  "if VIZ:\n"
+ ]
+}

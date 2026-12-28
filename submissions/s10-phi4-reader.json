@@ -38,7 +38,7 @@
    "inside": 0.15
   }
  ],
- "about": "# The public 0.780 pipeline, plus three models of my own\nBuilt on [Name That LLM | Equal Votes + Fast Kimi | LB 0.780](https://www.kaggle.com/code/goodpjw2008/name-that-llm-equal-votes-fast-kimi-lb-0-780) by goodpjw2008. All credit for that pipeline belongs to goodpjw2008 and to the authors named in the cells below.\n\n**What I add to the first blend:**\n- A **Phi-4 reader** that I trained on a Kaggle TPU: first on public passages, then on the competition's own. It sees all answers to one prompt side by side. 30% over all 18 models, plus a weight of 0.15 between models of one company. On prompts it has never seen it is right on 68% of the passages when it reads them in pairs. Added to other readers and to the word scores of the big open models, it brings 0.014 (90% range 0.006 to 0.022).\n- A smaller [Qwen3-4B reader](https://www.kaggle.com/code/prayag1771/ntl-r01-reader-qwen3-4b), trained on public passages only: 20%, plus 0.2 between models of one company.\n- A [second Qwen3-4B](https://www.kaggle.com/code/prayag1771/ntl-g03-imitator-qwen3-4b) that learned to write like all 18 models at once and tells how well each of them explains a passage. It only has a say between models of one company, with a weight of 0.2.\n\nThe public passages come from the [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) by crtproduction. The idea of reading a prompt's answers together comes from the public Bi-Cluster readers of [stupidxie's team](https://www.kaggle.com/datasets/stupidxie/ntl-v24-assets); my readers are a separate implementation.\n\nCode: https://github.com/prayag-1771/name-that-llm",
+ "about": "# The public 0.780 pipeline, plus three models of my own\nBuilt on [Name That LLM | Equal Votes + Fast Kimi | LB 0.780](https://www.kaggle.com/code/goodpjw2008/name-that-llm-equal-votes-fast-kimi-lb-0-780) by goodpjw2008. All credit for that pipeline belongs to goodpjw2008 and to the authors named in the cells below.\n\n**What I add to the first blend:**\n- A **Phi-4 reader** that I trained on a Kaggle TPU: first on public passages, then on the competition's own. It sees all answers to one prompt side by side. 30% over all 18 models, plus a weight of 0.15 between models of one company. On prompts it has never seen it is right on 68% of the passages when it reads them in pairs. Added to other readers and to the word scores of the big open models, it brings 0.011 (90% range 0.005 to 0.017).\n- A smaller [Qwen3-4B reader](https://www.kaggle.com/code/prayag1771/ntl-r01-reader-qwen3-4b), trained on public passages only: 20%, plus 0.2 between models of one company.\n- A [second Qwen3-4B](https://www.kaggle.com/code/prayag1771/ntl-g03-imitator-qwen3-4b) that learned to write like all 18 models at once and tells how well each of them explains a passage. It only has a say between models of one company, with a weight of 0.2.\n\nThe public passages come from the [Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) by crtproduction. The idea of reading a prompt's answers together comes from the public Bi-Cluster readers of [stupidxie's team](https://www.kaggle.com/datasets/stupidxie/ntl-v24-assets); my readers are a separate implementation.\n\nCode: https://github.com/prayag-1771/name-that-llm",
  "without_cells": [
   "import os\nVIZ = ",
   "if VIZ:\n"
@@ -47,5 +47,7 @@
  "own": "prayag1771/ntl-inputs/Other/mine/2",
  "models": [
   "prayag1771/ntl-inputs/Other/phi4-8/1"
- ]
+ ],
+ "kimi_end_h": 7.75,
+ "checked_in": "version 1"
 }

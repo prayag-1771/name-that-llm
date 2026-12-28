@@ -690,7 +690,9 @@ Fine-tuning on the competition's passages is worth 0.020 (90% range 0.009 to 0.0
 **Kaggle allows one TPU session at a time**, waiting ones included, and others wait 10 to 34 hours for one. So the next session trains up to three readers in a row (`jobs/r10-readers-in-a-row-tpu`).
 
 ## Do my small models belong in the new notebook? 28 December 2026
-`s08` is the public 0.780 notebook with my 4B reader and my imitator. It scored **0.766**. The unchanged copy (`s07`) is still being scored, so this is not a verdict yet.
+`s08` is the public 0.780 notebook with my 4B reader and my imitator. It scored **0.766**. The unchanged copy (`s07`) got **0.764**. So my two small models did not cause the gap to 0.780: the unchanged notebook has it too.
+
+**The likely reason is time.** `s07` ended after about 8 hours 40 minutes, where the notebook stops itself and goes back to its last finished step. The same happened to both unchanged copies of the older notebook (`s01`, 0.761 instead of 0.775, twice). About 700 teams have exactly 0.780, so for others the same notebook repeats its score. The step that can take too long is Kimi-K3: it reads about 1,190 GB and has no time limit of its own, and the four quick steps after it are lost with it. My limit for Kimi was built together with `near.py` and disappeared with it. Now it is separate again (`kimi_end_h` in [build_submission.py](build_submission.py)): Kimi stops as soon as it is clear that it would not be ready after 7 hours 45 minutes. `s13` is the public notebook with only this change, so it is the direct test. This does not explain why `s08`, which ended after about 7 hours, has only 0.766.
 
 **No fault found between the steps.** I went through everything my step leaves for the later ones: names, files, the order of the 18 models, limits. No later step has a time limit of its own, and the rules "too few close calls" (fewer than 24 or 48 passages) cannot be met with about 4,000 passages.
 
@@ -702,7 +704,7 @@ Fine-tuning on the competition's passages is worth 0.020 (90% range 0.009 to 0.0
 | the same and my Phi-4 reader | +0.0011 (-0.0052 to 0.0074) | +0.0022 (-0.0030 to 0.0074) | +0.0033 (-0.0015 to 0.0085) |
 
 - Next to one strong reader the small one is not proven any more. The real notebook has five strong ones. On newer passages it did add 0.008 to four of them (0.001 to 0.015, see above), so the truth is somewhere between nothing and a little.
-- **A public score of 0.780 is partly luck.** Hundreds of versions were tried on the same 1,600 passages and the best one was published. Every change to it, good or bad, loses some of that luck. So neither 0.780 nor 0.766 decides which version is better. For the final choice only tests on prompts that no model has seen count.
+- **A published best score contains some luck.** Hundreds of versions were tried on the same 1,600 passages and the best one was published, so a change to it, good or bad, loses some of that luck. That may be part of the gap of `s08`, but not of `s07`, which is unchanged. For the final choice only tests on prompts that no model has seen count.
 
 ## New threads, read on 27 December 2026
 - **Long waits.** [Kaggle's machines are short](https://www.kaggle.com/competitions/name-that-llm/discussion/772750): GPU runs wait for hours, and [one participant's TPU runs](https://www.kaggle.com/competitions/name-that-llm/discussion/773095) waited 30 and 34 hours. An experienced participant expects this for the last two weeks of every competition.

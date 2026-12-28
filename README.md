@@ -2,7 +2,7 @@
 
 My solution for the Kaggle competition [Name That LLM](https://www.kaggle.com/competitions/name-that-llm): given a passage of 40 to 250 words, say which of 18 language models wrote it. The metric is balanced accuracy, and random guessing scores 0.056. The competition closes on 14 January 2027.
 
-**Status (28 December 2026):** my best submission scores 0.766 on the public leaderboard. It is the newest public pipeline (0.780 for its author) with my own Qwen3-4B reader and my imitator; the unchanged copy is still being scored. The next notebooks have my new Phi-4 reader and a new check by the big open model Kimi-K3, together and one by one.
+**Status (28 December 2026):** my best submission scores 0.766 on the public leaderboard. It is the newest public pipeline (0.780 for its author) with my own Qwen3-4B reader and my imitator; the unchanged copy scored 0.764, probably because it ran out of time and lost its last steps. A version with a time limit for the slowest step comes next. The next notebooks have my new Phi-4 reader and a new check by the big open model Kimi-K3, together and one by one.
 
 What I know so far:
 - My reader adds about 0.006 to strong public systems on passages that none of them has seen, my imitator 0.003 to 0.005, both together 0.007. Eight training recipes for the reader came out about equal.
@@ -40,7 +40,8 @@ The first submission, a simple baseline of word counts, scored 0.342. My own tes
 | The same pipeline with my reader, imitator and prompt groups (`s02`) | – | 0.765 |
 | `s02` with equal weights for the four large readers and quicker copies (`s03`) | – | 0.756 |
 | `s03` with fast copies of all inputs (`s04`) | – | 0.711 |
-| Public pipeline by goodpjw2008 (0.780) with my 4B reader and imitator (`s08`) | – | **0.766** |
+| Public pipeline by goodpjw2008 (0.780), unchanged copy (`s07`) | – | 0.764 |
+| The same with my 4B reader and imitator (`s08`) | – | **0.766** |
 
 The longer ModernBERT run scored lower than the short one, so more data no longer helps a model of this size. It still adds a little to the average. The Qwen3-4B reader has reached that point too: a second training session brought it from 0.651 to 0.654 before fine-tuning, and it stayed at 0.670 after it.
 

@@ -101,8 +101,8 @@ if FAST_COMMIT: assert not _slow, "an input is still slow"
 ''', "ntl_stage_22.py")
 
 
-def faster(change, cells, code, patterns, kimi_end):
-    """The same results in less time on a machine with a slow input drive, and no lost stages when Kimi would take too long."""
+def faster(change, cells, code, patterns):
+    """The same results in less time on a machine with a slow input drive."""
     here = change("_ntl_checkpoint('00_cpu')\n", "_ntl_checkpoint('00_cpu')\n" + START.replace("@PATTERNS@", repr(patterns)), "stage_worker.py")
     cells.insert(here, code("%%writefile near.py\n" + open("near.py", encoding="utf-8").read()))
     for f in ("glm_reader.py", "kimi_reader.py"):
@@ -110,7 +110,10 @@ def faster(change, cells, code, patterns, kimi_end):
         change("            for fd in self.fds.values():\n                os.close(fd)\n            self.fds.clear()\n", "            self.fds.clear()  # closes them, see Open in near.py\n", f)
     change("        n = os.path.getsize(a)\n        with open(b, \"wb\") as fh:\n", f"        n = os.path.getsize(a)\n        import sys; {NEAR}\n        if give(a, b): continue\n        with open(b, \"wb\") as fh:\n", "bicl_reader.py")
     change('            model = load_model(spec["path"], log)\n', f'            import sys; {NEAR}\n            model = load_model(folder(spec["path"]), log)\n            for _f in os.listdir(spec["path"]): drop(os.path.join(spec["path"], _f))\n', "bicl_reader.py")
-    # Kimi has no time limit of its own. If it cannot be ready in time, it stops at once, and the four quick stages after it still run.
+
+
+def kimi_in_time(change, kimi_end):
+    """Kimi has no time limit of its own. If it cannot be ready in time, it stops at once, and the four quick stages after it still run."""
     change("            st.attn(i, Wd[st.dev], chunked)\n", """            if st is sts[0] and i >= 8 and os.environ.get("NTL_KIMI_END") and time.time() + (time.time() - t_start) / i * (L - i) > float(os.environ["NTL_KIMI_END"]) + 300:
                 raise TimeoutError(f"Kimi would not be ready in time: layer {i} of {L} after {time.time() - t_start:.0f} s")
             st.attn(i, Wd[st.dev], chunked)
@@ -180,7 +183,8 @@ def build(path, published="."):
         change("# Commit-run check of the Bi-Cluster readers on the scoring image: mounts, weights, forward, heads.\nif FAST_COMMIT:\n", "# Commit-run check of the Bi-Cluster readers: done in the run of the unchanged notebook, left out here.\nif False:\n")
     for old, new in spec.get("reader_weights", {}).items(): change(old, new, "ntl_stage_10.py")
     if spec.get("fast_inputs"): quick_inputs(change, cells, code)
-    if spec.get("near"): faster(change, cells, code, spec["near"], spec["kimi_end_h"])
+    if spec.get("near"): faster(change, cells, code, spec["near"])
+    if spec.get("kimi_end_h"): kimi_in_time(change, spec["kimi_end_h"])
     if spec.get("checkup"): tell(change, cells, code, spec["checkup"])
     if spec.get("checked_in"):  # the check run ends as soon as all inputs are found
         found = "exec(compile(Path('ntl_stage_10.py').read_text(encoding='utf8'),'ntl_stage_10.py','exec'),globals())\n"; note = f"All inputs are there. The other steps were checked in the run of {spec['checked_in']}."
