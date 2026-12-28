@@ -724,6 +724,20 @@ This may be the real reason why unchanged public notebooks score less on my acco
 | A piece of GLM-5.3-Flash, 21.8 GB | 54 and 90 s | 53 s |
 | My Phi-4 in 8 bits, 14.7 GB | about 190 s (from 3.7 GB in 48 s) | 13 s |
 
+**Others see the same.** Notebooks and notes read on 29 December:
+
+| Who | What they saw |
+|---|---|
+| [banany338](https://www.kaggle.com/code/banany338/name-that-llm-0-744-small-experiments-explained) | 15 versions of the four-reader notebook, each with one small change: ten have 0.773 to 0.779, five fall to 0.758 to 0.767. The author suspects a reader that a slow drive drops silently |
+| [prvsiyan](https://www.kaggle.com/code/prvsiyan/a-fable-of-unchosen-words) | the same notebook four times: 0.767, 0.748, 0.767, 0.749. In 5 of 11 sessions the drive gave 0.11 GB per second or less, with 32 readers. A version without a time limit got no score, twice |
+| [rajakalavala](https://www.kaggle.com/code/rajakalavala/name-that-llm-700-teams-on-0-780-now-what) | an unchanged copy twice: 0.746 and 0.764. Its author has 0.768 |
+| me | `s01` 0.761 twice instead of 0.775, `s07` 0.764 instead of 0.780 |
+
+- The drops are all about as large (0.012 to 0.022), and about a third of the runs have one. Some of banany338's five may be real effects of the change.
+- So for a public notebook the machine decides more than the small weights that people move. Loading quickly and stopping Kimi in time should help a run of mine to finish all its steps.
+- On the slowest machines even 32 readers get only about 0.07 GB per second. There the 29 GB of one reader take 7 minutes, which is still fine, but Kimi (1,190 GB) cannot finish, so its time limit stays necessary.
+- **From today every scored run shows in which minute range it ended** (`signal` in [build_submission.py](build_submission.py)). Kaggle shows no log of a scored run, so the notebook waits up to 49 minutes at the end, and the minute tells whether a reader or a step of my program was missing. It says nothing about the test passages.
+
 **Two mistakes that only the real files showed:**
 - The first version read all 29 GB at once. The memory threw most of it out again before it was used, because files of the model before were still in it, so loading took 129 and 203 seconds. Now earlier files leave the memory, and the readers stay at most 10 GB ahead of the loading function.
 - The second version waited for exactly 10 GB, counted a little too much and waited forever. In the real notebook, both 29 GB models would have been left out because of it. My test on the laptop had not shown this, because its stand-in started loading without waiting. Now the test waits like the real function does, and the wait has an upper limit.
@@ -795,6 +809,12 @@ siemmebrahtu [tested the parts](https://www.kaggle.com/code/siemmebrahtu/0-775-f
 - Reading six answers at a time instead of four changes little on the leaderboard: [0.770](https://www.kaggle.com/code/artkoo/0-770-bi-cluster-readers-improved-groups-of-6) against 0.769 for the same three readers.
 - `jobs/q01-olmo-nf4` made a 4-bit copy of Olmo as a backup. It is not needed any more.
 
+**The public notebooks of 29 December.** Nothing to take over yet, one idea to watch.
+- **Siblings side by side.** A reader sees up to six answers to one prompt at a time. prvsiyan sorts the answers of a large prompt by their likely author first, so that siblings are read together. For the four readers alone this gives +0.024 (95% range 0.009 to 0.039) on 1,403 passages from whole prompts. It changes nothing for a prompt with six answers or fewer, and [public reports](https://www.kaggle.com/code/hjyact/ntl-your-cv-is-scoring-a-different-game) put the hidden test at about two answers per prompt. So I expect little from it and wait for the score of that notebook.
+- **Two answers per prompt** is also what my own tests assume: my readers are judged in pairs, the public ones on single passages.
+- [nomechka](https://www.kaggle.com/code/nomechka/0-769-to-0-780-public-lb-four-equal-votes-study) tested equal weights for the four readers: +0.004 on saved answers, and nearly all of it comes from the texts of one day. Without that day +0.0006.
+- csvyyds (a fifth reader and a Claude specialist, "790" in the name), petrich0or, jane96ss, areebbb, sefacicek46, leoprovorov and akibshaikh07 change weights or the presentation. On the leaderboard csvyyds, jane96ss, areebbb and leoprovorov have 0.780, akibshaikh07 0.778 and petrich0or 0.767. Another copy of the 0.780 notebook, by emxeathe, has 0.764, the same as mine.
+
 ## What the best teams have uploaded, 28 December 2026
 I looked through the public datasets and models of everyone in the best 60 teams since October. 41 accounts have some, most of them for other competitions. What belongs to this one:
 
@@ -803,6 +823,9 @@ I looked through the public datasets and models of everyone in the best 60 teams
 - Nobody has published trained weights or code. An upload only shows what a team works with, not what helped.
 
 The public 0.780 notebook has the readers, GLM, Flash and a little Kimi. What it lacks is Qwen3.8-Max, all numbers of Kimi for the authors themselves, and Muse.
+
+## Leaderboard on 29 December 2026
+At 02:49 IST: 11,972 teams. First place 0.866, fifth 0.854, tenth 0.847, 32nd (about the last gold medal) 0.823, 100th 0.794, 200th 0.781, 574th (about the last silver medal) 0.780, 1,148th (about the last bronze medal) 0.779. My best is 0.766 (place 2,523). In three days the bronze line rose by 0.010 and the 100th place by 0.012.
 
 ## Leaderboard on 28 December 2026
 At 16:30 IST: 11,899 teams. First place 0.866, tenth 0.846, 32nd (about the last gold medal) 0.821. 34 teams have 0.781 and 586 have 0.780, the score of the best public notebooks. My best is 0.765 (place 2,451), and five notebooks are still being scored.

@@ -2,7 +2,7 @@
 
 Solo. The competition closes on 14 January 2027. Everything runs on free machines: 30 GPU hours and 20 TPU hours per week on Kaggle (my account passed the identity check on 26 December), plus free Colab machines when there are any.
 
-Approximate medal lines on 26 December: gold 0.813, silver 0.775, bronze 0.769. The best public notebooks score 0.775 and 0.776. (Until 26 December this plan said 0.792. That number came from a title and was not a score, see [NOTES.md](NOTES.md).) My aim for the next weeks is 0.785 to 0.79.
+Approximate medal lines on 29 December: gold 0.823, silver 0.780, bronze 0.779 (three days earlier 0.813, 0.775 and 0.769). The best public notebook scores 0.780. (Until 26 December this plan said 0.792. That number came from a title and was not a score, see [NOTES.md](NOTES.md).) My first aim is that my runs reach those 0.780 at all, then 0.79 to 0.80 with my own readers and a better use of Kimi.
 
 ## The steps, and where this stands
 
