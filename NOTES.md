@@ -654,6 +654,41 @@ How fast a file arrives depends on how it is attached to the notebook. I read on
 
 **So the next two notebooks ask the run itself** (`s05`, `s06`, [checkup.py](checkup.py)). They are the same as `s04`, and a small program notes after every step whether it worked. If all steps did, the answers stay as they are. If one failed, a fixed share of the answers is spoiled, and the score tells which step it was: 0.45 would mean Kimi, 0.17 the Mistral reader. `s05` reports the first failed step, `s06` the last one. On 400 made-up runs the message was read correctly 398 times. It is only about my own program, never about the test passages. Both were submitted on 28 December at 11:19 (Indian time).
 
+### Copies in advance were the mistake, 28 December 2026
+- `s04` (fast copies of all inputs, and still `near.py`) scored **0.711**. `s05` and `s06`, the two notebooks that were meant to report which step fails, ended with a system error on Kaggle's side and got no score.
+- All four notebooks since `s03` have one thing in common that `s01` and `s02` do not have: `near.py`, the program that copies the files of later stages in advance. The stable scores (0.761 twice, 0.765 twice) come without it. I cannot prove it, because Kaggle shows no log, but it is the only common change. **It is not used any more.** Fast copies of the inputs stay possible without it.
+- The next notebooks start from the best public pipeline again: `s07` is its unchanged copy (0.780 for its author), `s08` the same with my reader and imitator.
+
+## My first large reader: Phi-4, trained on a TPU, 28 December 2026
+`jobs/r05-reader-phi4-tpu`: 14 billion frozen weights in 8 bits, a small trained part, the same data and groups as my 4B reader. The whole run took 1.6 hours. Half of its planned steps were enough, then the score on prompts set aside stopped rising.
+
+| Reader, folds by prompt | Alone | In pairs | In fours |
+|---|---|---|---|
+| Qwen3-4B, fine-tuned | 0.619 | 0.653 | 0.678 |
+| Qwen3-8B, fine-tuned | 0.617 | 0.645 | 0.671 |
+| Phi-4, public pool only | 0.618 | 0.649 | 0.687 |
+| **Phi-4, fine-tuned** | **0.658** | **0.684** | **0.704** |
+
+Fine-tuning on the competition's passages is worth 0.020 (90% range 0.009 to 0.031) here, more than for the small models.
+
+**What it adds to a strong system.** The judge is a mix of nine other readers that never saw the prompts in question, with and without the word scores of the big open models:
+
+| Judge | Before | With Phi-4 | Gain (90% range) |
+|---|---|---|---|
+| Readers only | 0.720 | 0.726 | +0.006 (-0.002 to 0.014) |
+| With GLM-5.3 and Flash | 0.756 | 0.765 | **+0.009** (0.003 to 0.016) |
+| With all four big open models | 0.773 | 0.784 | **+0.011** (0.005 to 0.017) |
+
+- **The first version of this table was too kind** (up to +0.017). The public readers in the judge were trained on the pool only and hardly ever say "Gemini 3.7 Flash": 18 to 58 times instead of 150. Phi-4 repaired that and got credit for it. The readers of the real pipeline do not have this fault (on 1,385 newer Gemini passages they name 3.7 as often as they should), so now both sides get a correction per model, learned on other prompts, before they are compared.
+- Its share in the submission: 30% over all models, and 0.15 between models of one company. Shares of 30 and 40% are equally good. The version before fine-tuning adds nothing on top of the final one.
+- **One number format, one trap.** On a T4 the 8-bit version calculates with 16-bit numbers, which end at 65,504. Inside Phi-4 one product reaches 526,800. A test with the real model on a free processor found it before the submission did: the scores were right with 32 bits and would have been broken on the GPU. Now every product is made 64 times smaller on the way.
+
+**Which public readers are worth their time?** Left out one at a time, on 9,018 newer passages: Mistral and the public Phi-4 cost nothing that could be proven (0.0004 to 0.0022), Gemma 0.004 to 0.006, Qwen3-14B 0.005 to 0.008. So if time is short, Mistral goes first.
+
+**Where the points are now.** With Phi-4 and the four big open models the judge finds 77 to 78% of the authors. Always choosing the right sibling would add 0.066 for Gemini, 0.056 for GPT and 0.031 for Claude. Being always right about the four open models would add 0.060.
+
+**Kaggle allows one TPU session at a time**, waiting ones included, and others wait 10 to 34 hours for one. So the next session trains up to three readers in a row (`jobs/r10-readers-in-a-row-tpu`).
+
 ## New threads, read on 27 December 2026
 - **Long waits.** [Kaggle's machines are short](https://www.kaggle.com/competitions/name-that-llm/discussion/772750): GPU runs wait for hours, and [one participant's TPU runs](https://www.kaggle.com/competitions/name-that-llm/discussion/773095) waited 30 and 34 hours. An experienced participant expects this for the last two weeks of every competition.
 - [9,018 newer passages](https://www.kaggle.com/competitions/name-that-llm/discussion/772839) from 16 models with the answers of five large readers. This is the dataset of my second judge, now with 2,532 more passages (GLM, Qwen, Kimi). A fifth reader, OLMo, gained 0.002 on the first part and lost 0.010 on the new one.

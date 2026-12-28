@@ -2,13 +2,13 @@
 
 My solution for the Kaggle competition [Name That LLM](https://www.kaggle.com/competitions/name-that-llm): given a passage of 40 to 250 words, say which of 18 language models wrote it. The metric is balanced accuracy, and random guessing scores 0.056. The competition closes on 14 January 2027.
 
-**Status (28 December 2026):** my best submission scores 0.765 on the public leaderboard. It is a strong public pipeline with my own Qwen3-4B reader, my imitator and my way of finding answers to the same prompt; the unchanged copy scored 0.761. Five more notebooks are being scored, among them the newest public pipeline (0.780 for its author) with and without my models.
+**Status (28 December 2026):** my best submission scores 0.765 on the public leaderboard. It is a strong public pipeline with my own Qwen3-4B reader, my imitator and my way of finding answers to the same prompt; the unchanged copy scored 0.761. Two more are being scored: the newest public pipeline (0.780 for its author) with and without my models. The next one also has my new Phi-4 reader.
 
 What I know so far:
 - My reader adds about 0.006 to strong public systems on passages that none of them has seen, my imitator 0.003 to 0.005, both together 0.007. Eight training recipes for the reader came out about equal.
 - What the reader adds comes from the other answers to the same prompt that it sees next to a passage. The hidden test does not say which answers belong together. My way of finding them gets the whole group right for 87 to 95% of the passages, the way of the best public notebooks for 65 to 86%.
 - Two thirds of the remaining mistakes are mix-ups between models of the same company.
-- Larger readers (Phi-4, Qwen3-14B, Qwen2.5-32B, Seed-OSS-36B) are waiting for a free TPU.
+- My first large reader, Phi-4 trained on a TPU, is right on 0.70 of the passages when it sees four answers to a prompt. It adds 0.011 (90% range 0.005 to 0.017) to a strong system on prompts that none of its parts has seen. Three more are waiting for a free TPU.
 
 The first submission, a simple baseline of word counts, scored 0.342. My own test had said 0.352, so the two agree.
 
@@ -33,10 +33,13 @@ The first submission, a simple baseline of word counts, scored 0.342. My own tes
 | Qwen3-8B reader, public pool only | 0.641 | – |
 | Qwen3-8B reader, then fine-tuned on competition data | 0.667 | – |
 | Qwen3-4B reader, public pool only | 0.651 | – |
-| Qwen3-4B reader, then fine-tuned on competition data | **0.670** | – |
+| Qwen3-4B reader, then fine-tuned on competition data | 0.670 | – |
+| Phi-4 reader, public pool only | 0.679 | – |
+| Phi-4 reader, then fine-tuned on competition data | **0.699** | – |
 | Public pipeline by siemmebrahtu, unchanged copy (`s01`) | – | 0.761 |
 | The same pipeline with my reader, imitator and prompt groups (`s02`) | – | **0.765** |
 | `s02` with equal weights for the four large readers and quicker copies (`s03`) | – | 0.756 |
+| `s03` with fast copies of all inputs (`s04`) | – | 0.711 |
 
 The longer ModernBERT run scored lower than the short one, so more data no longer helps a model of this size. It still adds a little to the average. The Qwen3-4B reader has reached that point too: a second training session brought it from 0.651 to 0.654 before fine-tuning, and it stayed at 0.670 after it.
 
