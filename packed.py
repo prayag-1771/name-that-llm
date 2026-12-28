@@ -9,7 +9,8 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
-BIG = ("q", "k", "v", "o", "gate", "up", "down")
+BIG = ("q", "k", "v", "o", "gate", "up", "down", "ag")  # the last one only in Muse Glimmer
+SMALL = ("n1", "n2", "qn", "kn", "qb", "kb", "vb", "p1", "p2")
 
 
 def is_packed(folder):
@@ -33,31 +34,38 @@ class Layers:
         dtype = dtype or (torch.float16 if "cuda" in str(devs[0]) else torch.float32); self.cfg, self.scale, self.dtype, self.end = json.load(open(os.path.join(folder, "config.json"))), scale, dtype, torch.device(devs[-1])
         n = self.cfg["num_hidden_layers"]; file = lambda k: os.path.join(folder, k + ".npy")
         load, put = lambda k: np.load(file(k), mmap_mode="r"), lambda a, d, t=dtype: torch.from_numpy(np.array(a)).to(d, t)
-        self.emb, self.layers = put(load("emb"), devs[0]), []; small = [k for k in ("n1", "n2", "qn", "kn", "qb", "kb", "vb") if os.path.exists(file(k))]
-        parts = {k: load(k) for k in [*BIG, *(k + "_size" for k in BIG), *small]}
+        self.emb, self.layers = put(load("emb"), devs[0]), []; small, self.big = ([k for k in ks if os.path.exists(file(k))] for ks in (SMALL, BIG)); big = self.big
+        parts = {k: load(k) for k in [*big, *(k + "_size" for k in big), *small]}; turn = np.load(file("turn")) if os.path.exists(file("turn")) else np.ones(n)
         for i in range(n):
             d = devs[i * len(devs) // n]
-            self.layers.append((torch.device(d), {**{k: put(parts[k][i], d) for k in small}, **{k: (put(parts[k][i], d, torch.int8), put(parts[k + "_size"][i][0], d)) for k in BIG}}))
+            self.layers.append((torch.device(d), {**{k: put(parts[k][i], d) for k in small}, "turn": bool(turn[i]), **{k: (put(parts[k][i], d, torch.int8), put(parts[k + "_size"][i][0], d)) for k in big}}))
         self.extra = lambda k, t=dtype: put(load(k), devs[-1], t) if os.path.exists(file(k)) else None; self.learned(weights)
 
     def learned(self, weights):
         """Takes over the trained part from a file. It can be exchanged at any time, the frozen part stays loaded."""
         z = np.load(weights); z = {k: z[k] for k in z.files}; self.trained = lambda k: torch.from_numpy(np.array(z[f"['{k}']"])).to(self.end, torch.float32)
         for i, (d, p) in enumerate(self.layers):
-            for k in BIG: p[k] = (*p[k][:2], *(torch.from_numpy(np.array(z[f"['lora']['{k}']['{w}']"][i])).to(d, self.dtype) for w in "ab"))
+            for k in self.big: p[k] = (*p[k][:2], *(torch.from_numpy(np.array(z[f"['lora']['{k}']['{w}']"][i])).to(d, self.dtype) for w in "ab"))
 
     def layer(self, x, p, see, cos, sin):
-        c, eps = self.cfg, self.cfg["rms_norm_eps"]; B, T, W = x.shape; H, KV = c["num_attention_heads"], c["num_key_value_heads"]; D = c.get("head_dim") or W // H
+        c, eps, low = self.cfg, self.cfg["rms_norm_eps"], 1 / 64 if "ag" in p else 1  # Muse has large states, and times 127 they could leave the range of 16-bit numbers
+        B, T, W = x.shape; H, KV = c["num_attention_heads"], c["num_key_value_heads"]; D = c.get("head_dim") or W // H
 
         def lin(k, v):
-            w, size, a, b = p[k]; y = (v @ w.to(v.dtype)) * size
+            w, size, a, b = p[k]; y = ((v * low) @ w.to(v.dtype)) * (size / low)
             return (y + p[k + "b"] if k + "b" in p else y) + ((v @ a) @ b) * self.scale
         h = rms(x, p["n1"], eps); q, k, v = lin("q", h).view(B, T, H, D), lin("k", h).view(B, T, KV, D), lin("v", h).view(B, T, KV, D)
         if "qn" in p:
             q, k = rms(q, p["qn"], eps), rms(k, p["kn"], eps)
-        q, k, v = (t.transpose(1, 2) for t in (rope(q, cos, sin), rope(k, cos, sin).repeat_interleave(H // KV, 2), v.repeat_interleave(H // KV, 2)))
-        x = x + lin("o", F.scaled_dot_product_attention(q, k, v, attn_mask=see, is_causal=see is None).transpose(1, 2).reshape(B, T, H * D))
-        h = rms(x, p["n2"], eps)
+        if c.get("qk_scale_factor"):
+            q, k = rms(q, c["qk_scale_factor"], eps), rms(k, 1, eps)
+        if p["turn"]: q, k = rope(q, cos, sin), rope(k, cos, sin)
+        q, k, v = (t.transpose(1, 2) for t in (q, k.repeat_interleave(H // KV, 2), v.repeat_interleave(H // KV, 2)))
+        y = F.scaled_dot_product_attention(q, k, v, attn_mask=see, is_causal=see is None).transpose(1, 2).reshape(B, T, H * D)
+        if "ag" in p:  # Muse: the norm after each half does not care about the size of its input, and 16-bit numbers overflow less if that is small
+            x = x + rms(lin("o", y * torch.sigmoid(lin("ag", h)) / 64), p["p1"], c["post_norm_eps"] / 64 ** 2); h = rms(x, p["n2"], eps)
+            return x + rms(lin("down", F.silu(lin("gate", h)) * (lin("up", h) / 64)), p["p2"], c["post_norm_eps"] / 64 ** 2)
+        x = x + lin("o", y); h = rms(x, p["n2"], eps)
         return x + lin("down", F.silu(lin("gate", h)) * lin("up", h))
 
     def walk(self, ids, mask=None):

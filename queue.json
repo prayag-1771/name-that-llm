@@ -16,6 +16,9 @@
  {"job": "name-that-llm/jobs/c18-second-session", "places": ["kaggle"]},
  {"job": "name-that-llm/jobs/r03-reader-qwen3-14b-tpu", "places": ["colab"]},
  {"job": "name-that-llm/jobs/r05-reader-phi4-tpu", "file": "name-that-llm/verified.flag"},
- {"job": "name-that-llm/jobs/r06-reader-qwen2.5-32b-tpu", "file": "name-that-llm/verified.flag", "after": ["name-that-llm/jobs/r05-reader-phi4-tpu"]},
- {"job": "name-that-llm/jobs/r07-reader-seed-oss-36b-tpu", "file": "name-that-llm/verified.flag", "after": ["name-that-llm/jobs/r06-reader-qwen2.5-32b-tpu"]}
+ {"job": "name-that-llm/jobs/r09-reader-muse-30b-tpu", "places": ["kaggle"]},
+ {"job": "name-that-llm/jobs/r06-reader-qwen2.5-32b-tpu", "file": "name-that-llm/verified.flag", "after": ["name-that-llm/jobs/r09-reader-muse-30b-tpu"]},
+ {"job": "name-that-llm/jobs/r07-reader-seed-oss-36b-tpu", "file": "name-that-llm/verified.flag", "after": ["name-that-llm/jobs/r06-reader-qwen2.5-32b-tpu"]},
+ {"job": "name-that-llm/jobs/m01-muse-8bit-a", "places": ["kaggle"], "from": "2026-12-28 23:00"},
+ {"job": "name-that-llm/jobs/m02-muse-8bit-b", "places": ["kaggle"], "from": "2026-12-28 23:00"}
 ]

@@ -1,0 +1,29 @@
+{
+ "slug": "ntl-t09-muse-all-layers",
+ "competition": "name-that-llm",
+ "gpu": false,
+ "internet": true,
+ "kaggle_hours": 3,
+ "notebook": true,
+ "public": false,
+ "resume": false,
+ "env": {
+  "NTL_MODEL": "meta-models/Muse-Glimmer-1.5-30B",
+  "NTL_KEEP": 40
+ },
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/reader.py",
+  "name-that-llm/qwen3_jax.py",
+  "name-that-llm/tpu.py",
+  "name-that-llm/reader_jax.py",
+  "name-that-llm/imitator_jax.py",
+  "name-that-llm/imitation.py",
+  "name-that-llm/grouping.py",
+  "name-that-llm/packed.py",
+  "name-that-llm/predict.py",
+  "name-that-llm/jobs/t03-tpu-rehearsal/fit.py"
+ ],
+ "about": "# Muse Glimmer 30B in 8 bits: all 40 layers against the original\nLayer after layer, the 8-bit version that my GPU reader uses is compared with the Hugging Face model on real passages. It also looks for numbers too large for 16 bits, and estimates the memory of a training step on eight TPU chips.\n\nCode: https://github.com/prayag-1771/name-that-llm"
+}

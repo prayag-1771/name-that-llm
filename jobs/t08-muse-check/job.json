@@ -1,0 +1,27 @@
+{
+ "slug": "ntl-t08-muse-check",
+ "competition": "name-that-llm",
+ "gpu": false,
+ "internet": true,
+ "kaggle_hours": 3,
+ "notebook": true,
+ "public": false,
+ "resume": false,
+ "env": {
+  "NTL_MODEL": "meta-models/Muse-Glimmer-1.5-30B",
+  "NTL_TOKENS": 1024,
+  "NTL_KEEP": 8
+ },
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/reader.py",
+  "name-that-llm/qwen3_jax.py",
+  "name-that-llm/tpu.py",
+  "name-that-llm/reader_jax.py",
+  "name-that-llm/grouping.py",
+  "name-that-llm/packed.py",
+  "name-that-llm/predict.py"
+ ],
+ "about": "# Muse Glimmer on a TPU and on GPUs: do my versions match the original?\nMuse Glimmer 1.5 30B has a gate on its attention, a second norm after each half of a layer and layers that do not know the positions. This check compares my JAX version (for training on a TPU) and my 8-bit PyTorch version (for GPUs) with the Hugging Face model, first on a small random model, then on the first eight layers of the real one with real passages.\n\nCode: https://github.com/prayag-1771/name-that-llm"
+}

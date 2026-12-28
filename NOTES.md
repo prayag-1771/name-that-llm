@@ -156,6 +156,8 @@ The pool gives every passage a weight w. The same cheap judge and the same 33 pa
 
 - The one-read imitator also runs on a TPU (`imitator_jax.py`). It gives the same word scores, loss and gradients as the GPU version. A 14B model needs two chips per copy (about 13.4 of 16 GB each, packs of 3,072 tokens), an 8B model fits on one (13.3 GB, packs of 2,048). `jobs/g02-imitator-qwen3-14b-tpu` is ready to start.
 - A model trained on a TPU learns on top of 8-bit weights, so a submission has to use the same 8-bit weights. `packed.py` does that for readers and imitators. On a tiny model the word scores match the TPU version (largest gap 0.000002 on a CPU, 0.001 on a GPU with 16-bit numbers).
+- **Muse Glimmer 30B is next in line** (`jobs/r09-reader-muse-30b-tpu`). In the [public notes](https://github.com/ultramathi/kaggle-name-that-llm-notes) of ultramathi, who trained the same reader on five base models, it was the best one: 0.720 in groups of four, against 0.694 for Mistral-24B, 0.672 for Qwen3-14B, 0.648 for Olmo-32B and 0.647 for Gemma-4-31B. On top of their system it added 0.009 to 0.012. Two teams at 0.815 and 0.818 have uploaded this model for the competition as well.
+  - Its layers are built a little differently: a gate on the attention, a second norm after each half of a layer, and every fourth layer does not know the positions. `qwen3_jax.py` and `packed.py` know this now. On a small random model the scores are the same as those of the original. On the first layers of the real model with real passages, the 8-bit version for the TPU points in the same direction as the original (similarity at least 0.9996) (`jobs/t08-muse-check`).
 
 ## What would help the strong public system most?
 Measured by giving the public system a perfect answer to one question at a time:
@@ -718,6 +720,15 @@ siemmebrahtu [tested the parts](https://www.kaggle.com/code/siemmebrahtu/0-775-f
 - Runs over 9 hours are common: [one participant](https://www.kaggle.com/code/vyassenthilkumar/when-complete-has-no-score) lost 6 of 10 submissions that way, and siemmebrahtu's first unchanged copy did not finish either.
 - Reading six answers at a time instead of four changes little on the leaderboard: [0.770](https://www.kaggle.com/code/artkoo/0-770-bi-cluster-readers-improved-groups-of-6) against 0.769 for the same three readers.
 - `jobs/q01-olmo-nf4` made a 4-bit copy of Olmo as a backup. It is not needed any more.
+
+## What the best teams have uploaded, 28 December 2026
+I looked through the public datasets and models of everyone in the best 60 teams since October. 41 accounts have some, most of them for other competitions. What belongs to this one:
+
+- **The four big open models, word by word.** At least twelve teams between places 6 and 45 keep files of Kimi K3 (3 bits), GLM-5.3 (up to the original 8 bits), GLM-5.3-Flash or Qwen3.8-Max (2.4 trillion weights). So nearly every strong team lets these models say how likely each word is.
+- **Several trained readers of 14 to 32 billion weights.** Place 9 (0.846) uploaded Gemma-4-31B, Qwen3.8-27B, Qwen3.5-27B and Qwen3-14B together with Kimi. Place 22 (0.834) uploaded Phi-4, Gemma-4-31B and Qwen3-14B. Place 35 (0.818) uploaded eight base models, among them Muse Glimmer 30B, Olmo-32B and Mistral-24B.
+- Nobody has published trained weights or code. An upload only shows what a team works with, not what helped.
+
+The public 0.780 notebook has the readers, GLM, Flash and a little Kimi. What it lacks is Qwen3.8-Max, all numbers of Kimi for the authors themselves, and Muse.
 
 ## Leaderboard on 28 December 2026
 At 16:30 IST: 11,899 teams. First place 0.866, tenth 0.846, 32nd (about the last gold medal) 0.821. 34 teams have 0.781 and 586 have 0.780, the score of the best public notebooks. My best is 0.765 (place 2,451), and five notebooks are still being scored.

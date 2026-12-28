@@ -1,5 +1,5 @@
 """The reader of reader.py for TPUs, in JAX: same data, same groups, same classifier, same scores."""
-import os, time
+import json, os, shutil, time
 import numpy as np
 import jax, jax.numpy as jnp
 from huggingface_hub import snapshot_download
@@ -55,6 +55,23 @@ def losses(s, y, share, smooth=SMOOTH):
     return -(1 - smooth) * jnp.take_along_axis(lp, y[..., None], -1)[..., 0] - smooth * (jax.nn.softmax(share) * lp).sum(-1)
 
 
+def fetch(name, layers):
+    """Downloads a model from Hugging Face to the disk with the most room, but only the files with its first layers."""
+    home = max((p for p in (os.path.expanduser("~"), "/tmp", "/dev/shm") if os.path.isdir(p)), key=lambda p: shutil.disk_usage(p).free); get = lambda files, **k: snapshot_download(name, allow_patterns=files, cache_dir=os.path.join(home, "models"), **k)
+    folder = get(["*.json", "*.txt"]); index = os.path.join(folder, "model.safetensors.index.json")
+    if not os.path.exists(index): return get(["*.json", "*.safetensors", "*.txt"], ignore_patterns=["consolidated*"])
+    number = lambda k: int(k.split("layers.")[1].split(".")[0]) if "layers." in k else -1; skip = ("lm_head", "vision", "visual", "projector", "adapter")
+    return get(["*.json", "*.txt", *{f for k, f in json.load(open(index))["weight_map"].items() if number(k) < layers and not any(s in k for s in skip)}])
+
+
+def tokenizer(folder):
+    try: return AutoTokenizer.from_pretrained(folder)
+    except Exception as x:  # an older library does not know the newest kinds of tokenizers, but it can read their file
+        from transformers import PreTrainedTokenizerFast
+        print("the tokenizer is read directly from its file:", str(x)[:150], flush=True); c = json.load(open(os.path.join(folder, "tokenizer_config.json")))
+        return PreTrainedTokenizerFast(tokenizer_file=os.path.join(folder, "tokenizer.json"), eos_token=c["eos_token"])
+
+
 def fixed(n):
     return next(t for t in LENGTHS if t >= n)
 
@@ -77,8 +94,8 @@ def main():
     say = lambda *a: print(f"[{time.time() - t0:6.0f}s]", *a, flush=True)
     os.makedirs(os.path.join(run.dir, "oof"), exist_ok=True); path = lambda n: os.path.join(run.dir, n)
     tag = MODEL.split("/")[-1].lower() + "-jax"; say(jax.devices()); assert SMOKE or jax.default_backend() == "tpu", "no TPU in this session"
-    folder = MODEL if os.path.isdir(MODEL) else snapshot_download(MODEL, allow_patterns=["*.json", "*.safetensors", "*.txt"], ignore_patterns=["consolidated*"]); say(MODEL, "ready")
-    tok = AutoTokenizer.from_pretrained(folder); lay = G.Layout(tok)
+    folder = MODEL if os.path.isdir(MODEL) else fetch(MODEL, KEEP); say(MODEL, "ready")
+    tok = tokenizer(folder); lay = G.Layout(tok)
     _, text, y, prompts = V.load(os.path.join(resumable.data("name-that-llm"), "train.csv"))
     fold, X = V.folds(prompts), G.tokenise(tok, text)
     cfg, params = Q.load(folder, jnp.bfloat16, KEEP, bool(INT8), Q.placement(MESH)); net = jax.device_put(init(jax.random.key(1), params, cfg["hidden_size"]), SAME)

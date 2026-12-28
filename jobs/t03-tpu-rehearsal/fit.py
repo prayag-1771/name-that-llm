@@ -13,15 +13,18 @@ for m, a in (("huggingface_hub", "snapshot_download"), ("transformers", "AutoTok
     s = types.ModuleType(m); setattr(s, a, None); sys.modules[m] = s
 import jax, jax.numpy as jnp, numpy as np
 import imitator_jax as I, qwen3_jax as Q, reader_jax as J, tpu
-M = {"qwen3-4b": (2560, 32, 8, 128, 9728, 151936, "qwen3"), "qwen3-8b": (4096, 32, 8, 128, 12288, 151936, "qwen3"), "qwen3-14b": (5120, 40, 8, 128, 17408, 151936, "qwen3"), "phi-4": (5120, 40, 10, 128, 17920, 100352, "phi3"), "mistral-24b": (5120, 32, 8, 128, 32768, 131072, "mistral"), "qwen2.5-32b": (5120, 40, 8, 128, 27648, 152064, "qwen2"), "seed-oss-36b": (5120, 80, 8, 128, 27648, 155136, "qwen2")}
+M = {"muse-30b": (6656, 32, 2, 128, 19968, 202048, "muse"), "qwen3-4b": (2560, 32, 8, 128, 9728, 151936, "qwen3"), "qwen3-8b": (4096, 32, 8, 128, 12288, 151936, "qwen3"), "qwen3-14b": (5120, 40, 8, 128, 17408, 151936, "qwen3"), "phi-4": (5120, 40, 10, 128, 17920, 100352, "phi3"), "mistral-24b": (5120, 32, 8, 128, 32768, 131072, "mistral"), "qwen2.5-32b": (5120, 40, 8, 128, 27648, 152064, "qwen2"), "seed-oss-36b": (5120, 80, 8, 128, 27648, 155136, "qwen2")}
 W, H, KV, D, F, VOC, kind = M[name]; L = int(keep); cfg = dict(num_hidden_layers=L, hidden_size=W, num_attention_heads=H, num_key_value_heads=KV, head_dim=D, intermediate_size=F, rms_norm_eps=1e-6, rope_theta=1e6)
 put, bf = Q.placement(J.MESH), jnp.bfloat16
 where = {}; real = jax.device_put; jax.device_put = lambda a, s: s  # placement() moves arrays; here only the place it would choose is wanted
-for k in ("q","k","v","o","gate","up","down","q_size","k_size","v_size","o_size","gate_size","up_size","down_size","qb","kb","vb","emb","head","norm","n1","n2","qn","kn"): where[k] = put(k, None)
+for k in ("q","k","v","o","gate","up","down","q_size","k_size","v_size","o_size","gate_size","up_size","down_size","ag","ag_size","qb","kb","vb","emb","head","norm","n1","n2","qn","kn","p1","p2","turn"): where[k] = put(k, None)
 jax.device_put = real
 spec = lambda k, *s, t=bf: jax.ShapeDtypeStruct(s, t, sharding=where[k])
 big = {"q": (W, H * D), "k": (W, KV * D), "v": (W, KV * D), "o": (H * D, W), "gate": (W, F), "up": (W, F), "down": (F, W)}
 lay = {k: {"int8": spec(k, L, *s, t=jnp.int8), "size": spec(k + "_size", L, 1, s[1])} for k, s in big.items()} | {"n1": spec("n1", L, W), "n2": spec("n2", L, W)}
+if kind == "muse":
+    lay |= {"ag": {"int8": spec("ag", L, W, H * D, t=jnp.int8), "size": spec("ag_size", L, 1, H * D)}, "p1": spec("p1", L, W), "p2": spec("p2", L, W), "turn": spec("turn", L, t=jnp.float32)}
+    cfg |= dict(qk_scale_factor=3.87, post_norm_eps=1e-8)
 if kind == "qwen3": lay |= {"qn": spec("qn", L, D), "kn": spec("kn", L, D)}
 if kind == "qwen2": lay |= {"qb": spec("qb", L, H * D), "kb": spec("kb", L, KV * D), "vb": spec("vb", L, KV * D)}
 p = {"emb": spec("emb", VOC, W), "norm": spec("norm", W), "layers": lay}
