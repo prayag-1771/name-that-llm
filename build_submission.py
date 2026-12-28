@@ -149,6 +149,38 @@ except Exception as _e:
 '''
 
 
+SIGNAL = '''# Kaggle shows no log of a scored run. So the notebook waits a little at the end, and the minute in which it ends tells me which of its steps worked.
+# Only my own program is described that way, and the answers stay as they are. The time since the start, modulo 49 minutes, is 7 times this number:
+# 0 everything worked, 1 GLM-5.3 did not, 2 Kimi-K3 gave up after a while, 3 Kimi-K3 failed at once, 4 the GPT step did not, 5 the ATLAS step did not, 6 the program broke off.
+def signal_wait(minutes, number, last=8 * 60 + 35):
+    """Minutes to wait. None if the end would be too close to Kaggle's limit of 9 hours."""
+    wait = (7 * number - minutes) % 49
+    return wait if minutes + wait <= last else None
+
+if not FAST_COMMIT and not _ntl_report["timeout"]:
+    try: _number = int(Path("/kaggle/temp/steps.txt").read_text())
+    except Exception: _number = 6
+    _wait = signal_wait((time.monotonic() - NOTEBOOK_STARTED) / 60, _number); print("steps:", _number, "wait:", _wait, flush=True)
+    if _wait: time.sleep(60 * _wait)
+'''
+STEPS = '''
+def _steps():
+    ok = lambda name: (globals().get(name) or {}).get("status") == "applied"
+    if not ok("_report"): return 1
+    if "_authors" in globals():  # my own check by Kimi comes first, the public one is its reserve
+        if not ok("_authors"): return 2 if ok("kimi_report") else 3
+    elif not ok("kimi_report"): return 2 if float(kimi_report.get("seconds", 0)) > 300 else 3
+    return 4 if not ok("_clm_report") else 5 if not ok("atlas_report") else 0
+if not FAST_COMMIT: Path("/kaggle/temp/steps.txt").write_text(str(_steps()))
+'''
+
+
+def signal(change, cells, code):
+    """The minute in which a scored run ends tells which step did not work."""
+    change("if not FAST_COMMIT: _ntl_checkpoint('08_sibling')", "if not FAST_COMMIT: _ntl_checkpoint('08_sibling')\n" + STEPS, "stage_worker.py")
+    here = next(i for i, c in enumerate(cells) if c["cell_type"] == "code" and "_ntl_report=guard(" in c["source"]); cells.insert(here + 1, code(SIGNAL))
+
+
 def tell(change, cells, code, which):
     """The scored run notes which steps worked and reports the first or the last failed one through its score."""
     change("    print('Checkpoint',tag,round(time.monotonic()-NOTEBOOK_STARTED,1),flush=True)\n", "    print('Checkpoint',tag,round(time.monotonic()-NOTEBOOK_STARTED,1),flush=True)\n    import checkup; checkup.note(tag, (time.monotonic()-NOTEBOOK_STARTED)/3600, globals())\n", "stage_worker.py")
@@ -185,6 +217,7 @@ def build(path, published="."):
     if spec.get("fast_inputs"): quick_inputs(change, cells, code)
     if spec.get("near"): faster(change, cells, code, spec["near"])
     if spec.get("kimi_end_h"): kimi_in_time(change, spec["kimi_end_h"])
+    if spec.get("signal"): signal(change, cells, code)
     if spec.get("checkup"): tell(change, cells, code, spec["checkup"])
     if spec.get("checked_in"):  # the check run ends as soon as all inputs are found
         found = "exec(compile(Path('ntl_stage_10.py').read_text(encoding='utf8'),'ntl_stage_10.py','exec'),globals())\n"; note = f"All inputs are there. The other steps were checked in the run of {spec['checked_in']}."

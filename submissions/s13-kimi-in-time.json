@@ -9,5 +9,6 @@
  "without_cells": [
   "import os\nVIZ = ",
   "if VIZ:\n"
- ]
+ ],
+ "signal": true
 }

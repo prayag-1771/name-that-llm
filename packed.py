@@ -3,7 +3,8 @@
 The frozen weights stay in the 8-bit form they had in training, so a 14B model fits on one T4 and a 24B model on two.
 qwen3_jax.pack() writes them once; nothing else of the original model is needed.
 """
-import json, os
+import json, os, time
+from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 import numpy as np
 import torch
@@ -15,6 +16,22 @@ SMALL = ("n1", "n2", "qn", "kn", "qb", "kb", "vb", "p1", "p2")
 
 def is_packed(folder):
     return os.path.exists(os.path.join(folder, "gate_size.npy"))
+
+
+def read_ahead(folder, readers=16, block=8 << 20):
+    """Reads all files once, in large blocks and with many readers, so that they lie in the memory of the machine when they are needed. Without this they come in
+    tiny pieces, one after the other: on a slow input drive the 15 GB of Phi-4 took 33 minutes. Nothing happens if there is not enough free memory."""
+    files = [os.path.join(folder, f) for f in sorted(os.listdir(folder)) if f.endswith(".npy")]; size = sum(map(os.path.getsize, files)); t = time.time()
+    try: free = next(int(l.split()[1]) * 1024 for l in open("/proc/meminfo") if l.startswith("MemAvailable"))
+    except OSError: free = 0  # not Linux
+    if free < 1.25 * size: return None
+
+    def job(piece):
+        with open(piece[0], "rb", buffering=0) as f:  # opened for every block, so no reader waits for another one
+            f.seek(piece[1]); left, got = block, True
+            while left > 0 and got: got = len(f.read(left)); left -= got
+    with ThreadPoolExecutor(readers) as pool: list(pool.map(job, [(f, a) for f in files for a in range(0, os.path.getsize(f), block)]))
+    print(f"read ahead: {size / 1e9:.1f} GB in {time.time() - t:.0f} s", flush=True); return size
 
 
 def rms(x, w, eps):
@@ -32,7 +49,7 @@ class Layers:
 
     def __init__(self, folder, weights, devs, dtype=None, scale=2.0):
         dtype = dtype or (torch.float16 if "cuda" in str(devs[0]) else torch.float32); self.cfg, self.scale, self.dtype, self.end = json.load(open(os.path.join(folder, "config.json"))), scale, dtype, torch.device(devs[-1])
-        n = self.cfg["num_hidden_layers"]; file = lambda k: os.path.join(folder, k + ".npy")
+        read_ahead(folder); n = self.cfg["num_hidden_layers"]; file = lambda k: os.path.join(folder, k + ".npy")
         load, put = lambda k: np.load(file(k), mmap_mode="r"), lambda a, d, t=dtype: torch.from_numpy(np.array(a)).to(d, t)
         self.emb, self.layers = put(load("emb"), devs[0]), []; small, self.big = ([k for k in ks if os.path.exists(file(k))] for ks in (SMALL, BIG)); big = self.big
         parts = {k: load(k) for k in [*big, *(k + "_size" for k in big), *small]}; turn = np.load(file("turn")) if os.path.exists(file("turn")) else np.ones(n)
