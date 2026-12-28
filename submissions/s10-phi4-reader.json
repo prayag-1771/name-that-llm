@@ -6,7 +6,7 @@
  "readers": [
   {
    "name": "r01-qwen3-4b",
-   "from": "other/mine/1/r01-qwen3-4b",
+   "from": "other/mine/2/r01-qwen3-4b",
    "base": "qwen-3/4b-base",
    "weights": [
     "stage1.pt"
@@ -16,7 +16,7 @@
   },
   {
    "name": "g03-imitator-qwen3-4b",
-   "from": "other/mine/1/g03-imitator-qwen3-4b",
+   "from": "other/mine/2/g03-imitator-qwen3-4b",
    "base": "qwen-3/4b-base",
    "weights": [
     "stage1.pt"
@@ -27,7 +27,7 @@
   },
   {
    "name": "r05-phi4",
-   "from": "other/mine/1/r05-phi4",
+   "from": "other/mine/2/r05-phi4",
    "base": "other/phi4-8/1",
    "weights": [
     "final.npz"
@@ -44,7 +44,7 @@
   "if VIZ:\n"
  ],
  "short_check": true,
- "own": "prayag1771/ntl-inputs/Other/mine/1",
+ "own": "prayag1771/ntl-inputs/Other/mine/2",
  "models": [
   "prayag1771/ntl-inputs/Other/phi4-8/1"
  ]
