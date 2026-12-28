@@ -160,7 +160,7 @@ The pool gives every passage a weight w. The same cheap judge and the same 33 pa
 ## What would help the strong public system most?
 Measured by giving the public system a perfect answer to one question at a time:
 - A perfect detector for one model is worth 0.039 for gemini-3.7-flash, 0.033 for gemini-3.8-flash, 0.027 for claude-fable-5, 0.023 for gpt-5.6-sol and 0.022 for gpt-5.6-terra. For qwen3.8-max it is worth only 0.010.
-- Reading passages with the real Qwen3.8-Max weights adds nothing to it: +0.0003, 90% range -0.0005 to 0.0010.
+- Reading passages with the real Qwen3.8-Max weights adds nothing to it: +0.0003, 90% range -0.0005 to 0.0010. **Correction, 28 December:** this test was too easy. The system I added it to scores clearly higher on the training prompts than on new ones, so there was little left to gain. I am testing it again with a stricter judge.
 - A different final decision does not help either. Class adjustments learned on other prompts change it by 0.0001 (90% range -0.0007 to 0.0009), and forcing all classes to be chosen equally often costs 0.027 to 0.103. The system is already well balanced.
 - Nor does a learned mix. With weights learned on other prompts, the public system, my 4B reader and my small imitator together reach 0.8174 to 0.8179, with the fixed weights 0.8172. The learned weights are close to the ones I chose. Only better models will bring more.
 
@@ -668,6 +668,22 @@ How fast a file arrives depends on how it is attached to the notebook. I read on
 
 On 28 December new copies of that series appeared with 0.811 and 0.814 in their names. The best scores of their authors on the leaderboard are 0.778 to 0.780, and the copies only differ in a few weights. Nothing to take over.
 
+**The public notebooks of 28 December.** All notebooks with 0.780 on the leaderboard are one pipeline, and their authors only move a few weights. What I found by comparing the code of eight of them:
+
+| Difference to the usual 0.780 notebook | Leaderboard |
+|---|---|
+| GLM weight 0.55 instead of 0.60 | 0.780 (no change) |
+| Cross-family weight 0.22 instead of 0.30 | 0.780 against 0.779 |
+| Kimi weight 0.07 | 0.779 |
+| Another balance between the four readers | 0.777 |
+
+- Differences this small say nothing: they are within what chance gives. So there is nothing to take over, and 586 teams share the score 0.780.
+- [stupidxie](https://www.kaggle.com/datasets/stupidxie/ntl-v20-models) published five more models: two more large readers (Olmo-32B, Qwen3-32B), a specialist for the Gemini Flash models and two for Claude. siddhantrajhans measured +0.0009 for a similar Gemini specialist (not proven), and a notebook that uses the new specialist and Olmo has 0.780 as well. They cost much running time, so they stay out for now.
+
+**Where a stronger system still fails.** With the best scores that I can put together for the training passages, the right model is among the first two guesses in 91% of the cases. Two thirds of the lost points are mix-ups between siblings (Gemini most, then GPT, then Claude), one third are mix-ups between companies. The worst case is gemini-3.7-flash: 70 of 150 passages are taken for gemini-3.8-flash.
+
+**A slow drive can cost the weekly hours.** One of my GPU runs landed on a machine that read a public model at 0.13 GB per second instead of about 1. It would have used up all hours left this week without a result. Since then every long run measures its speed in the first minutes and stops itself if it would take too long.
+
 The best public notebooks by that measure:
 
 | Notebook | Author's best score on the leaderboard | What it is |
@@ -702,6 +718,9 @@ siemmebrahtu [tested the parts](https://www.kaggle.com/code/siemmebrahtu/0-775-f
 - Runs over 9 hours are common: [one participant](https://www.kaggle.com/code/vyassenthilkumar/when-complete-has-no-score) lost 6 of 10 submissions that way, and siemmebrahtu's first unchanged copy did not finish either.
 - Reading six answers at a time instead of four changes little on the leaderboard: [0.770](https://www.kaggle.com/code/artkoo/0-770-bi-cluster-readers-improved-groups-of-6) against 0.769 for the same three readers.
 - `jobs/q01-olmo-nf4` made a 4-bit copy of Olmo as a backup. It is not needed any more.
+
+## Leaderboard on 28 December 2026
+At 16:30 IST: 11,899 teams. First place 0.866, tenth 0.846, 32nd (about the last gold medal) 0.821. 34 teams have 0.781 and 586 have 0.780, the score of the best public notebooks. My best is 0.765 (place 2,451), and five notebooks are still being scored.
 
 ## Leaderboard on 26 December 2026
 At 11:10 IST: 11,567 teams. First place 0.866, tenth 0.838, 32nd (about the last gold medal) 0.813, 100th 0.782, 200th 0.776, 574th (about the last silver medal) 0.775, 1,148th (about the last bronze medal) 0.769. The silver line is where the copies of the best public notebooks are, so every thousandth above it counts: 0.785 would be around place 90.

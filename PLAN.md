@@ -40,11 +40,13 @@ A change is accepted only if the low end of its 90% range is above zero, measure
     `s03` scored 0.756, less than `s02`. Before anything else is added, `s05` and `s06` find out which step of the scored run fails, if any ([checkup.py](checkup.py)).
 15. **How surprising is every word? Done: no** (`c19`, on the laptop in the night of 27 December). A small network that sees how expected every word was, and the form of the words, gets 0.425 alone, but adds nothing to the strong systems with either judge.
 
+16. **A new base** (`s07`, `s08`). The best public notebook has 0.780 now. `s07` is that notebook unchanged, `s08` the same with my reader and imitator. Both were submitted on 28 December at 15:16 (Indian time). If `s08` beats `s07`, my models stay in.
+
 ## Decided
 
 - Published imitators, word statistics and my encoders add too little to the strong system. They stay out.
 - Learning from guessed test passages makes a reader much better alone but tells the system nothing new. It stays out, unless there is time left at the end.
-- The final notebook builds on [siemmebrahtu's](https://www.kaggle.com/code/siemmebrahtu/0-775-four-group-readers-what-helped-what-didn-t), with four large readers (0.775). My own models follow after its first blend, and only if less than 6.5 hours have passed.
+- The final notebook builds on the best public pipeline (0.780 on 28 December, by several authors, see [NOTES.md](NOTES.md)). My own models follow after its first blend, and only if enough time is left.
 - A run longer than 9 hours gets no score. The notebook saves its answers after every stage, stops after 8 hours and 40 minutes, and keeps the last finished stage.
 
 ## At the end
