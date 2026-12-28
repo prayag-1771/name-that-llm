@@ -73,19 +73,20 @@ NEAR = "sys.path.append('/kaggle/working'); from near import drop, folder, give,
 
 def quick_inputs(change, cells, code):
     """Large files come from models instead of datasets, see fast_inputs.py. The check run then loads three of the large readers from there."""
-    here = change("exec(compile(Path('ntl_stage_9.py').read_text(encoding='utf8'),'ntl_stage_9.py','exec'),globals())\n", """exec(compile(Path('ntl_stage_9.py').read_text(encoding='utf8'),'ntl_stage_9.py','exec'),globals())
-import fast_inputs
+    here = change("exec(compile(Path('ntl_stage_9.py').read_text(encoding='utf8'),'ntl_stage_9.py','exec'),globals())\n", """import fast_inputs
+_search = Path('ntl_stage_9.py').read_text(encoding='utf8')
 try:
-    print(fast_inputs.prepare(), "files with a fast copy", flush=True); MOUNTS = fast_inputs.redirect(MOUNTS, MOUNT_FILES, Path)
-    PB115_DIR, TAGGED_HEAD = str(MOUNTS["ntl-prefixb-full-115"]), str(MOUNTS["ntl-classlm-gpt4"])
+    print(fast_inputs.prepare(), "files with a fast copy", flush=True); _search = fast_inputs.look_here_first(_search)
 except Exception as _e:
     print("NO FAST COPIES, everything is read from where it was:", repr(_e)[:300], flush=True)
     if FAST_COMMIT: raise
-if FAST_COMMIT: assert all(str(MOUNTS[k]).startswith(fast_inputs.PLACE) for k, v in MOUNT_FILES.items() if not v[0].startswith("models/")), "an input is still slow"
+exec(compile(_search,'ntl_stage_9.py','exec'),globals())
+_slow = fast_inputs.report(MOUNTS, MOUNT_FILES)
+if FAST_COMMIT: assert not _slow, "an input is still slow"
 """, "stage_worker.py")
     cells.insert(here, code("%%writefile fast_inputs.py\n" + open("fast_inputs.py", encoding="utf-8").read()))
     change('"/kaggle/input/ntl-v24-assets") if os.path.isdir(p))\n', '"/kaggle/input/ntl-v24-assets") if os.path.isdir(p))\n_v24 = fast_inputs.fast(_v24)\n', "ntl_stage_10.py")
-    change("    _bases[_b] = os.path.dirname(_hits[0])\n", "    _bases[_b] = fast_inputs.fast(os.path.dirname(_hits[0]))\n", "ntl_stage_10.py")
+    change('for h in sorted(glob.glob(f"/kaggle/input/{p}/config.json"))]', 'for r in (fast_inputs.PLACE, "/kaggle/input") for h in sorted(glob.glob(f"{r}/{p}/config.json"))]', "ntl_stage_10.py")
     change('wheels = (glob.glob(f"/kaggle/input/datasets/lightningv08/{tail}")', 'wheels = (glob.glob(f"/kaggle/temp/inputs/datasets/lightningv08/{tail}") or glob.glob(f"/kaggle/input/datasets/lightningv08/{tail}")', "bicl_reader.py")
     change('p for p in (root / "datasets/harshitakumari256" / slug,', 'p for p in (Path("/kaggle/temp/inputs/datasets/harshitakumari256") / slug, root / "datasets/harshitakumari256" / slug,', "duel_apply.py")
     change('''        print(f"bicl smoke ok: {_spec['name']} accuracy {_acc:.3f} on {len(_tr)} train rows, {time.time() - _t:.0f} s", flush=True)\n''', '''        print(f"bicl smoke ok: {_spec['name']} accuracy {_acc:.3f} on {len(_tr)} train rows, {time.time() - _t:.0f} s", flush=True)
@@ -158,10 +159,12 @@ def build(path, published="."):
     nb["nbformat_minor"] = min(nb.get("nbformat_minor", 4), 4)
     keep = {k: meta[k] for k in ("language", "kernel_type", "enable_gpu", "enable_internet", "dataset_sources", "competition_sources", "kernel_sources", "model_sources", "machine_shape", "docker_image") if k in meta}
     keep["kernel_sources"] = [k for k in keep["kernel_sources"] if k] + spec.get("kernels", []) + (["prayag1771/ntl-code"] if readers else []); keep["dataset_sources"] = keep["dataset_sources"] + spec.get("datasets", []); keep["model_sources"] = keep["model_sources"] + spec.get("models", [])
+    drop = spec.get("drop", []); assert set(drop) <= set(keep["dataset_sources"]), "not attached anyway"; keep["dataset_sources"] = [d for d in keep["dataset_sources"] if d not in drop]
+    inputs = sum(len(v) for k, v in keep.items() if k.endswith("_sources")); assert inputs <= 50, f"{inputs} inputs, but Kaggle takes at most 50"
     json.dump(nb, open(os.path.join(out, name), "w", encoding="utf-8"), ensure_ascii=False)
     json.dump({"id": "prayag1771/" + spec["slug"], "title": spec["slug"], "code_file": name, "is_private": spec.get("private", True), **keep}, open(os.path.join(out, "kernel-metadata.json"), "w", encoding="utf-8"), indent=1)
     size = os.path.getsize(os.path.join(out, name)); assert size < 1_000_000, f"{size} bytes, but Kaggle takes at most 1 MB"
-    print(f"built {out}: {len(cells)} cells, {len(readers)} own models, private: {spec.get('private', True)}, {size // 1000} KB")
+    print(f"built {out}: {len(cells)} cells, {len(readers)} own models, {inputs} inputs, private: {spec.get('private', True)}, {size // 1000} KB")
 
 
 if __name__ == "__main__":

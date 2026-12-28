@@ -9,8 +9,9 @@ would need more time than a run may take. So everything large comes from models:
             folder small. index.json names the size, the sha256 and the stored name of each file (Kaggle took the ~ out of the names).
     TWINS   public models with the same files as a dataset (compared by size, md5 and crc32c).
 
-prepare() builds the folder PLACE, which looks like /kaggle/input and only consists of links. The datasets stay attached. If a copy is
-missing or has another size, the original is read, only slower.
+prepare() builds the folder PLACE, which looks like /kaggle/input and only consists of links. If a copy is missing or has another size, the
+original is read, only slower. A notebook may have at most 50 inputs, so the originals of a few large files are no longer attached ("drop" in the
+settings of the notebook). For those my own model is the only source.
 """
 import json, os, sys
 
@@ -49,15 +50,16 @@ def fast(path):
     other = os.path.join(PLACE, os.path.relpath(os.fspath(path), ROOT)); return other if os.path.exists(other) else os.fspath(path)
 
 
-def redirect(mounts, files, kind, say=print):
-    """mounts: name -> folder, files: name -> [path, {file: size}] as in the public notebook. A folder moves only if every one of its files is there in the right size."""
-    new, slow = dict(mounts), []
-    for name, (path, sizes) in files.items():
-        if path.startswith("models/"): continue
-        other = os.path.join(PLACE, path)
-        if all(os.path.isfile(os.path.join(other, f)) and os.path.getsize(os.path.join(other, f)) == size for f, size in sizes.items()): new[name] = kind(other)
-        else: slow.append(name)
-    say("inputs with a fast copy:", sum(new[k] != mounts[k] for k in mounts), "| still read from datasets:", slow or "none"); return new
+def look_here_first(source):
+    """The public notebook looks for each input in two folders and compares the size of every file (its stage 9). This puts PLACE in front of them."""
+    old = "choices=[root/rel,"; assert source.count(old) == 1, "the public notebook looks for its inputs in another way now"
+    return source.replace(old, f"choices=[Path({PLACE!r})/rel, root/rel,")
+
+
+def report(mounts, files, say=print):
+    """mounts: name -> folder, files: name -> [path, {file: size}] as in the public notebook. Returns the names that are still read from a dataset or an output."""
+    slow = [k for k, v in files.items() if not v[0].startswith("models/") and not str(mounts[k]).startswith(PLACE)]
+    say("inputs with a fast copy:", sum(str(m).startswith(PLACE) for m in mounts.values()), "| still read from datasets:", slow or "none"); return slow
 
 
 def check(threads=8, say=print):
