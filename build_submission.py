@@ -167,8 +167,10 @@ def build(path, published="."):
         hit[0]["source"] = hit[0]["source"].replace(old, new); return cells.index(hit[0])
 
     readers = spec.get("readers", [])
+    for start in spec.get("without_cells", []):  # pictures that are only drawn in the check run; my own stage needs their room
+        gone = [c for c in cells if c["cell_type"] == "code" and c["source"].startswith(start)]; assert gone and all("VIZ" in c["source"] for c in gone), start; cells[:] = [c for c in cells if c not in gone]
     if readers:
-        own = json.dumps({"readers": readers, "latest_start_h": spec.get("latest_start_h", 6.5), "most_minutes": spec.get("most_minutes", 45), "groups": spec.get("groups", "")})
+        own = json.dumps({"readers": readers, "latest_start_h": spec.get("latest_start_h", 6.5), "most_minutes": spec.get("most_minutes", 45), "groups": spec.get("groups", ""), "rule": spec.get("rule", True)})
         text = open("own_stage.py", encoding="utf-8").read(); assert text.count('"@OWN@"') == 1
         if spec.get("groups"): change("if a.group_embed_base:\n", GROUPS.replace("@FROM@", spec["groups"]).lstrip("\n")); text = text.replace("\n\ndef own_mix(", COMMAND.replace("@FROM@", spec["groups"]) + "\n\ndef own_mix(", 1)
         worker = change(AFTER, AFTER + STAGE)
@@ -179,7 +181,9 @@ def build(path, published="."):
     if spec.get("fast_inputs"): quick_inputs(change, cells, code)
     if spec.get("near"): faster(change, cells, code, spec["near"], spec["kimi_end_h"])
     if spec.get("checkup"): tell(change, cells, code, spec["checkup"])
-    if spec.get("checked_in"): change("_ntl_checkpoint('00_cpu')\n", f"_ntl_checkpoint('00_cpu')\nif FAST_COMMIT: print('All steps were checked in the run of {spec['checked_in']}.', flush=True); sys.exit(0)\n", "stage_worker.py")
+    if spec.get("checked_in"):  # the check run ends as soon as all inputs are found
+        found = "exec(compile(Path('ntl_stage_10.py').read_text(encoding='utf8'),'ntl_stage_10.py','exec'),globals())\n"; note = f"All inputs are there. The other steps were checked in the run of {spec['checked_in']}."
+        change(found, found + f"if FAST_COMMIT: print({note!r}, flush=True); sys.exit(0)\n", "stage_worker.py")
     cells.insert(0, {"cell_type": "markdown", "metadata": {}, "source": spec["about"]})
     nb["cells"] = cells; os.makedirs(out, exist_ok=True); name = spec["slug"] + ".ipynb"
     for c in cells:
@@ -189,7 +193,7 @@ def build(path, published="."):
     keep["kernel_sources"] = [k for k in keep["kernel_sources"] if k] + spec.get("kernels", []) + (["prayag1771/ntl-code"] if readers else []); keep["dataset_sources"] = keep["dataset_sources"] + spec.get("datasets", []); keep["model_sources"] = keep["model_sources"] + spec.get("models", [])
     drop = spec.get("drop", []); assert set(drop) <= set(keep["dataset_sources"]), "not attached anyway"; keep["dataset_sources"] = [d for d in keep["dataset_sources"] if d not in drop]
     inputs = sum(len(v) for k, v in keep.items() if k.endswith("_sources")); assert inputs <= 50, f"{inputs} inputs, but Kaggle takes at most 50"
-    json.dump(nb, open(os.path.join(out, name), "w", encoding="utf-8"), ensure_ascii=False)
+    json.dump(nb, open(os.path.join(out, name), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     json.dump({"id": "prayag1771/" + spec["slug"], "title": spec["slug"], "code_file": name, "is_private": spec.get("private", True), **keep}, open(os.path.join(out, "kernel-metadata.json"), "w", encoding="utf-8"), indent=1)
     size = os.path.getsize(os.path.join(out, name)); assert size < 1_000_000, f"{size} bytes, but Kaggle takes at most 1 MB"
     print(f"built {out}: {len(cells)} cells, {len(readers)} own models, {inputs} inputs, private: {spec.get('private', True)}, {size // 1000} KB")

@@ -1,0 +1,8 @@
+{
+ "slug": "ntl-s07-fast-kimi-base",
+ "public_notebook": "research/scratch/pub780/name-that-llm-equal-votes-fast-kimi-lb-0-780",
+ "private": true,
+ "readers": [],
+ "about": "# The public notebook I build on from now on, unchanged\nThis is [Name That LLM | Equal Votes + Fast Kimi | LB 0.780](https://www.kaggle.com/code/goodpjw2008/name-that-llm-equal-votes-fast-kimi-lb-0-780) by goodpjw2008, without any change to the scored run (only the check run ends early, because the public notebook has already been checked). All credit belongs to goodpjw2008 and to the authors named in the cells below.\n\n**Why I run it unchanged:** my earlier notebooks scored 0.756 to 0.765 although public notebooks with the same models reach 0.775 to 0.780. I want to know what this pipeline gets on my account before I add anything. Compared with the notebook I used before, it unpacks Kimi-K3 about three times faster, so it does not run into the time limit.\n\nCode: https://github.com/prayag-1771/name-that-llm",
+ "checked_in": "goodpjw2008's public notebook"
+}

@@ -88,6 +88,7 @@ else:
         _names, _lp, _group = _f["labels"].astype(str), _f["logits"].astype(np.float64), np.asarray(_g["groups"])
     _new, _seen = own_mix(_lp, _names, _table, _group, "/kaggle/temp/own")
     try:  # probabilities of my pair model where there are any, otherwise the public groups, which are right for about four of five pairs
+        if not OWN.get("rule", True): raise RuntimeError("switched off, the later stages of the public pipeline have such a rule themselves")
         if os.path.exists("/kaggle/temp/own_groups.npz"):
             with np.load("/kaggle/temp/own_groups.npz") as _z: _on = _z["p"] > 0.05; _rule = _z["pairs"][_on], np.minimum(_z["p"][_on], 0.97)
         else: _rule = group_pairs(_group, 0.75)
