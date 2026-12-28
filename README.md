@@ -28,6 +28,7 @@ My solution for the Kaggle competition [Name That LLM](https://www.kaggle.com/co
 | Qwen3-4B reader, then fine-tuned on competition data | **0.670** | – |
 | Public pipeline by siemmebrahtu, unchanged copy (`s01`) | – | 0.761 |
 | The same pipeline with my reader, imitator and prompt groups (`s02`) | – | **0.765** |
+| `s02` with equal weights for the four large readers and quicker copies (`s03`) | – | 0.756 |
 
 The longer ModernBERT run scored lower than the short one, so more data no longer helps a model of this size. It still adds a little to the average. The Qwen3-4B reader has reached that point too: a second training session brought it from 0.651 to 0.654 before fine-tuning, and it stayed at 0.670 after it.
 
@@ -99,6 +100,7 @@ That published system is older than the best public notebooks of today. Their co
 | [split.py](split.py) | Runs one large frozen model on two GPUs as a pipeline |
 | [regroup.py](regroup.py) | Finds the answers to one prompt inside a submission notebook |
 | [near.py](near.py) | Copies the model files of the next stages to the local disk while the GPUs are busy |
+| [checkup.py](checkup.py) | Finds out which step of a scored run failed, although Kaggle shows no log of it |
 | [fast_inputs.py](fast_inputs.py) | Reads the large input files from Kaggle models instead of datasets, which can be 200 times slower |
 | [predict.py](predict.py) | Runs trained readers and imitators on new passages, offline |
 | [packed.py](packed.py) | Runs large models trained on a TPU on GPUs, with the frozen weights in 8 bits |

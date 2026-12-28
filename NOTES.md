@@ -641,6 +641,15 @@ How fast a file arrives depends on how it is attached to the notebook. I read on
 
 **What I changed (`s04`, [fast_inputs.py](fast_inputs.py)):** all large files now come from models. For the GLM-5.3 pieces a [public model](https://www.kaggle.com/models/minhtu123/glm-5-3-iq3xxs-layer-segments) has the same 25 files (same size, md5 and crc32c). For Mistral and the 27B model I found public model copies too, but their weights are marked with another number format, and one of them is rounded a little differently. So I made exact copies of the originals in a model of my own, together with all smaller files of the pipeline: 213 files, 38 GB, each one compared with its sha256. A Kaggle machine read all of them in 67 seconds.
 
+### `s03` scored 0.756, so something else is wrong, 28 December 2026
+`s03` was meant to be `s02` plus 0.004: equal weights for the four large readers, copies in advance, Kimi ends in time. It got **0.756 instead of 0.765**.
+
+- It ended after about 7 hours 10 minutes, like `s02`. So it did not run into its time limit, and `s02` did not either.
+- Equal weights change few answers. Chance alone moves the difference of two such notebooks by about 0.004, so 0.009 is a lot for chance, but not impossible. What I measured on newer passages (+0.0028) is not confirmed by the leaderboard.
+- Many steps of the pipeline may fail without stopping it. A large reader that breaks is left out, GLM, Kimi and the GPT reader keep the earlier answers. Kaggle shows no log of a scored run, so I cannot see any of that.
+
+**So the next two notebooks ask the run itself** (`s05`, `s06`, [checkup.py](checkup.py)). They are the same as `s04`, and a small program notes after every step whether it worked. If all steps did, the answers stay as they are. If one failed, a fixed share of the answers is spoiled, and the score tells which step it was: 0.45 would mean Kimi, 0.17 the Mistral reader. `s05` reports the first failed step, `s06` the last one. On 400 made-up runs the message was read correctly 398 times. It is only about my own program, never about the test passages.
+
 ## New threads, read on 27 December 2026
 - **Long waits.** [Kaggle's machines are short](https://www.kaggle.com/competitions/name-that-llm/discussion/772750): GPU runs wait for hours, and [one participant's TPU runs](https://www.kaggle.com/competitions/name-that-llm/discussion/773095) waited 30 and 34 hours. An experienced participant expects this for the last two weeks of every competition.
 - [9,018 newer passages](https://www.kaggle.com/competitions/name-that-llm/discussion/772839) from 16 models with the answers of five large readers. This is the dataset of my second judge, now with 2,532 more passages (GLM, Qwen, Kimi). A fifth reader, OLMo, gained 0.002 on the first part and lost 0.010 on the new one.

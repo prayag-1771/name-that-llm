@@ -1,0 +1,7 @@
+{
+ "like": "s04-fast-inputs.json",
+ "slug": "ntl-s06-last-failure",
+ "checkup": "last",
+ "checked_in": "ntl-s04-fast-inputs",
+ "about": "# Which step of the scored run fails?\nThe same pipeline as my notebook `ntl-s04-fast-inputs`, built on [0.775 | Four Group Readers: What Helped, What Didn't](https://www.kaggle.com/code/siemmebrahtu/0-775-four-group-readers-what-helped-what-didn-t) by siemmebrahtu. All credit for that pipeline belongs to siemmebrahtu and to the authors named in the cells below.\n\n**Why:** unchanged public notebooks often score about 0.015 less than their public number. Many steps of the pipeline may fail without stopping it, and Kaggle shows no log of a scored run. So nobody sees whether a step was lost.\n\n**How:** a small program ([checkup.py](https://github.com/prayag-1771/name-that-llm/blob/main/checkup.py)) notes after every step whether it worked. If all did, the answers stay as they are, and this is a normal submission. If something failed, a fixed share of the answers is spoiled, and the score tells which step it was. This notebook reports the **last** failed step, `ntl-s05-first-failure` the other end. The message is only about my own program, never about the test passages.\n\nThe check run is short, because all steps are the same as in `ntl-s04-fast-inputs` and were checked there.\n\nCode: https://github.com/prayag-1771/name-that-llm"
+}

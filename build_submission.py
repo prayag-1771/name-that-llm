@@ -129,8 +129,34 @@ def faster(change, cells, code, patterns, kimi_end):
 ''', "kimi_apply.py")
 
 
+TELL = '''# Kaggle shows no log of a scored run. If a step of the pipeline failed, a fixed share of the answers is spoiled here, and the score tells which step
+# it was, see checkup.py. If every step worked, the answers stay as they are.
+import checkup
+try:
+    if FAST_COMMIT:  # only a test on made-up answers
+        _ids = [str(i) for i in range(1800)]; _all = [VALID_LABELS[i % 18] for i in range(1800)]
+        print("checkup test, answers that stay:", [round(sum(a == b for a, b in zip(_all, checkup.spoil(_ids, _all, VALID_LABELS, k))) / 1800, 3) for k in checkup.KEEP], flush=True)
+    else:
+        _frame = pd.read_parquet(OUT); _frame["model"] = checkup.finish(_frame.id.astype(str).tolist(), _frame.model.tolist(), VALID_LABELS, _ntl_report["stage"], "@WHICH@")
+        _aside = str(OUT) + ".checkup"; _frame.to_parquet(_aside, index=False); validate_submission(_aside); os.replace(_aside, OUT)
+except Exception as _e:
+    print("no checkup, the answers stay:", repr(_e)[:300], flush=True)
+    if FAST_COMMIT: raise
+'''
+
+
+def tell(change, cells, code, which):
+    """The scored run notes which steps worked and reports the first or the last failed one through its score."""
+    change("    print('Checkpoint',tag,round(time.monotonic()-NOTEBOOK_STARTED,1),flush=True)\n", "    print('Checkpoint',tag,round(time.monotonic()-NOTEBOOK_STARTED,1),flush=True)\n    import checkup; checkup.note(tag, (time.monotonic()-NOTEBOOK_STARTED)/3600, globals())\n", "stage_worker.py")
+    end = change("    assert _ntl_report['exit']==0 and _ntl_report['stage']=='00_cpu' and not _ntl_report['timeout']\nvalidate_submission(OUT)", "    assert _ntl_report['exit']==0 and _ntl_report['stage']=='00_cpu' and not _ntl_report['timeout']\nvalidate_submission(OUT)")
+    cells.insert(end + 1, code(TELL.replace("@WHICH@", which)))
+    cells.insert(next(i for i, c in enumerate(cells) if c["source"].startswith("%%writefile stage_worker.py")), code("%%writefile checkup.py\n" + open("checkup.py", encoding="utf-8").read()))
+
+
 def build(path, published="."):
-    spec = json.load(open(path, encoding="utf-8")); src = spec["public_notebook"]; out = os.path.splitext(path)[0]
+    spec = json.load(open(path, encoding="utf-8"))
+    if "like" in spec: spec = {**json.load(open(os.path.join(os.path.dirname(path), spec["like"]), encoding="utf-8")), **spec}  # another notebook with a few changes
+    src = spec["public_notebook"]; out = os.path.splitext(path)[0]
     nb = json.load(open(glob.glob(os.path.join(src, "*.ipynb"))[0], encoding="utf-8")); meta = json.load(open(os.path.join(src, "kernel-metadata.json"), encoding="utf-8"))
     cells = [{**c, "source": "".join(c["source"]), **({"outputs": [], "execution_count": None} if c["cell_type"] == "code" else {})} for c in nb["cells"]]
     code = lambda s: {"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [], "source": s}
@@ -152,6 +178,8 @@ def build(path, published="."):
     for old, new in spec.get("reader_weights", {}).items(): change(old, new, "ntl_stage_10.py")
     if spec.get("fast_inputs"): quick_inputs(change, cells, code)
     if spec.get("near"): faster(change, cells, code, spec["near"], spec["kimi_end_h"])
+    if spec.get("checkup"): tell(change, cells, code, spec["checkup"])
+    if spec.get("checked_in"): change("_ntl_checkpoint('00_cpu')\n", f"_ntl_checkpoint('00_cpu')\nif FAST_COMMIT: print('All steps were checked in the run of {spec['checked_in']}.', flush=True); sys.exit(0)\n", "stage_worker.py")
     cells.insert(0, {"cell_type": "markdown", "metadata": {}, "source": spec["about"]})
     nb["cells"] = cells; os.makedirs(out, exist_ok=True); name = spec["slug"] + ".ipynb"
     for c in cells:
