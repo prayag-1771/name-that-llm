@@ -149,6 +149,21 @@ except Exception as _e:
 '''
 
 
+def quick_reading(change, cells, code):
+    """All large models that one reader alone would load are read with many readers, see quick_read.py. The answers stay the same."""
+    here = next(i for i, c in enumerate(cells) if c["cell_type"] == "code" and c["source"].startswith("%%writefile stage_worker.py")); cells.insert(here, code("%%writefile quick_read.py\n" + open("quick_read.py", encoding="utf-8").read()))
+    call = "import quick_read; quick_read.ahead"
+    change("    nl = AutoConfig.from_pretrained(path).num_hidden_layers\n", f"    {call}(path, loaded=quick_read.on_gpus)\n    nl = AutoConfig.from_pretrained(path).num_hidden_layers\n", "bicl_reader.py")  # Phi-4 and Qwen3-14B, 29 GB each
+    change("if spec.get(\"precopy\") else None\n", "if spec.get(\"precopy\") and __import__(\"quick_read\").ahead(spec[\"path\"]) != 2 else None\n", "bicl_reader.py")  # Mistral and Gemma; copied as before if the memory is too small
+    change("    target.mkdir(exist_ok=True,parents=True)\n    if shutil", f"    {call}(paths)\n    target.mkdir(exist_ok=True,parents=True)\n    if shutil", "r27_stage.py")
+    change("    model = AutoModel.from_pretrained(\n        staged,", f"    {call}(staged)\n    model = AutoModel.from_pretrained(\n        staged,", "qwen_groups.py")
+    change("        loaded = AutoModel.from_pretrained(\n", f"        {call}(self.staged)\n        loaded = AutoModel.from_pretrained(\n", "native_q8.py")
+    change("        for k, p in enumerate(segs):\n", f"        for k, p in enumerate(segs):\n            {call}(p)\n", "run_pipeline.py")  # GLM-5.3-Flash, six pieces with 117 GB
+    change('        "run_pipeline.py",\n', '        "run_pipeline.py",\n        "quick_read.py",\n', "ntl_stage_35.py")
+    change("        t, n = time.time(), 0\n", f"        t, n = time.time(), 0\n        {call}(base)\n", "ntl_stage_44.py")
+    change("def run_both(request, base, adapter, scratch):\n", f"def run_both(request, base, adapter, scratch):\n    {call}(base)\n", "duel_apply.py")
+
+
 SIGNAL = '''# Kaggle shows no log of a scored run. So the notebook waits a little at the end, and the minute in which it ends tells me which of its steps worked.
 # Only my own program is described that way, and the answers stay as they are. The time since the start, modulo 49 minutes, is 7 times this number:
 # 0 everything worked, 1 GLM-5.3 did not, 2 Kimi-K3 gave up after a while, 3 Kimi-K3 failed at once, 4 the GPT step did not, 5 the ATLAS step did not, 6 the program broke off.
@@ -217,11 +232,13 @@ def build(path, published="."):
     if spec.get("fast_inputs"): quick_inputs(change, cells, code)
     if spec.get("near"): faster(change, cells, code, spec["near"])
     if spec.get("kimi_end_h"): kimi_in_time(change, spec["kimi_end_h"])
+    if spec.get("quick_reading"): quick_reading(change, cells, code)
     if spec.get("signal"): signal(change, cells, code)
     if spec.get("checkup"): tell(change, cells, code, spec["checkup"])
     if spec.get("checked_in"):  # the check run ends as soon as all inputs are found
         found = "exec(compile(Path('ntl_stage_10.py').read_text(encoding='utf8'),'ntl_stage_10.py','exec'),globals())\n"; note = f"All inputs are there. The other steps were checked in the run of {spec['checked_in']}."
-        change(found, found + f"if FAST_COMMIT: print({note!r}, flush=True); sys.exit(0)\n", "stage_worker.py")
+        test = "import quick_read; assert quick_read.ahead([MOUNTS['llama-3-1-8b-base/default'] / 'model-00004-of-00004.safetensors']) == 2, 'quick reading does not work'; " if spec.get("quick_reading") else ""  # a file of 1.2 GB
+        change(found, found + f"if FAST_COMMIT: {test}print({note!r}, flush=True); sys.exit(0)\n", "stage_worker.py")
     cells.insert(0, {"cell_type": "markdown", "metadata": {}, "source": spec["about"]})
     nb["cells"] = cells; os.makedirs(out, exist_ok=True); name = spec["slug"] + ".ipynb"
     for c in cells:

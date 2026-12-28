@@ -1,0 +1,15 @@
+{
+ "slug": "ntl-s14-quick-reading",
+ "public_notebook": "research/scratch/pub780/name-that-llm-equal-votes-fast-kimi-lb-0-780",
+ "private": true,
+ "readers": [],
+ "about": "# The public 0.780 notebook, with faster loading\nThis is [Name That LLM | Equal Votes + Fast Kimi | LB 0.780](https://www.kaggle.com/code/goodpjw2008/name-that-llm-equal-votes-fast-kimi-lb-0-780) by goodpjw2008. All credit belongs to goodpjw2008 and to the authors named in the cells below. I changed two things, and neither of them touches the answer of a model.\n\n**1. Faster loading.** Kaggle's input drive gives one reader 0.07 to 0.4 GB per second, and 32 readers together about 1. This notebook reads GLM-5.3 and Kimi-K3 with 32 readers, but Phi-4, Qwen3-14B, GLM-5.3-Flash and others with one. On a slow machine Phi-4 alone would then need more than an hour, and a reader that is not ready after 75 minutes is left out. `quick_read.py` reads the files with many readers shortly before they are needed.\n\n**2. A time limit for Kimi-K3.** It reads about 1,190 GB. Now it stops as soon as it is clear that it would not be ready after 7 hours and 45 minutes, and the four quick steps after it still run.\n\nMy unchanged copy got 0.764 instead of 0.780, and I suspect a slow machine.\n\nCode: https://github.com/prayag-1771/name-that-llm",
+ "checked_in": "my notebook s07",
+ "kimi_end_h": 7.75,
+ "without_cells": [
+  "import os\nVIZ = ",
+  "if VIZ:\n"
+ ],
+ "signal": true,
+ "quick_reading": true
+}

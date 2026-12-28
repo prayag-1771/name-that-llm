@@ -31,6 +31,7 @@ def own_mix(lp, names, table, group, work, strict=False):
         try:
             if hours > OWN["latest_start_h"]:
                 raise RuntimeError(f"{hours:.2f} h used already")
+            if os.path.exists("quick_read.py"): import quick_read; quick_read.ahead(r["base"])
             subprocess.run([sys.executable, "-u", "own/predict.py", "--query", q, "--groups", g, "--base", r["base"], "--weights", *r["weights"], *r["how"], "--out", out], check=True,
                            timeout=60 * OWN["most_minutes"], env=dict(os.environ, HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", TOKENIZERS_PARALLELISM="false"))
             z = np.load(out, allow_pickle=False)
