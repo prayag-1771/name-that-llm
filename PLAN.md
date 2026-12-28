@@ -42,7 +42,7 @@ A change is accepted only if the low end of its 90% range is above zero, measure
 
 16. **A new base** (`s07`, `s08`). The best public notebook has 0.780 now. `s07` is that notebook unchanged, `s08` the same with my reader and imitator. Both were submitted on 28 December at 15:16 (Indian time). `s08` got 0.766, `s07` is still being scored. Next to strong readers my two small models are not a proven gain (see [NOTES.md](NOTES.md)), so there will also be a version without them.
     `s04` got 0.711, `s05` and `s06` a system error. All of them, and `s03`, copied files in advance (`near.py`), which is dropped now.
-17. **The first large reader** (`r05`, Phi-4). **Done:** +0.011 for the strong system (0.005 to 0.017). `s10` is `s08` with this reader at 30% and waits for its check run.
+17. **The first large reader** (`r05`, Phi-4). **Done:** +0.011 for the strong system (0.005 to 0.017). `s10` is `s08` with this reader at 30%. It passed its check run on 28 December and is submitted on the 29th.
 18. **More large readers.** Muse Glimmer 30B (`r09`) waits for a TPU, then Mistral-24B, Qwen2.5-32B and Seed-OSS-36B follow in one session (`r10`). At most one or two of them fit into the time of a submission next to Phi-4, so the best ones go in.
 
 ## Decided
