@@ -86,3 +86,4 @@ date,job,method,folds,cv_balanced_accuracy,public_lb,notes
 2026-12-28,c19-surprise,"word surprise by GPT-2 and SmolLM2-360M, with word forms, small network",none (learned from the pool),0.425,,"share 0.1 in the public system -0.0001 (90% range -0.0013 to 0.0011), on newer passages +0.0001 (-0.0023 to 0.0028)"
 2026-12-28,s02-own-reader,the same notebook submitted a second time,none,,0.765,"exactly the same score as the first time"
 2026-12-28,s03-equal-readers,"s02 with equal weights for the four large readers, copies in advance, Kimi ends in time",none,,0.756,"-0.009 against s02 (0.765); ended after about 7 h 10 min"
+2026-12-28,s01-public,the same notebook submitted a second time,none,,0.761,"exactly the same score as the first time; ended after about 8 h 40 min, at its own time limit"
