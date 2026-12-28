@@ -1,0 +1,23 @@
+{
+ "slug": "ntl-m03-8bit-models",
+ "competition": "name-that-llm",
+ "gpu": false,
+ "internet": true,
+ "kaggle_hours": 4,
+ "notebook": true,
+ "public": false,
+ "resume": false,
+ "collect": "state",
+ "env": {
+  "NAMES": "muse8 phi4-8",
+  "STORE": "prayag1771/ntl-inputs/other"
+ },
+ "files": [
+  "name-that-llm/validate.py",
+  "name-that-llm/groups.py",
+  "name-that-llm/qwen3_jax.py",
+  "name-that-llm/tpu.py",
+  "name-that-llm/reader_jax.py"
+ ],
+ "about": "# Two language models in 8 bits for offline use\nThe first 40 layers of Muse Glimmer 1.5 30B (Meta, Apache 2.0) and of Phi-4 (Microsoft, MIT), rounded to 8 bits with one scale per output column, exactly as my TPU training uses them. They are stored as Kaggle models, so that a notebook without internet can read them quickly.\n\nCode: https://github.com/prayag-1771/name-that-llm"
+}

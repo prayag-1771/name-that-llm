@@ -12,7 +12,6 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import pandas as pd
 import torch
-from transformers import AutoTokenizer
 
 import groups as G
 import grouping as R
@@ -61,7 +60,7 @@ def read(folder, weights, texts, group, tokens=8192, keep=24, devs=None, kinds=(
     """Log-probabilities, passages x 18, for every passage read alone and read with the others of its group. weights: one file, or several to average.
     split: GPUs that share one copy of a packed model. While one works on a batch, the next one can start another."""
     devs = devs or [f"cuda:{g}" for g in range(torch.cuda.device_count())]; group = np.asarray(group); weights = [weights] if isinstance(weights, str) else list(weights)
-    tok = AutoTokenizer.from_pretrained(folder); lay, X, packed = G.Layout(tok), G.tokenise(tok, texts), K.is_packed(folder)
+    tok = G.tokenizer(folder); lay, X, packed = G.Layout(tok), G.tokenise(tok, texts), K.is_packed(folder)
     if not packed: T.KEEP, T.RANK = keep, T.rank_of(load_weights(weights[0]))
     nets = [K.Packed(folder, weights[0], devs[g:g + split]) for g in range(0, len(devs), split)] if packed else [T.Reader(folder).to(d).eval() for d in devs]
     plans = {"alone": [np.array([i]) for i in range(len(texts))], "group": pieces(group)}; out = {}
@@ -83,7 +82,7 @@ def imitate(folder, weights, words, texts, tokens=4096, devs=None, split=1):
     """What an imitator thinks: log-probabilities, passages x 18, and its evidence, word pieces x 18: how much better each author explains a word
     than the average author. The evidence of passage i begins at start[i]. split: see read()."""
     import imitator as I
-    devs = devs or [f"cuda:{g}" for g in range(torch.cuda.device_count())]; tok = AutoTokenizer.from_pretrained(folder); X, end = G.tokenise(tok, texts, G.LONGEST), G.Layout(tok).end
+    devs = devs or [f"cuda:{g}" for g in range(torch.cuda.device_count())]; tok = G.tokenizer(folder); X, end = G.tokenise(tok, texts, G.LONGEST), G.Layout(tok).end
     nets = [I.trained(folder, weights, words, devs[g:g + split]) for g in range(0, len(devs), split)]; out, found, todo = np.full((len(X), len(V.LABELS)), np.nan, np.float32), {}, [b for m in I.plan(X, np.arange(len(X)), tokens) for b in m]
 
     def work(g):

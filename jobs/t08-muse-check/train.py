@@ -33,7 +33,7 @@ def alike(label, a, b, mask, least):
 
 
 # ---- 1. a small random model of the same build
-folder = "/tmp/small-muse"; torch.manual_seed(0); real = J.fetch(NAME, N); say("downloaded", round(sum(os.path.getsize(os.path.join(real, x)) for x in os.listdir(real)) / 1e9, 1), "GB to", real); tok = J.tokenizer(real); say("tokenizer", type(tok).__name__, tok("[1] It's a well-known fact.", add_special_tokens=False)["input_ids"], "end", G.Layout(tok).end, [t.tolist() for t in G.Layout(tok).tags])
+folder = "/tmp/small-muse"; torch.manual_seed(0); real = J.fetch(NAME, N); say("downloaded", round(sum(os.path.getsize(os.path.join(real, x)) for x in os.listdir(real)) / 1e9, 1), "GB to", real); tok = G.tokenizer(real); say("tokenizer", type(tok).__name__, tok("[1] It's a well-known fact.", add_special_tokens=False)["input_ids"], "end", G.Layout(tok).end, [t.tolist() for t in G.Layout(tok).tags])
 hf = AutoModel.from_config(AutoConfig.for_model("muse_glimmer_text", hidden_size=96, intermediate_size=160, num_hidden_layers=8, num_attention_heads=8, num_key_value_heads=2, head_dim=16, vocab_size=202048, initializer_range=0.1)).float().eval()
 with torch.no_grad():
     for p in hf.parameters():

@@ -24,7 +24,7 @@ for split, tokens, length in ((4, 8192, 512), (4, 8192, 1664), (2, 4096, 512), (
 
 # ---- all layers
 real = J.fetch(NAME, N); say("downloaded", round(sum(os.path.getsize(os.path.join(real, x)) for x in os.listdir(real)) / 1e9, 1), "GB to", real); Q.pack(real, OUT, N); say("packed", round(sum(os.path.getsize(os.path.join(OUT, x)) for x in os.listdir(OUT)) / 1e9, 1), "GB")
-tok = J.tokenizer(real); _, text, y, prompts = V.load(os.path.join(resumable.data("name-that-llm"), "train.csv")); X, lay = G.tokenise(tok, text), G.Layout(tok)
+tok = G.tokenizer(real); _, text, y, prompts = V.load(os.path.join(resumable.data("name-that-llm"), "train.csv")); X, lay = G.tokenise(tok, text), G.Layout(tok)
 batch = [np.array([0, 5]), np.array([900]), np.array([2000, 2001])]; X = [x[:90] for x in X]; ids, mask, *_ = lay.arrays(X, batch); T = ids.shape[1]; ids, mask = num(ids), num(mask); say("rows", ids.shape, "words", int(mask.sum()))
 c = AutoConfig.from_pretrained(real); c = getattr(c, "text_config", c); c._attn_implementation = "eager"; where = json.load(open(os.path.join(real, "model.safetensors.index.json")))["weight_map"]; pre = "model.language_model."
 get = lambda k: safe_open(os.path.join(real, where[pre + k]), "pt").get_tensor(pre + k).float()

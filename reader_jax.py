@@ -3,7 +3,6 @@ import json, os, shutil, time
 import numpy as np
 import jax, jax.numpy as jnp
 from huggingface_hub import snapshot_download
-from transformers import AutoTokenizer
 
 import groups as G
 import qwen3_jax as Q
@@ -64,14 +63,6 @@ def fetch(name, layers):
     return get(["*.json", "*.txt", *{f for k, f in json.load(open(index))["weight_map"].items() if number(k) < layers and not any(s in k for s in skip)}])
 
 
-def tokenizer(folder):
-    try: return AutoTokenizer.from_pretrained(folder)
-    except Exception as x:  # an older library does not know the newest kinds of tokenizers, but it can read their file
-        from transformers import PreTrainedTokenizerFast
-        print("the tokenizer is read directly from its file:", str(x)[:150], flush=True); c = json.load(open(os.path.join(folder, "tokenizer_config.json")))
-        return PreTrainedTokenizerFast(tokenizer_file=os.path.join(folder, "tokenizer.json"), eos_token=c["eos_token"])
-
-
 def fixed(n):
     return next(t for t in LENGTHS if t >= n)
 
@@ -95,7 +86,7 @@ def main():
     os.makedirs(os.path.join(run.dir, "oof"), exist_ok=True); path = lambda n: os.path.join(run.dir, n)
     tag = MODEL.split("/")[-1].lower() + "-jax"; say(jax.devices()); assert SMOKE or jax.default_backend() == "tpu", "no TPU in this session"
     folder = MODEL if os.path.isdir(MODEL) else fetch(MODEL, KEEP); say(MODEL, "ready")
-    tok = tokenizer(folder); lay = G.Layout(tok)
+    tok = G.tokenizer(folder); lay = G.Layout(tok)
     _, text, y, prompts = V.load(os.path.join(resumable.data("name-that-llm"), "train.csv"))
     fold, X = V.folds(prompts), G.tokenise(tok, text)
     cfg, params = Q.load(folder, jnp.bfloat16, KEEP, bool(INT8), Q.placement(MESH)); net = jax.device_put(init(jax.random.key(1), params, cfg["hidden_size"]), SAME)

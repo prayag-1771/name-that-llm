@@ -3,7 +3,7 @@
 The hidden test holds about one or two passages per prompt, so small groups are drawn most often.
 Only numpy and pandas are used, so GPU and TPU trainers share this file.
 """
-import glob, os
+import glob, json, os
 import numpy as np
 import pandas as pd
 
@@ -169,6 +169,15 @@ def habits(ids, start, y, w, words=WORDS, trust=50_000):
     size = np.diff(start); n = np.stack([np.bincount(ids, np.repeat(np.where(y == c, w, 0), size), int(ids.max()) + 1) for c in range(C)]); p = (n / n.sum(1, keepdims=True)).mean(0)
     common = np.sort(np.argsort(-p, kind="stable")[:words]); n, p = n[:, common], p[common] + 1e-9
     return common, np.log((n + trust * p) / (n.sum(1, keepdims=True) + trust * p.sum())) - np.log(p / p.sum())
+
+
+def tokenizer(folder):
+    from transformers import AutoTokenizer
+    try: return AutoTokenizer.from_pretrained(folder)
+    except Exception as x:  # an older library does not know the newest kinds of tokenizers, but it can read their file
+        from transformers import PreTrainedTokenizerFast
+        print("the tokenizer is read directly from its file:", str(x)[:150], flush=True); c = json.load(open(os.path.join(folder, "tokenizer_config.json")))
+        return PreTrainedTokenizerFast(tokenizer_file=os.path.join(folder, "tokenizer.json"), eos_token=c["eos_token"])
 
 
 def tokenise(tok, texts, maxlen=384):
