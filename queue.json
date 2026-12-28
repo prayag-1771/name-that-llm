@@ -14,6 +14,7 @@
  {"notebook": "name-that-llm/submissions/s04-fast-inputs", "hours": 0},
  {"job": "name-that-llm/jobs/x03-contrastive", "places": ["kaggle", "colab"]},
  {"job": "name-that-llm/jobs/c18-second-session", "places": ["kaggle"]},
+ {"job": "name-that-llm/jobs/r03-reader-qwen3-14b-tpu", "places": ["colab"]},
  {"job": "name-that-llm/jobs/r05-reader-phi4-tpu", "file": "name-that-llm/verified.flag"},
  {"job": "name-that-llm/jobs/r06-reader-qwen2.5-32b-tpu", "file": "name-that-llm/verified.flag", "after": ["name-that-llm/jobs/r05-reader-phi4-tpu"]},
  {"job": "name-that-llm/jobs/r07-reader-seed-oss-36b-tpu", "file": "name-that-llm/verified.flag", "after": ["name-that-llm/jobs/r06-reader-qwen2.5-32b-tpu"]}
